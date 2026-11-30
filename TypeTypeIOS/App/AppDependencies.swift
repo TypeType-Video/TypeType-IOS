@@ -86,6 +86,7 @@ final class AppDependencies {
   @MainActor
   lazy var appPreferences = LiveAppPreferencesStore()
   @MainActor lazy var toasts = LiveToastCenter()
+  @MainActor lazy var reactions = LiveReactionPicker()
   @MainActor lazy var hiddenVideos = LiveHiddenVideos()
   @MainActor
   lazy var playbackPrewarmer: LivePlaybackPrewarmer? = playbackService.map {

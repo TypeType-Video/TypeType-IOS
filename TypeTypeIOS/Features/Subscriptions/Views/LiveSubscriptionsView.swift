@@ -92,7 +92,7 @@ struct LiveSubscriptionsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
       ContentUnavailableView {
-        Label("Subscriptions unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("Subscriptions unavailable")
       } description: {
         Text(message)
       } actions: {

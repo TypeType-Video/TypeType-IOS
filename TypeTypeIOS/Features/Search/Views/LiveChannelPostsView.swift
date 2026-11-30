@@ -26,7 +26,7 @@ struct LiveChannelPostsView: View {
         .padding(.vertical, 50)
     case let .failed(message):
       ContentUnavailableView {
-        Label("Posts unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("Posts unavailable")
       } description: {
         Text(message)
       } actions: {
