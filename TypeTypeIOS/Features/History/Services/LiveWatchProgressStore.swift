@@ -27,6 +27,8 @@ final class LiveWatchProgressStore: ObservableObject {
 
   func forget() {
     requested = []
+    fractions = [:]
+    thresholdPercent = 0
   }
 
   func fraction(forVideoID videoID: String) -> Double? {

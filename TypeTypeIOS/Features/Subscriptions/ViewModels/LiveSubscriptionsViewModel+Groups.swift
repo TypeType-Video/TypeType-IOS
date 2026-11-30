@@ -114,5 +114,4 @@ extension LiveSubscriptionsViewModel {
         ?? "Subscription group could not be updated."
     }
   }
-
 }
