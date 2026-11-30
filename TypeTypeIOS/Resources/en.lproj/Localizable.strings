@@ -1473,3 +1473,15 @@
 "Jumps to the latest moment of the live." = "Jumps to the latest moment of the live.";
 "Go back one minute" = "Go back one minute";
 "1 month" = "1 month";
+"%@ is live" = "%@ is live";
+"Twitch lives" = "Twitch lives";
+"Twitch channels" = "Twitch channels";
+"A notification when a channel you follow on Twitch goes live." = "A notification when a channel you follow on Twitch goes live.";
+"Switch a channel off to stop its live notifications. You keep following it." = "Switch a channel off to stop its live notifications. You keep following it.";
+"No followed channels" = "No followed channels";
+"Turn off live notifications" = "Turn off live notifications";
+"Notify me when live" = "Notify me when live";
+"Live notifications on" = "Live notifications on";
+"Live notifications off" = "Live notifications off";
+"Stops the notifications when this channel goes live." = "Stops the notifications when this channel goes live.";
+"Sends a notification when this channel goes live." = "Sends a notification when this channel goes live.";
