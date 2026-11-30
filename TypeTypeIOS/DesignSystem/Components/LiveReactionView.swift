@@ -55,8 +55,8 @@ private struct LiveAnimatedReaction: UIViewRepresentable {
   }
 }
 
-// ImageIO decodes one frame at a time: a whole animation decoded up front costs tens of megabytes. It calls the frame
-// block on its own queue, so the stop flag is locked and the image is set on the main queue.
+// ImageIO decodes one frame at a time: a whole animation decoded up front costs tens of megabytes. Its frame block is not
+// documented to run on the main queue, so the stop flag is locked and the image is set on the main queue.
 final class LiveAnimatedReactionView: UIImageView {
   private final class Run: @unchecked Sendable {
     private let lock = NSLock()
