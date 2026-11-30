@@ -1525,3 +1525,13 @@
 "TV remote" = "TV remote";
 "Play on %@" = "Play on %@";
 "Play on TV" = "Play on TV";
+"All caught up" = "All caught up";
+"You watched every video loaded here." = "You watched every video loaded here.";
+"Show watched videos" = "Show watched videos";
+"Hide watched videos" = "Hide watched videos";
+"Hide watched videos in Subscriptions" = "Hide watched videos in Subscriptions";
+"Videos you finished leave the Subscriptions feed. The eye button on that page does the same." = "Videos you finished leave the Subscriptions feed. The eye button on that page does the same.";
+"Counts as watched" = "Counts as watched";
+"Last minute" = "Last minute";
+"When a video counts as watched on cards and in Subscriptions." = "When a video counts as watched on cards and in Subscriptions.";
+"No subscription videos" = "No subscription videos";

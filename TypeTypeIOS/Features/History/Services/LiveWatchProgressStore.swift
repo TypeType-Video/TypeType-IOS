@@ -2,6 +2,8 @@ import SwiftUI
 
 final class LiveWatchProgressStore: ObservableObject {
   @Published private(set) var fractions: [String: Double] = [:]
+  @Published private(set) var pending: Set<String> = []
+  @Published var thresholdPercent = 0
   var loader: (([String]) async throws -> [String: Int64])?
   private var requested: Set<String> = []
 
@@ -11,6 +13,8 @@ final class LiveWatchProgressStore: ObservableObject {
     let wanted = videos.filter { $0.duration > 0 && !$0.url.isEmpty && !$0.isLive && !requested.contains($0.url) }
     guard !wanted.isEmpty else { return }
     requested.formUnion(wanted.map(\.url))
+    pending.formUnion(wanted.map(\.url))
+    defer { pending.subtract(wanted.map(\.url)) }
     guard let positions = try? await loader(wanted.map(\.url)) else {
       requested.subtract(wanted.map(\.url))
       return
@@ -28,6 +32,22 @@ final class LiveWatchProgressStore: ObservableObject {
   func fraction(forVideoID videoID: String) -> Double? {
     guard !videoID.isEmpty else { return nil }
     return fractions[videoID]
+  }
+
+  func isWatched(_ video: LiveVideoItem) -> Bool {
+    guard let fraction = fractions[video.canonicalID], video.duration > 0 else { return false }
+    let duration = TimeInterval(video.duration)
+    return LiveWatchedRule.isWatched(position: fraction * duration, duration: duration, thresholdPercent: thresholdPercent)
+  }
+
+  // A watched video shows a full bar, as the threshold says it is done even when the last seconds were skipped.
+  func displayFraction(for video: LiveVideoItem) -> Double? {
+    guard let fraction = fraction(forVideoID: video.canonicalID) else { return nil }
+    return isWatched(video) ? 1 : fraction
+  }
+
+  func isPending(_ video: LiveVideoItem) -> Bool {
+    pending.contains(video.url)
   }
 
   func seed(fromHistory items: [LiveHistoryItem]) {

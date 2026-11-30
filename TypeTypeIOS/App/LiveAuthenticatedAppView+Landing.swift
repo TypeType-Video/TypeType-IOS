@@ -19,6 +19,7 @@ extension LiveAuthenticatedAppView {
       return
     }
     coordinator.dependencies.playbackCoordinator.applySettings(settings)
+    coordinator.dependencies.watchProgress.thresholdPercent = settings.watchedThresholdPercent ?? 0
     switch settings.defaultLandingPage {
     case "subscriptions":
       selectedTab.wrappedValue = .subscriptions
