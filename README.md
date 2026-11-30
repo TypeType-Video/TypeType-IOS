@@ -30,9 +30,9 @@ sessions, recommendations, synchronization, and downloads.
 
 ## Screenshots
 
-| Subscriptions | Search | Watch | Library |
-| --- | --- | --- | --- |
-| ![TypeType iOS subscriptions feed](assets/screenshots/iphone-subscriptions.png) | ![TypeType iOS search](assets/screenshots/iphone-search.png) | ![TypeType iOS watch page](assets/screenshots/iphone-player.png) | ![TypeType iOS library](assets/screenshots/iphone-playlists.png) |
+| Subscriptions | Search | Watch | Library | TV remote |
+| --- | --- | --- | --- | --- |
+| ![TypeType iOS subscriptions feed](assets/screenshots/iphone-subscriptions.png) | ![TypeType iOS search](assets/screenshots/iphone-search.png) | ![TypeType iOS watch page](assets/screenshots/iphone-player.png) | ![TypeType iOS library](assets/screenshots/iphone-playlists.png) | ![TypeType iOS remote controlling a TV](assets/screenshots/iphone-remote.png) |
 
 | iPad library | iPad watch |
 | --- | --- |
@@ -46,6 +46,13 @@ sessions, recommendations, synchronization, and downloads.
 - Follow the Twitch chat of a live or replay it on a past broadcast, full height
   under the picture on iPhone and in a column beside it on iPad; link a Twitch
   account with a code to chat, vote in polls, and follow channels.
+- Show Twitch lives in the languages you choose, on the Live tab and in
+  categories and tags.
+- Use the phone as a remote for TypeType on a TV signed in to the same
+  account: search, open a video, play, pause, seek and change the volume, or
+  send any video with "Play on TV".
+- Hide watched videos from Subscriptions and choose when a video counts as
+  watched.
 - Choose how the home page is built on instances with the algorithm, see the
   data it uses, and fade distracting channels with Focus.
 - Get recommendations from your instance, and mark the ones that are not for
@@ -68,6 +75,7 @@ sessions, recommendations, synchronization, and downloads.
   is off.
 - Switch between several accounts, themes, and English or French.
 - See server restarts, updates, and outages as they happen.
+- Wait for videos and read errors with Tyme and Piko, the TypeType mascots.
 
 ## Install
 
