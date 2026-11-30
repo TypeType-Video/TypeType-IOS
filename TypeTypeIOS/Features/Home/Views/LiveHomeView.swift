@@ -6,6 +6,7 @@ struct LiveHomeView: View {
   @StateObject var viewModel: LiveHomeViewModel
   @StateObject var refusals: LiveRecommendationRefusals
   @Environment(\.liveToasts) var toasts
+  @Environment(\.horizontalSizeClass) var horizontalSizeClass
   @State var selectedVideo: LiveVideoItem?
   @State var selectedChannelURL: String?
 
@@ -34,6 +35,7 @@ struct LiveHomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
           brandToolbar
+          titleToolbar
           accountsToolbar
         }
         .onChange(of: selectedVideo) { _, video in

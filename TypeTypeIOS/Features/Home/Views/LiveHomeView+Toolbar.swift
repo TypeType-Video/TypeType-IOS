@@ -38,6 +38,14 @@ extension LiveHomeView {
     }
   }
 
+  // On an iPhone the trailing buttons leave the title a letter or two wide; the tab bar already names the page.
+  @ToolbarContentBuilder
+  var titleToolbar: some ToolbarContent {
+    if horizontalSizeClass == .compact {
+      ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+    }
+  }
+
   @ToolbarContentBuilder
   var accountsToolbar: some ToolbarContent {
     ToolbarItemGroup(placement: .topBarTrailing) {
