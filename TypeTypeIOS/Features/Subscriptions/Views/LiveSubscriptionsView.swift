@@ -13,7 +13,9 @@ struct LiveSubscriptionsView: View {
     self.coordinator = coordinator
     _viewModel = StateObject(
       wrappedValue: LiveSubscriptionsViewModel(
-        service: coordinator.dependencies.subscriptionsService
+        service: coordinator.dependencies.subscriptionsService,
+        settingsService: coordinator.dependencies.settingsService,
+        watchProgress: coordinator.dependencies.watchProgress
       )
     )
   }
@@ -41,6 +43,9 @@ struct LiveSubscriptionsView: View {
           ToolbarItem(placement: .topBarTrailing) {
             LiveSubscriptionFilterMenu(viewModel: viewModel)
           }
+        ToolbarItem(placement: .topBarTrailing) {
+          watchedToggle
+        }
         ToolbarItem(placement: .topBarTrailing) {
           Button {
             isShowingGroups = true

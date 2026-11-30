@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 @MainActor
@@ -34,13 +35,25 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   @Published var filter = LiveSubscriptionFilter.all
   @Published var isMutatingGroups = false
   @Published var groupActionError: String?
+  @Published var hidesWatched: Bool?
+  @Published var autoLoadPaused = false
 
   let service: LiveSubscriptionsServiceProtocol
+  let settingsService: LiveSettingsServiceProtocol?
+  let watchProgress: LiveWatchProgressStore?
   private var nextPage: String?
   private var loadTask: Task<Void, Never>?
+  private var progressObservation: AnyCancellable?
 
-  init(service: LiveSubscriptionsServiceProtocol) {
+  init(
+    service: LiveSubscriptionsServiceProtocol,
+    settingsService: LiveSettingsServiceProtocol? = nil,
+    watchProgress: LiveWatchProgressStore? = nil
+  ) {
     self.service = service
+    self.settingsService = settingsService
+    self.watchProgress = watchProgress
+    progressObservation = watchProgress?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
   }
 
   deinit {
@@ -52,7 +65,7 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   }
 
   var visibleVideos: [LiveVideoItem] {
-    videos
+    shown(videos)
   }
 
   var filterLabel: String {
@@ -91,12 +104,15 @@ final class LiveSubscriptionsViewModel: ObservableObject {
         feedRequest
       )
       try Task.checkCancellation()
+      await refreshWatchedSettings()
       channels = loadedChannels
       groups = loadedGroups
       memberships = loadedMemberships
       videos = uniqueVisible(page.videos)
       nextPage = page.nextPage
+      autoLoadPaused = false
       state = .loaded
+      await watchProgress?.load(videos)
     } catch is CancellationError {
       return
     } catch {
@@ -116,12 +132,12 @@ final class LiveSubscriptionsViewModel: ObservableObject {
         filter: filter
       )
       let existing = Set(videos.map(\.canonicalID))
-      videos.append(
-        contentsOf: uniqueVisible(page.videos).filter {
-          !existing.contains($0.canonicalID)
-        }
-      )
+      let shownBefore = visibleVideos.count
+      let added = uniqueVisible(page.videos).filter { !existing.contains($0.canonicalID) }
+      videos.append(contentsOf: added)
       self.nextPage = page.nextPage
+      await watchProgress?.load(added)
+      pauseIfNothingShowed(since: shownBefore)
     } catch is CancellationError {
       return
     } catch let error as NetworkError {
@@ -144,7 +160,9 @@ final class LiveSubscriptionsViewModel: ObservableObject {
       let page = try await service.feed(nextPage: nil, filter: filter)
       videos = uniqueVisible(page.videos)
       nextPage = page.nextPage
+      autoLoadPaused = false
       state = .loaded
+      await watchProgress?.load(videos)
     } catch is CancellationError {
       return
     } catch {

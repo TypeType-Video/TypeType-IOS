@@ -3,7 +3,17 @@ import SwiftUI
 extension LiveSubscriptionsView {
   var videoFeed: some View {
     Group {
-      if viewModel.visibleVideos.isEmpty {
+      if viewModel.visibleVideos.isEmpty, !viewModel.videos.isEmpty, viewModel.hidesWatched == true {
+        ContentUnavailableView {
+          Label("All caught up", systemImage: "checkmark.circle")
+        } description: {
+          Text("You watched every video loaded here.")
+        } actions: {
+          Button("Show watched videos") { Task { await viewModel.setHidesWatched(false) } }
+          if viewModel.canLoadMore { Button("Load more") { Task { await viewModel.resumeLoading() } } }
+        }
+        .liveThemedEmptyState()
+      } else if viewModel.visibleVideos.isEmpty {
         ContentUnavailableView(
           "No subscription videos",
           systemImage: "bell.slash",
@@ -33,12 +43,18 @@ extension LiveSubscriptionsView {
               )
             }
             LiveIncrementalLoadingTrigger(
-              canLoadMore: viewModel.canLoadMore,
+              canLoadMore: viewModel.canLoadMore && !viewModel.autoLoadPaused,
               isLoading: viewModel.isLoadingMore,
               label: "Loading more subscriptions",
               identifier: "live.subscriptions.loading-more"
             ) {
               Task { await viewModel.loadMore() }
+            }
+            if viewModel.autoLoadPaused {
+              Button("Load more") { Task { await viewModel.resumeLoading() } }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("live.subscriptions.load-more")
             }
           }
           .padding(16)
@@ -48,5 +64,17 @@ extension LiveSubscriptionsView {
     }
     .background(LiveThemeBackground().ignoresSafeArea())
     .accessibilityIdentifier("live.subscriptions.videos")
+  }
+
+
+  @ViewBuilder
+  var watchedToggle: some View {
+    if viewModel.section == .videos, let hides = viewModel.hidesWatched {
+      Button { Task { await viewModel.setHidesWatched(!hides) } } label: {
+        Image(systemName: hides ? "eye.slash" : "eye")
+      }
+      .accessibilityLabel(hides ? Text("Show watched videos") : Text("Hide watched videos"))
+      .accessibilityIdentifier("live.subscriptions.watched")
+    }
   }
 }
