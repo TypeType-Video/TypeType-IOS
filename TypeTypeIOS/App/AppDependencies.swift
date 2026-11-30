@@ -49,6 +49,8 @@ final class AppDependencies {
   let twitchService: LiveTwitchServiceProtocol?
   let twitchAccountService: LiveTwitchAccountServiceProtocol?
   let twitchChatService: LiveTwitchChatService?
+  let remoteService: LiveRemoteServiceProtocol?
+  let remoteStreams: LiveRemoteStreams?
   let focusService: LiveFocusServiceProtocol?
   let recommenderService: LiveRecommenderServiceProtocol?
   let serverStatus: LiveServerStatusMonitor?
@@ -169,6 +171,8 @@ final class AppDependencies {
     twitchService: LiveTwitchServiceProtocol? = nil,
     twitchAccountService: LiveTwitchAccountServiceProtocol? = nil,
     twitchChatService: LiveTwitchChatService? = nil,
+    remoteService: LiveRemoteServiceProtocol? = nil,
+    remoteStreams: LiveRemoteStreams? = nil,
     focusService: LiveFocusServiceProtocol? = nil,
     recommenderService: LiveRecommenderServiceProtocol? = nil,
     serverStatus: LiveServerStatusMonitor? = nil,
@@ -225,6 +229,8 @@ final class AppDependencies {
     self.twitchService = twitchService
     self.twitchAccountService = twitchAccountService
     self.twitchChatService = twitchChatService
+    self.remoteService = remoteService
+    self.remoteStreams = remoteStreams
     self.focusService = focusService
     self.recommenderService = recommenderService
     self.serverStatus = serverStatus
