@@ -1473,3 +1473,15 @@
 "Jumps to the latest moment of the live." = "Revient au moment le plus récent du live.";
 "Go back one minute" = "Reculer d'une minute";
 "1 month" = "1 mois";
+"%@ is live" = "%@ est en live";
+"Twitch lives" = "Lives Twitch";
+"Twitch channels" = "Chaînes Twitch";
+"A notification when a channel you follow on Twitch goes live." = "Une notification quand une chaîne que vous suivez sur Twitch passe en live.";
+"Switch a channel off to stop its live notifications. You keep following it." = "Coupez une chaîne pour ne plus être prévenu de ses lives. Vous continuez à la suivre.";
+"No followed channels" = "Aucune chaîne suivie";
+"Turn off live notifications" = "Couper les notifications de live";
+"Notify me when live" = "Me prévenir de ses lives";
+"Live notifications on" = "Notifications de live activées";
+"Live notifications off" = "Notifications de live coupées";
+"Stops the notifications when this channel goes live." = "Arrête les notifications quand cette chaîne passe en live.";
+"Sends a notification when this channel goes live." = "Envoie une notification quand cette chaîne passe en live.";
