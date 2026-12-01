@@ -53,7 +53,7 @@ struct LivePublicPlaylistView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
       ContentUnavailableView {
-        Label("Playlist unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("Playlist unavailable")
       } description: {
         Text(message)
       } actions: {

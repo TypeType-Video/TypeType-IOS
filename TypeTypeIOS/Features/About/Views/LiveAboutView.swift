@@ -74,6 +74,7 @@ struct LiveAboutView: View {
         symbol: "play.rectangle",
         urlString: "https://github.com/InfinityLoop1308/PipePipe"
       )
+      LabeledContent("Tyme and Piko", value: String(localized: "By Situla, MIT license"))
       externalLink(
         "Support TypeType",
         symbol: "heart.fill",
