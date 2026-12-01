@@ -1546,3 +1546,8 @@
 "Checks again whether you follow this channel." = "Checks again whether you follow this channel.";
 "Tyme and Piko" = "Tyme and Piko";
 "By Situla, MIT license" = "By Situla, MIT license";
+"Enter a valid server URL." = "Enter a valid server URL.";
+"This server already exists." = "This server already exists.";
+"Account and settings" = "Account and settings";
+"%lld unread notifications" = "%lld unread notifications";
+"Notifications, %lld unread" = "Notifications, %lld unread";
