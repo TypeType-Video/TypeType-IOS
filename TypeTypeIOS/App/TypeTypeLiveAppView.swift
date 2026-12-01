@@ -54,6 +54,7 @@ struct TypeTypeLiveAppView: View {
     .environmentObject(coordinator.dependencies.watchProgress)
     .environment(\.imagePipeline, coordinator.dependencies.imagePipeline)
     .environment(\.liveToasts, coordinator.dependencies.toasts)
+    .environment(\.liveReactions, coordinator.dependencies.reactions)
     .environmentObject(preferences)
     .task {
       if let launchURL = AppConfig.debugIncomingURL {

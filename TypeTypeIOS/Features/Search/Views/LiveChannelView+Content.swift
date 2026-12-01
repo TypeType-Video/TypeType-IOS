@@ -84,7 +84,7 @@ extension LiveChannelView {
       TypeTypeSkeletonList(layout: .cards, count: 3, scrolls: false)
     case let .failed(message):
       ContentUnavailableView {
-        Label("Channel unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("Channel unavailable")
       } description: {
         Text(message)
       } actions: {

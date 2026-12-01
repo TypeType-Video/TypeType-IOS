@@ -13,7 +13,9 @@ struct LiveSubscriptionsView: View {
     self.coordinator = coordinator
     _viewModel = StateObject(
       wrappedValue: LiveSubscriptionsViewModel(
-        service: coordinator.dependencies.subscriptionsService
+        service: coordinator.dependencies.subscriptionsService,
+        settingsService: coordinator.dependencies.settingsService,
+        watchProgress: coordinator.dependencies.watchProgress
       )
     )
   }
@@ -41,6 +43,9 @@ struct LiveSubscriptionsView: View {
           ToolbarItem(placement: .topBarTrailing) {
             LiveSubscriptionFilterMenu(viewModel: viewModel)
           }
+        ToolbarItem(placement: .topBarTrailing) {
+          watchedToggle
+        }
         ToolbarItem(placement: .topBarTrailing) {
           Button {
             isShowingGroups = true
@@ -87,7 +92,7 @@ struct LiveSubscriptionsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
       ContentUnavailableView {
-        Label("Subscriptions unavailable", systemImage: "wifi.exclamationmark")
+        LiveReactionLabel("Subscriptions unavailable")
       } description: {
         Text(message)
       } actions: {
@@ -110,56 +115,7 @@ struct LiveSubscriptionsView: View {
     }
   }
 
-  private var videoFeed: some View {
-    Group {
-      if viewModel.visibleVideos.isEmpty {
-        ContentUnavailableView(
-          "No subscription videos",
-          systemImage: "bell.slash",
-          description: Text("Subscribe to a channel to build this feed.")
-        ).liveThemedEmptyState()
-      } else {
-        ScrollView {
-          LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
-            ForEach(viewModel.visibleVideos) { video in
-              LiveVideoCard(
-                video: video,
-                deArrowStore:
-                  coordinator.dependencies.deArrowStore,
-                onChannel: {
-                  guard !video.uploaderURL.isEmpty else { return }
-                  selectedVideoChannelURL = video.uploaderURL
-                },
-                action: { selectedVideo = video }
-              )
-              .liveVideoQuickActions(
-                video: video,
-                dependencies: coordinator.dependencies,
-                onOpenChannel: {
-                  guard !video.uploaderURL.isEmpty else { return }
-                  selectedVideoChannelURL = video.uploaderURL
-                }
-              )
-            }
-            LiveIncrementalLoadingTrigger(
-              canLoadMore: viewModel.canLoadMore,
-              isLoading: viewModel.isLoadingMore,
-              label: "Loading more subscriptions",
-              identifier: "live.subscriptions.loading-more"
-            ) {
-              Task { await viewModel.loadMore() }
-            }
-          }
-          .padding(16)
-        }
-        .refreshable { await viewModel.reload() }
-      }
-    }
-    .background(LiveThemeBackground().ignoresSafeArea())
-    .accessibilityIdentifier("live.subscriptions.videos")
-  }
-
-  private var columns: [GridItem] {
+  var columns: [GridItem] {
     [
       GridItem(
         .adaptive(minimum: 330, maximum: 520),
