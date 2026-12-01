@@ -1551,3 +1551,7 @@
 "Account and settings" = "Account and settings";
 "%lld unread notifications" = "%lld unread notifications";
 "Notifications, %lld unread" = "Notifications, %lld unread";
+"No channel is on yet: turn on the channels whose new videos should reach this phone." = "No channel is on yet: turn on the channels whose new videos should reach this phone.";
+"Background App Refresh is off for TypeType" = "Background App Refresh is off for TypeType";
+"Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Without it, iOS cannot look for new videos and lives while TypeType is closed.";
+"TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video.";
