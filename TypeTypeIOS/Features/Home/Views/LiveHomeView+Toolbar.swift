@@ -46,8 +46,24 @@ extension LiveHomeView {
     }
   }
 
+  var groupsAccountItems: Bool {
+    horizontalSizeClass == .regular || dynamicTypeSize.isAccessibilitySize
+  }
+
   @ToolbarContentBuilder
   var accountsToolbar: some ToolbarContent {
+    if groupsAccountItems {
+      ToolbarItem(placement: .topBarTrailing) { LiveRemoteToolbarButton() }
+      ToolbarItem(placement: .topBarTrailing) {
+        LiveHomeAccountMenu(coordinator: coordinator, notificationCenter: notificationCenter, destination: $destination)
+      }
+    } else {
+      separateAccountItems
+    }
+  }
+
+  @ToolbarContentBuilder
+  private var separateAccountItems: some ToolbarContent {
     ToolbarItemGroup(placement: .topBarTrailing) {
       LiveRemoteToolbarButton()
       if let user = coordinator.currentUser,
