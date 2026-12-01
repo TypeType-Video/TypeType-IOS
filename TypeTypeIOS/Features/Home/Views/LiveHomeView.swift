@@ -7,6 +7,8 @@ struct LiveHomeView: View {
   @StateObject var refusals: LiveRecommendationRefusals
   @Environment(\.liveToasts) var toasts
   @Environment(\.horizontalSizeClass) var horizontalSizeClass
+  @Environment(\.dynamicTypeSize) var dynamicTypeSize
+  @State var destination: LiveHomeDestination?
   @State var selectedVideo: LiveVideoItem?
   @State var selectedChannelURL: String?
 
@@ -42,6 +44,9 @@ struct LiveHomeView: View {
           guard let video else { return }
           selectedVideo = nil
           coordinator.dependencies.playbackCoordinator.open(video)
+        }
+        .navigationDestination(item: $destination) { destination in
+          LiveHomeDestinationView(destination: destination, coordinator: coordinator)
         }
         .navigationDestination(item: $selectedChannelURL) { channelURL in
           LiveChannelView(

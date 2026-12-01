@@ -1548,3 +1548,6 @@
 "By Situla, MIT license" = "Par Situla, licence MIT";
 "Enter a valid server URL." = "Saisissez une adresse de serveur valide.";
 "This server already exists." = "Ce serveur existe déjà.";
+"Account and settings" = "Compte et réglages";
+"%lld unread notifications" = "%lld notifications non lues";
+"Notifications, %lld unread" = "Notifications, %lld non lues";
