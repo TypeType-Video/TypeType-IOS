@@ -48,8 +48,21 @@ extension LiveAuthenticatedAppView {
       coordinator.dependencies.watchProgress.seed(fromHistory: page)
     }
     notificationCenter.startPolling()
+    await askForNotificationsOnce()
     coordinator.dependencies.backgroundRefresh.scheduleRefresh()
     await applyDefaultLandingPage()
+  }
+
+  // New videos and lives reach the phone only as local notifications: iOS asks once, as soon as an account is in.
+  func askForNotificationsOnce() async {
+    guard let user = coordinator.currentUser, !user.id.hasPrefix("guest:") else { return }
+    let permission = coordinator.dependencies.notificationPermissionManager
+    guard await permission.currentStatus() == .notDetermined else { return }
+    do {
+      _ = try await permission.requestAuthorization()
+    } catch {
+      AppLogger.app.failure("Asking for notifications", error)
+    }
   }
 
   func openDownloadsForDebugLaunch() {
@@ -80,6 +93,16 @@ extension LiveAuthenticatedAppView {
       }
     } else if scenePhase == .background {
       coordinator.dependencies.backgroundRefresh.scheduleRefresh()
+      #if DEBUG
+      // The simulator cannot schedule background tasks: UI tests run the same refresh when the app leaves.
+      if CommandLine.arguments.contains("--typetype-refresh-on-background") {
+        let assertion = UIApplication.shared.beginBackgroundTask()
+        Task {
+          await coordinator.dependencies.backgroundRefresh.refreshNow()
+          UIApplication.shared.endBackgroundTask(assertion)
+        }
+      }
+      #endif
     }
   }
 

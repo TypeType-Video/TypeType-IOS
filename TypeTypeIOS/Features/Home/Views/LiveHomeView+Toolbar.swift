@@ -104,6 +104,8 @@ extension LiveHomeView {
       Text(count > 99 ? "99+" : String(count))
         .font(.caption2.weight(.bold))
         .foregroundStyle(.white)
+        .lineLimit(1)
+        .fixedSize()
         .padding(.horizontal, 4)
         .frame(minWidth: 16, minHeight: 16)
         .background(Color.red, in: Capsule())
