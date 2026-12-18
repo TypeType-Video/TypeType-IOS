@@ -23,6 +23,7 @@ struct LiveAuthenticatedAppView: View {
     )
   }
   @State var librarySection = LiveLibrarySection.history
+  @StateObject var libraryLayout: LiveLibraryLayoutStore
   @State var didApplyDefaultLandingPage = false
   @State var presentsExpandedPlayback = false
   @State var lastScenePhase: ScenePhase = .active
@@ -34,6 +35,7 @@ struct LiveAuthenticatedAppView: View {
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
+    _libraryLayout = StateObject(wrappedValue: coordinator.dependencies.makeLibraryLayoutStore())
     serviceSelection = coordinator.dependencies.serviceSelection
     notificationCenter = coordinator.dependencies.notificationCenter
     downloadCenter = coordinator.dependencies.downloadCenter
@@ -69,6 +71,11 @@ struct LiveAuthenticatedAppView: View {
         Text(serviceSelection.errorMessage ?? String(localized: "The default service could not be updated."))
       }
       .modifier(LiveSettingsPresentation(coordinator: coordinator))
+      .modifier(LiveLibraryLayoutSync(
+        layout: libraryLayout,
+        section: $librarySection,
+        showsLibrary: coordinator.selectedTab == .library
+      ))
       .accessibilityIdentifier("live.authenticated.shell")
   }
 }

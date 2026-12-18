@@ -52,11 +52,22 @@ struct LiveSettingsContentView: View {
   @ObservedObject var viewModel: LiveSettingsViewModel
 
   var body: some View {
-    LiveSettingsEditingPage(viewModel: viewModel) {
+    LiveSettingsEditingPage(viewModel: viewModel, scope: .mixed) {
+      LiveSection {
+        NavigationLink {
+          LiveLibraryLayoutEditor()
+        } label: {
+          LiveSettingText(title: "Library sections", detail: "Choose their order and the ones the Library shows.")
+        }
+        .accessibilityIdentifier("live.settings.library-sections")
+      } header: {
+        Text("Library").liveSectionHeader()
+      }
       LiveSettingsDiscoverySection(
         settings: $viewModel.draft,
         services: dependencies.serviceSelection.services
       )
+      .disabled(viewModel.isOffline)
     }
     .navigationTitle("Content")
     .navigationBarTitleDisplayMode(.inline)

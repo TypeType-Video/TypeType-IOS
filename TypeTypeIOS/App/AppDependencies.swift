@@ -18,6 +18,7 @@ final class AppDependencies {
   let subscriptionsService: LiveSubscriptionsServiceProtocol
   let historyService: LiveHistoryServiceProtocol
   let libraryService: LiveLibraryServiceProtocol
+  let libraryLayoutService: LiveLibraryLayoutServiceProtocol?
   let playlistsService: LivePlaylistsServiceProtocol
   let profileService: LiveProfileServiceProtocol
   let accountProfileService: LiveAccountProfileServiceProtocol?
@@ -147,6 +148,7 @@ final class AppDependencies {
     subscriptionsService: LiveSubscriptionsServiceProtocol,
     historyService: LiveHistoryServiceProtocol,
     libraryService: LiveLibraryServiceProtocol,
+    libraryLayoutService: LiveLibraryLayoutServiceProtocol? = nil,
     playlistsService: LivePlaylistsServiceProtocol,
     profileService: LiveProfileServiceProtocol,
     accountProfileService: LiveAccountProfileServiceProtocol? = nil,
@@ -205,6 +207,7 @@ final class AppDependencies {
     self.subscriptionsService = subscriptionsService
     self.historyService = historyService
     self.libraryService = libraryService
+    self.libraryLayoutService = libraryLayoutService
     self.playlistsService = playlistsService
     self.profileService = profileService
     self.accountProfileService = accountProfileService
@@ -263,6 +266,15 @@ final class AppDependencies {
 
 @MainActor
 extension AppDependencies {
+  func makeLibraryLayoutStore() -> LiveLibraryLayoutStore {
+    LiveLibraryLayoutStore(service: libraryLayoutService) { [serverStore, sessionStore] in
+      guard let serverID = serverStore.selectedServerID(),
+        let session = sessionStore.session(forServerID: serverID)
+      else { return nil }
+      return "\(serverID):\(session.userID)"
+    }
+  }
+
   func invalidateIdentityScopedRuntimeState() {
     playbackCoordinator.endSession()
     notificationCenter.clear()
