@@ -1542,6 +1542,8 @@
 "Chooses the languages of the lives shown." = "Choisit la langue des lives affichés.";
 "Lives on the Live tab, in categories and in tags are limited to the chosen languages." = "Les lives de l'onglet Direct, des catégories et des tags se limitent aux langues choisies.";
 "No live in these languages right now." = "Aucun live dans ces langues pour le moment.";
+"Checking whether you follow this channel" = "Vérification du suivi de cette chaîne";
+"Link again" = "Relier à nouveau";
 "Follow state unknown" = "État du suivi inconnu";
 "Checks again whether you follow this channel." = "Vérifie à nouveau si vous suivez cette chaîne.";
 "Tyme and Piko" = "Tyme et Piko";
