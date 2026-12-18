@@ -1555,3 +1555,11 @@
 "Background App Refresh is off for TypeType" = "Background App Refresh is off for TypeType";
 "Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Without it, iOS cannot look for new videos and lives while TypeType is closed.";
 "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video.";
+"Library sections" = "Library sections";
+"Edit Library sections" = "Edit Library sections";
+"Choose their order and the ones the Library shows." = "Choose their order and the ones the Library shows.";
+"Drag to reorder. At least one section stays visible." = "Drag to reorder. At least one section stays visible.";
+"Reset to default" = "Reset to default";
+"Shows or hides this section in the Library." = "Shows or hides this section in the Library.";
+"Move up" = "Move up";
+"Move down" = "Move down";
