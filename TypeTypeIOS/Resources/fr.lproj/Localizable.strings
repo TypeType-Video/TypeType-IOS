@@ -1542,6 +1542,8 @@
 "Chooses the languages of the lives shown." = "Choisit la langue des lives affichés.";
 "Lives on the Live tab, in categories and in tags are limited to the chosen languages." = "Les lives de l'onglet Direct, des catégories et des tags se limitent aux langues choisies.";
 "No live in these languages right now." = "Aucun live dans ces langues pour le moment.";
+"Checking whether you follow this channel" = "Vérification du suivi de cette chaîne";
+"Link again" = "Relier à nouveau";
 "Follow state unknown" = "État du suivi inconnu";
 "Checks again whether you follow this channel." = "Vérifie à nouveau si vous suivez cette chaîne.";
 "Tyme and Piko" = "Tyme et Piko";
@@ -1555,3 +1557,11 @@
 "Background App Refresh is off for TypeType" = "L'actualisation en arrière-plan est désactivée pour TypeType";
 "Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Sans elle, iOS ne peut pas chercher les nouvelles vidéos et les lives quand TypeType est fermée.";
 "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType cherche les nouvelles vidéos et les lives en arrière-plan quand iOS le permet : une notification peut arriver un peu après la vidéo.";
+"Library sections" = "Sections de la bibliothèque";
+"Edit Library sections" = "Modifier les sections de la bibliothèque";
+"Choose their order and the ones the Library shows." = "Choisissez leur ordre et celles que la bibliothèque affiche.";
+"Drag to reorder. At least one section stays visible." = "Faites glisser pour réordonner. Au moins une section reste visible.";
+"Reset to default" = "Ordre par défaut";
+"Shows or hides this section in the Library." = "Affiche ou masque cette section dans la bibliothèque.";
+"Move up" = "Monter";
+"Move down" = "Descendre";

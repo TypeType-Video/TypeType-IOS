@@ -122,6 +122,7 @@ extension AppDependencies {
       ),
       historyService: LiveHistoryService(apiClient: client),
       libraryService: LiveLibraryService(apiClient: client),
+      libraryLayoutService: LiveLibraryLayoutService(apiClient: client),
       playlistsService: LivePlaylistsService(apiClient: client),
       profileService: LiveProfileService(apiClient: client),
       accountProfileService: accountProfileService,
@@ -133,7 +134,14 @@ extension AppDependencies {
       pushNotificationsService: pushNotificationsService,
       rssFeedService: rssFeedService,
       notificationCenter: LiveNotificationCenter(
-        service: notificationsService
+        service: notificationsService,
+        alerts: LiveNotificationAlerts(service: notificationsService, poster: LiveLocalNotificationPoster(), scope: {
+          guard let serverID = serverStore.selectedServerID(),
+            let session = sessionStore.session(forServerID: serverID),
+            !session.userID.hasPrefix("guest:")
+          else { return nil }
+          return "\(serverID):\(session.userID)"
+        })
       ),
       sessionActivityService: LiveSessionActivityService(
         apiClient: client,

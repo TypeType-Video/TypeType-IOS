@@ -41,15 +41,15 @@ extension LiveAuthenticatedAppView {
   }
 
   func startSession() async {
+    notificationCenter.startPolling()
+    coordinator.dependencies.backgroundRefresh.scheduleRefresh()
+    Task { await askForNotificationsOnce() }
     coordinator.dependencies.playbackService?.preconnectMedia()
     if let page = try? await coordinator.dependencies.historyService.history(
       query: nil, from: nil, to: nil, limit: 50, offset: 0
     ) {
       coordinator.dependencies.watchProgress.seed(fromHistory: page)
     }
-    notificationCenter.startPolling()
-    await askForNotificationsOnce()
-    coordinator.dependencies.backgroundRefresh.scheduleRefresh()
     await applyDefaultLandingPage()
   }
 
