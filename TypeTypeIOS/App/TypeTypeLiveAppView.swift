@@ -7,23 +7,7 @@ struct TypeTypeLiveAppView: View {
   @Environment(\.colorScheme) private var colorScheme
 
   @MainActor
-  init(
-    orientationLock: LiveOrientationLock,
-    backgroundRefresh: LiveBackgroundRefreshCoordinator,
-    crashReports: LiveCrashReportArchive
-  ) {
-    self.init(
-      dependencies: .live(
-        orientationLock: orientationLock,
-        backgroundRefresh: backgroundRefresh,
-        crashReports: crashReports
-      )
-    )
-  }
-
-  @MainActor
   init(dependencies: AppDependencies) {
-    dependencies.backgroundRefresh.configure(dependencies: dependencies)
     _coordinator = StateObject(
       wrappedValue: RootCoordinator(dependencies: dependencies)
     )

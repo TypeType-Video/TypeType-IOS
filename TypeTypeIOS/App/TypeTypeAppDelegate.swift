@@ -2,9 +2,14 @@ import UIKit
 import UserNotifications
 
 final class TypeTypeAppDelegate: NSObject, UIApplicationDelegate {
-  let orientationLock = LiveOrientationLock()
-  let backgroundRefresh = LiveBackgroundRefreshCoordinator()
-  let crashReports = LiveCrashReportArchive()
+  private let orientationLock = LiveOrientationLock()
+  private let backgroundRefresh = LiveBackgroundRefreshCoordinator()
+  private let crashReports = LiveCrashReportArchive()
+  private(set) lazy var dependencies = AppDependencies.live(
+    orientationLock: orientationLock,
+    backgroundRefresh: backgroundRefresh,
+    crashReports: crashReports
+  )
   private lazy var crashReporter = LiveCrashReporter(archive: crashReports)
 
   func application(
@@ -13,6 +18,10 @@ final class TypeTypeAppDelegate: NSObject, UIApplicationDelegate {
   ) -> Bool {
     // Background tasks must be registered before launch finishes.
     backgroundRefresh.registerIfNeeded()
+    // The refresh can start before any window exists: it must not wait for a view to build the dependencies.
+    if !MockAppConfiguration.isEnabled {
+      backgroundRefresh.configure(dependencies: dependencies)
+    }
     crashReporter.start()
     UNUserNotificationCenter.current().delegate = self
     return true
@@ -42,6 +51,6 @@ extension TypeTypeAppDelegate: UNUserNotificationCenterDelegate {
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions {
-    [.banner, .list, .sound]
+    LiveLocalNotificationPoster.presentation(of: notification.request.content)
   }
 }
