@@ -69,6 +69,8 @@ struct LiveLibraryView: View {
   private var pagedLayout: some View {
     NavigationStack {
       pager
+        // A page that does not scroll stops above the tab bar: without this the system background shows below it.
+        .background(LiveThemeBackground().ignoresSafeArea())
     }
     .environment(
       \.librarySectionContext,
