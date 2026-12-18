@@ -12,6 +12,14 @@ final class TypeTypeAppDelegate: NSObject, UIApplicationDelegate {
   )
   private lazy var crashReporter = LiveCrashReporter(archive: crashReports)
 
+  private var showsDemo: Bool {
+    #if DEBUG
+    MockAppConfiguration.isEnabled
+    #else
+    false
+    #endif
+  }
+
   func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
@@ -19,7 +27,7 @@ final class TypeTypeAppDelegate: NSObject, UIApplicationDelegate {
     // Background tasks must be registered before launch finishes.
     backgroundRefresh.registerIfNeeded()
     // The refresh can start before any window exists: it must not wait for a view to build the dependencies.
-    if !MockAppConfiguration.isEnabled {
+    if !showsDemo {
       backgroundRefresh.configure(dependencies: dependencies)
     }
     crashReporter.start()
