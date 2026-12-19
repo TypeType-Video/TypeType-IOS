@@ -2,59 +2,40 @@ import SwiftUI
 
 struct LiveCommentsSectionView: View, Equatable {
   @Environment(\.themePalette) var palette
-  let videoURL: String
-  let dependencies: AppDependencies
+  let session: LiveCommentsSession
   let onChannel: (String) -> Void
   let onSeekTimestamp: (Double) -> Void
   let onOpenURL: (URL) -> Void
 
-  @StateObject var viewModel: LiveCommentsViewModel
-  @StateObject var threads: LiveCommentThreads
-  @StateObject var search: LiveCommentSearchViewModel
-  @StateObject var voice: LiveCommentVoicePlayer
+  @ObservedObject var viewModel: LiveCommentsViewModel
+  @ObservedObject var search: LiveCommentSearchViewModel
 
   init(
-    videoURL: String,
-    dependencies: AppDependencies,
+    session: LiveCommentsSession,
     onChannel: @escaping (String) -> Void,
     onSeekTimestamp: @escaping (Double) -> Void,
     onOpenURL: @escaping (URL) -> Void
   ) {
-    self.videoURL = videoURL
-    self.dependencies = dependencies
+    self.session = session
     self.onChannel = onChannel
     self.onSeekTimestamp = onSeekTimestamp
     self.onOpenURL = onOpenURL
-    _viewModel = StateObject(
-      wrappedValue: LiveCommentsViewModel(
-        videoURL: videoURL,
-        commentsService: dependencies.commentsService,
-        settingsService: dependencies.settingsService
-      )
-    )
-    _threads = StateObject(
-      wrappedValue: LiveCommentThreads(videoURL: videoURL, service: dependencies.commentsService)
-    )
-    _search = StateObject(wrappedValue: LiveCommentSearchViewModel(videoURL: videoURL, service: dependencies.commentsService))
-    _voice = StateObject(wrappedValue: LiveCommentVoicePlayer(service: dependencies.commentsService))
+    viewModel = session.comments
+    search = session.search
   }
 
   // The watch page redraws on every player tick; the comments only change with their own state, so a redraw of
   // the page must not walk every loaded comment again.
   static func == (lhs: Self, rhs: Self) -> Bool {
-    lhs.videoURL == rhs.videoURL
+    lhs.session === rhs.session
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Text("Comments")
-        .font(.title3.weight(.bold))
-
-      content
-    }
+    content
     .modifier(LiveCommentTranslationModifier(translations: viewModel.translations))
-    .task { await viewModel.prepare() }
-    .onDisappear { voice.stop() }
+    // Its own task: leaving the tab during the first read must not cut it.
+    .task { await Task { await viewModel.prepare() }.value }
+    .onDisappear { session.voice.stop() }
     .accessibilityIdentifier("live.comments.section")
   }
 
@@ -84,7 +65,7 @@ struct LiveCommentsSectionView: View, Equatable {
     case .hidden:
       statusCard(
         title: "Hidden by your settings",
-        message: "Comments and danmaku are disabled in your TypeType preferences.",
+        message: Text("Comments and danmaku are disabled in your TypeType preferences."),
         systemImage: "eye.slash"
       ) {
         Button("Show for this video") {
@@ -94,13 +75,13 @@ struct LiveCommentsSectionView: View, Equatable {
     case .disabled:
       statusCard(
         title: "Comments unavailable",
-        message: "Comments are disabled for this video.",
+        message: Text("Comments are disabled for this video."),
         systemImage: "text.bubble"
       )
     case let .failed(message):
       statusCard(
         title: "Comments unavailable",
-        message: message,
+        message: Text(verbatim: message),
         systemImage: "wifi.exclamationmark"
       ) {
         Button("Try again") {
@@ -111,7 +92,7 @@ struct LiveCommentsSectionView: View, Equatable {
       if viewModel.comments.isEmpty {
         statusCard(
           title: "No comments",
-          message: "There are no comments to display yet.",
+          message: Text("There are no comments to display yet."),
           systemImage: "bubble.left"
         )
       } else {
