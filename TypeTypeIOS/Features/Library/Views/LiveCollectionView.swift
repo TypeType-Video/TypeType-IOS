@@ -34,7 +34,6 @@ struct LiveCollectionView: View {
 
   var body: some View {
     content
-      .liveLibrarySectionSwipe()
       .navigationTitle(viewModel.kind.title)
       .navigationBarTitleDisplayMode(.inline)
       .onChange(of: selectedVideo) { _, video in
@@ -127,7 +126,7 @@ struct LiveCollectionView: View {
   private var columns: [GridItem] {
     [
       GridItem(
-        .adaptive(minimum: 330, maximum: 520),
+        .adaptive(minimum: 300, maximum: 520),
         spacing: 22,
         alignment: .top
       ),
