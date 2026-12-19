@@ -24,12 +24,12 @@ struct LiveVideoLibraryActionsView: View {
   }
 
   var body: some View {
-    // Fixed 44 pt buttons: wider gaps overflow a 375 pt screen.
-    ViewThatFits(in: .horizontal) {
-      actionsRow(spacing: 18)
-      actionsRow(spacing: 10)
-      actionsRow(spacing: 4)
+    // Labelled capsules: the row scrolls sideways instead of squeezing on narrow screens.
+    ScrollView(.horizontal, showsIndicators: false) {
+      actionsRow(spacing: 8)
+        .padding(.vertical, 2)
     }
+    .scrollClipDisabled()
     .frame(maxWidth: .infinity, alignment: .leading)
     .disabled(viewModel.isBusy)
     .sheet(isPresented: $createsPlaylist) {
@@ -85,7 +85,7 @@ struct LiveVideoLibraryActionsView: View {
         createsPlaylist = true
       }
     } label: {
-      iconLabel("rectangle.stack.badge.plus", isActive: false)
+      iconLabel("rectangle.stack.badge.plus", title: "Save", isActive: false)
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Save to playlist")
@@ -96,6 +96,7 @@ struct LiveVideoLibraryActionsView: View {
     HStack(spacing: spacing) {
       iconButton(
         systemImage: viewModel.isFavorite ? "heart.fill" : "heart",
+        title: "Favorite",
         label: viewModel.isFavorite ? "Favorited" : "Favorite",
         isActive: viewModel.isFavorite
       ) {
@@ -107,6 +108,7 @@ struct LiveVideoLibraryActionsView: View {
         systemImage: viewModel.isInWatchLater
           ? "clock.badge.checkmark"
           : "clock",
+        title: "Later",
         label: viewModel.isInWatchLater ? "Saved for later" : "Watch later",
         isActive: viewModel.isInWatchLater
       ) {
@@ -125,7 +127,7 @@ struct LiveVideoLibraryActionsView: View {
             sourceURL: video.url
           )
         ) {
-          iconLabel("square.and.arrow.up", isActive: false)
+          iconLabel("square.and.arrow.up", title: "Share", isActive: false)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Share")
@@ -134,6 +136,7 @@ struct LiveVideoLibraryActionsView: View {
 
       iconButton(
         systemImage: "arrow.down.circle",
+        title: "Download",
         label: "Download",
         isActive: false
       ) {
@@ -142,7 +145,7 @@ struct LiveVideoLibraryActionsView: View {
       .accessibilityIdentifier("live.video.download")
 
       LivePlaybackSleepTimerMenu(coordinator: playbackCoordinator) {
-        iconLabel("timer", isActive: playbackCoordinator.sleepTimer.isActive)
+        iconLabel("timer", title: "Timer", isActive: playbackCoordinator.sleepTimer.isActive)
       }
       .accessibilityLabel("Sleep timer")
       .accessibilityIdentifier("live.video.sleep-timer")
@@ -151,12 +154,13 @@ struct LiveVideoLibraryActionsView: View {
 
   private func iconButton(
     systemImage: String,
+    title: LocalizedStringKey,
     label: String,
     isActive: Bool,
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      iconLabel(systemImage, isActive: isActive)
+      iconLabel(systemImage, title: title, isActive: isActive)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
@@ -164,15 +168,23 @@ struct LiveVideoLibraryActionsView: View {
 
   private func iconLabel(
     _ systemImage: String,
+    title: LocalizedStringKey,
     isActive: Bool
   ) -> some View {
-    Image(systemName: systemImage)
-      .font(.title3.weight(.regular))
+    HStack(spacing: 6) {
+      Image(systemName: systemImage)
+        .font(.body.weight(.medium))
+      Text(title)
+        .font(.subheadline.weight(.semibold))
+        .lineLimit(1)
+    }
       .foregroundStyle(isActive ? Color.white : .primary)
-      .frame(width: 44, height: 44)
+      .padding(.horizontal, 14)
+      .frame(height: 40)
+      .contentShape(Capsule())
       .background {
         if #available(iOS 26.0, *) {
-          Circle()
+          Capsule()
             .fill(
               (isActive ? palette.accent : palette.rowBackground)
                 .opacity(isActive ? 0.32 : 0.55)
@@ -182,16 +194,16 @@ struct LiveVideoLibraryActionsView: View {
               .regular.tint(
                 isActive ? palette.accent : palette.rowBackground
               ),
-              in: .circle
+              in: .capsule
             )
         } else {
-          Circle().fill(
+          Capsule().fill(
             isActive
               ? palette.accent.opacity(0.16)
               : palette.elevatedSurface
           )
           .overlay(
-            Circle().strokeBorder(
+            Capsule().strokeBorder(
               isActive
                 ? palette.accent.opacity(0.35)
                 : Color.primary.opacity(0.14),
