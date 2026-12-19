@@ -29,6 +29,7 @@ struct LivePlaylistDetailView: View {
 
   var body: some View {
     content
+      .liveThemedPage()
       .navigationTitle(viewModel.playlist?.name ?? "Playlist")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { toolbarContent }

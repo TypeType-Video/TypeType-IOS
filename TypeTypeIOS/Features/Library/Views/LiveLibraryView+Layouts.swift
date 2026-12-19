@@ -43,6 +43,7 @@ extension LiveLibraryView {
       NavigationStack { page(shown) }
         .id(shown)
     }
+    .liveThemedPage()
     .task {
       // Its first page carries the count shown in the sidebar.
       if layout.visibleSections.contains(.history) { await historyModel.prepare() }

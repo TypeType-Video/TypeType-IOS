@@ -71,6 +71,7 @@ struct LiveLibraryView: View {
 
   func page(_ section: LiveLibrarySection) -> some View {
     sectionContent(section)
+      .liveThemedPage()
       .navigationTitle(section.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

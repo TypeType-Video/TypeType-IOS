@@ -25,6 +25,7 @@ struct LiveSubscriptionsView: View {
   var body: some View {
     NavigationStack {
       content
+        .liveThemedPage()
         .navigationTitle("Subscriptions")
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .top, spacing: 0) {

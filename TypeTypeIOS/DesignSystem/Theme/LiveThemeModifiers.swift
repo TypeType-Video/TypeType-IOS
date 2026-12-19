@@ -93,12 +93,17 @@ private struct LiveThemedListModifier: ViewModifier {
   }
 }
 
-// ContentUnavailableView paints a system background: fill it with the page colour.
 extension View {
+  // A page that does not scroll stops at the bars: without this the system background shows behind them.
+  func liveThemedPage() -> some View {
+    background(LiveThemeBackground().ignoresSafeArea())
+  }
+
+  // ContentUnavailableView paints a system background: fill it with the page colour.
   func liveThemedEmptyState() -> some View {
     self
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(LiveThemeBackground().ignoresSafeArea())
+      .liveThemedPage()
   }
 
   // iOS 26 paints its own fill under control rows, above listRowBackground: the row colour bleeds past the insets to
