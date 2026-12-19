@@ -79,8 +79,33 @@ struct LiveSettingsPageLabel: View {
       value: page == .downloads && downloads.storageUsage > 0
         ? ByteCountFormatter.string(fromByteCount: downloads.storageUsage, countStyle: .file)
         : nil,
-      badge: page == .downloads ? downloads.activeCount : 0
+      badge: page == .downloads ? downloads.activeCount : 0,
+      tint: page.tint
     )
+  }
+}
+
+extension LiveSettingsPage {
+  // One fixed colour per page so rows are found by colour, as in the system Settings app. Not theme driven on purpose:
+  // the tile carries a white glyph, so it needs a saturated fill in every theme.
+  var tint: Color {
+    switch self {
+    case .accounts: Color(red: 0.47, green: 0.52, blue: 0.58)
+    case .appearance: Color(red: 0.69, green: 0.38, blue: 0.95)
+    case .player: Color(red: 0.18, green: 0.56, blue: 0.82)
+    case .notifications: Color(red: 1.00, green: 0.42, blue: 0.24)
+    case .content: Color(red: 0.49, green: 0.42, blue: 0.95)
+    case .algorithm: Color(red: 0.95, green: 0.65, blue: 0.09)
+    case .focus: Color(red: 0.08, green: 0.72, blue: 0.77)
+    case .rss: Color(red: 0.96, green: 0.55, blue: 0.16)
+    case .downloads: Color(red: 0.13, green: 0.69, blue: 0.49)
+    case .data: Color(red: 0.36, green: 0.45, blue: 0.85)
+    case .privacy: Color(red: 0.25, green: 0.47, blue: 0.95)
+    case .blocked: Color(red: 0.95, green: 0.28, blue: 0.31)
+    case .api: Color(red: 0.55, green: 0.55, blue: 0.60)
+    case .diagnostics: Color(red: 0.40, green: 0.70, blue: 0.25)
+    case .about: Color(red: 0.55, green: 0.58, blue: 0.62)
+    }
   }
 }
 
