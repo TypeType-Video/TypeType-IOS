@@ -60,28 +60,23 @@ struct LiveVideoMetadataContentView: View {
           video: resolvedVideo,
           title: playerController.stream?.title ?? branding.title,
           description: playbackDescription,
+          dislikeCount: playerController.stream?.dislikeCount ?? -1,
           onSeekTimestamp: playerController.seek,
           onOpenURL: routeLink
         )
 
-        LiveVideoEngagementView(
+        LiveVideoChannelRow(
           video: resolvedVideo,
-          stream: playerController.stream,
           allowsSubscription: hasPersistentAccount && resolvedVideo.twitchLink == nil,
           service: dependencies.subscriptionsService,
           subscriberCount: subscriberCount,
-          onChannel: {
-            if let link = URL(string: resolvedVideo.uploaderURL).flatMap(LiveTwitchLink.target(for:)) {
-              selectedTwitchLink = link
-            } else {
-              selectedChannelURL = resolvedVideo.uploaderURL
-            }
-          }
+          onChannel: openChannel
         )
-        .id(engagementIdentity)
+        .id(resolvedVideo.uploaderURL)
 
         LiveVideoLibraryActionsView(
           video: resolvedVideo,
+          likeCount: playerController.stream?.likeCount ?? -1,
           dependencies: dependencies
         )
         .id(libraryActionsIdentity)
