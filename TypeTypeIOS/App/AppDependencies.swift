@@ -62,6 +62,7 @@ final class AppDependencies {
   let adminExtrasService: LiveAdminExtrasServiceProtocol?
   let allowedChannelsService: LiveAllowedChannelsServiceProtocol?
   let playbackService: LivePlaybackServiceProtocol?
+  let videoCapabilities: LiveVideoCapabilities
   let watchProgress: LiveWatchProgressStore
   let imagePipeline: TypeTypeImagePipeline
   let orientationLock: LiveOrientationLock
@@ -99,7 +100,8 @@ final class AppDependencies {
       service: $0,
       settingsService: settingsService,
       historyService: historyService,
-      appPreferences: appPreferences
+      appPreferences: appPreferences,
+      videoCapabilities: videoCapabilities
     )
   }
   @MainActor
@@ -190,6 +192,7 @@ final class AppDependencies {
     adminExtrasService: LiveAdminExtrasServiceProtocol? = nil,
     allowedChannelsService: LiveAllowedChannelsServiceProtocol? = nil,
     playbackService: LivePlaybackServiceProtocol? = nil,
+    videoCapabilities: LiveVideoCapabilities = LiveVideoCapabilities(),
     watchProgress: LiveWatchProgressStore = LiveWatchProgressStore(),
     imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline(),
     orientationLock: LiveOrientationLock,
@@ -251,6 +254,7 @@ final class AppDependencies {
     self.adminExtrasService = adminExtrasService
     self.allowedChannelsService = allowedChannelsService
     self.playbackService = playbackService
+    self.videoCapabilities = videoCapabilities
     self.watchProgress = watchProgress
     watchProgress.loader = { [historyService] urls in try await historyService.progress(videoURLs: urls) }
     self.imagePipeline = imagePipeline

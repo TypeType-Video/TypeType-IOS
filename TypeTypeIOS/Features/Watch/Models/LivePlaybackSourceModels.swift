@@ -45,6 +45,17 @@ struct LivePlaybackVideoSource: Decodable, Hashable, Identifiable {
     deliveryMethod.caseInsensitiveCompare("sabr") == .orderedSame
   }
 
+  // Some labels are the only place that gives the height ("360p").
+  var effectiveHeight: Int {
+    height > 0 ? height : Self.height(fromResolution: resolution)
+  }
+
+  // The number before the "p" of a label: "360p", "480P 清晰", "1080p60 HDR".
+  static func height(fromResolution label: String) -> Int {
+    guard let match = label.firstMatch(of: /(\d+) *[pP]/) else { return 0 }
+    return Int(match.1) ?? 0
+  }
+
   var isAppleProviderVideo: Bool {
     guard mimeType.lowercased().hasPrefix("video/mp4") else {
       return false
