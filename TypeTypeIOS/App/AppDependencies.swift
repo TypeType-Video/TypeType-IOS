@@ -37,6 +37,7 @@ final class AppDependencies {
   var rssEnabled = false
   var twitchEnabled = false
   var recommenderEnabled = false
+  var aiLabelsEnabled = false
   let sessionActivityService: LiveSessionActivityServiceProtocol
   let adminService: LiveAdminServiceProtocol
   let adminAccessService: LiveAdminAccessServiceProtocol
@@ -60,6 +61,8 @@ final class AppDependencies {
   let serverStatus: LiveServerStatusMonitor?
   let presenceService: LivePresenceServiceProtocol?
   let shortLinkService: LiveShortLinkServiceProtocol?
+  let sponsorBlockService: LiveSponsorBlockServiceProtocol?
+  let shortsService: LiveShortsServiceProtocol?
   let adminExtrasService: LiveAdminExtrasServiceProtocol?
   let allowedChannelsService: LiveAllowedChannelsServiceProtocol?
   let playbackService: LivePlaybackServiceProtocol?
@@ -90,6 +93,7 @@ final class AppDependencies {
   }()
   @MainActor
   lazy var appPreferences = LiveAppPreferencesStore()
+  @MainActor lazy var startQuality = LiveStartQuality(preferences: appPreferences, connectivity: connectivityMonitor)
   @MainActor lazy var toasts = LiveToastCenter()
   @MainActor lazy var accountPlugins = LiveAccountPluginsModel(service: accountPluginsService)
   @MainActor lazy var reactions = LiveReactionPicker()
@@ -103,7 +107,8 @@ final class AppDependencies {
       settingsService: settingsService,
       historyService: historyService,
       appPreferences: appPreferences,
-      videoCapabilities: videoCapabilities
+      videoCapabilities: videoCapabilities,
+      startQuality: startQuality
     )
   }
   @MainActor
@@ -192,6 +197,8 @@ final class AppDependencies {
     serverStatus: LiveServerStatusMonitor? = nil,
     presenceService: LivePresenceServiceProtocol? = nil,
     shortLinkService: LiveShortLinkServiceProtocol? = nil,
+    sponsorBlockService: LiveSponsorBlockServiceProtocol? = nil,
+    shortsService: LiveShortsServiceProtocol? = nil,
     adminExtrasService: LiveAdminExtrasServiceProtocol? = nil,
     allowedChannelsService: LiveAllowedChannelsServiceProtocol? = nil,
     playbackService: LivePlaybackServiceProtocol? = nil,
@@ -255,6 +262,8 @@ final class AppDependencies {
     self.serverStatus = serverStatus
     self.presenceService = presenceService
     self.shortLinkService = shortLinkService
+    self.sponsorBlockService = sponsorBlockService
+    self.shortsService = shortsService
     self.adminExtrasService = adminExtrasService
     self.allowedChannelsService = allowedChannelsService
     self.playbackService = playbackService

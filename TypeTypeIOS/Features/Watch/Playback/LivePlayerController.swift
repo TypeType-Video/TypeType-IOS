@@ -100,6 +100,7 @@ final class LivePlayerController: ObservableObject {
   let historyService: LiveHistoryServiceProtocol
   let watchProgress: LiveWatchProgressStore
   let appPreferences: LiveAppPreferencesStore
+  let networkQuality: LiveStartQuality
   let orientationLock: LiveOrientationLock
   let playbackSessionReporter: LivePlaybackSessionReporter
   let bulletCommentStore = LiveBulletCommentStore()
@@ -113,6 +114,7 @@ final class LivePlayerController: ObservableObject {
   var endObservation: NSObjectProtocol?
   var timeObserver: Any?
   var didLoad = false
+  var requestedStart: TimeInterval?
   var pendingSeek: TimeInterval?
   var playbackTimeOffset: TimeInterval = 0
   var lastHistoryProgress: Int64 = -1
@@ -127,6 +129,7 @@ final class LivePlayerController: ObservableObject {
   var bulletCommentsLoadGeneration = 0
   var bulletCommentStateRevision = 0
   var handledSponsorSegments: Set<String> = []
+  @Published var sentSponsorSegments: [LivePlaybackSponsorSegment] = []
   var sponsorMutedRange: Range<TimeInterval>?
   var attemptedProviderVideoSourceIDs: Set<String> = []
   var attemptedProviderAudioSourceIDs: Set<String> = []
@@ -149,6 +152,7 @@ final class LivePlayerController: ObservableObject {
     historyService = dependencies.historyService
     watchProgress = dependencies.watchProgress
     appPreferences = dependencies.appPreferences
+    networkQuality = dependencies.startQuality
     orientationLock = dependencies.orientationLock
     playbackSessionReporter = LivePlaybackSessionReporter(
       service: dependencies.sessionActivityService
