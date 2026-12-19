@@ -59,11 +59,16 @@ extension LiveSubscriptionGroupsView {
         Text(group.name)
           .font(.body.weight(.semibold))
           .lineLimit(1)
-        Text(
-          group.channelCount == 1
-            ? "1 channel"
-            : "\(group.channelCount) channels"
-        )
+        HStack(spacing: 6) {
+          Text(
+            group.channelCount == 1
+              ? "1 channel"
+              : "\(group.channelCount) channels"
+          )
+          if group.hiddenFromAll == true {
+            Label("Hidden from All subscriptions", systemImage: "eye.slash")
+          }
+        }
         .font(.caption)
         .foregroundStyle(.secondary)
       }
@@ -74,6 +79,14 @@ extension LiveSubscriptionGroupsView {
           renamingGroup = group
         } label: {
           Label("Rename", systemImage: "pencil")
+        }
+        if let hidden = group.hiddenFromAll {
+          Toggle(isOn: Binding(
+            get: { hidden },
+            set: { hides in Task { await viewModel.setGroup(group, hiddenFromAll: hides) } }
+          )) {
+            Label("Hide from All subscriptions", systemImage: "eye.slash")
+          }
         }
         Button(role: .destructive) {
           deletingGroup = group

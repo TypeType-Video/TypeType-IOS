@@ -53,6 +53,17 @@ extension LiveSubscriptionsViewModel {
     }
   }
 
+  func setGroup(_ group: LiveSubscriptionGroup, hiddenFromAll: Bool) async {
+    guard !isMutatingGroups, group.hiddenFromAll != nil else { return }
+    await performGroupMutation {
+      try await self.service.setGroup(id: group.id, hiddenFromAll: hiddenFromAll)
+      if let index = self.groups.firstIndex(where: { $0.id == group.id }) {
+        self.groups[index].hiddenFromAll = hiddenFromAll
+      }
+    }
+    if groupActionError == nil, filter == .all { await reload() }
+  }
+
   func deleteGroup(_ group: LiveSubscriptionGroup) async {
     guard !isMutatingGroups else { return }
     await performGroupMutation {
