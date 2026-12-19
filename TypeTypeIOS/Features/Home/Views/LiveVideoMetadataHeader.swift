@@ -4,9 +4,11 @@ struct LiveVideoMetadataHeader: View {
   let video: LiveVideoItem
   let title: String
   let description: String?
+  let dislikeCount: Int64
   let onSeekTimestamp: (TimeInterval) -> Void
   let onOpenURL: (URL) -> Void
   @State private var isExpanded = false
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -19,8 +21,9 @@ struct LiveVideoMetadataHeader: View {
           } else {
             Text(title)
               .font(.title2.weight(.bold))
+              .fontDesign(.rounded)
               .foregroundStyle(.primary)
-              .lineLimit(isExpanded ? nil : 2)
+              .lineLimit(isExpanded || dynamicTypeSize.isAccessibilitySize ? nil : 2)
               .multilineTextAlignment(.leading)
           }
           subtitle
@@ -42,7 +45,7 @@ struct LiveVideoMetadataHeader: View {
   }
 
   private var subtitle: some View {
-    HStack(spacing: 16) {
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
       if video.isLive {
         Text("LIVE")
           .font(.caption2.weight(.bold))
@@ -52,20 +55,21 @@ struct LiveVideoMetadataHeader: View {
           .background(Color.red, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
           .accessibilityLabel("Live")
       }
-      let published = LiveVideoMetadataFormatter.publication(video)
-      if !published.isEmpty {
-        Text(published)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-      }
-      Spacer(minLength: 8)
-      Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-        .font(.subheadline.weight(.semibold))
+      summary
+        .font(.subheadline)
         .foregroundStyle(.secondary)
-        .accessibilityHidden(true)
+        .multilineTextAlignment(.leading)
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("live.video.statistics")
+  }
+
+  // One text, so that it wraps between words when it is large.
+  private var summary: Text {
+    let details = [LiveVideoMetadataFormatter.audience(video), LiveVideoMetadataFormatter.publication(video)]
+      .filter { !$0.isEmpty }
+    let toggle = Text(isExpanded ? "less" : "more").fontWeight(.semibold).foregroundStyle(Color.primary)
+    return details.isEmpty ? toggle : Text(verbatim: details.joined(separator: " · ") + "\u{00A0}· ") + toggle
   }
 
   private var expandedDetails: some View {
@@ -84,6 +88,11 @@ struct LiveVideoMetadataHeader: View {
       let published = LiveVideoMetadataFormatter.fullPublication(video)
       if !published.isEmpty {
         Text("Published \(published)")
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+      if dislikeCount > 0 {
+        Text("Dislikes: \(LiveVideoMetadataFormatter.compactCount(dislikeCount))")
           .font(.footnote)
           .foregroundStyle(.secondary)
       }
