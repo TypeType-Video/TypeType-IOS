@@ -13,6 +13,7 @@ extension LivePlayerController {
     videoCapabilities.refreshDisplay()
     loadGeneration += 1
     let generation = loadGeneration
+    providerBlock = nil
     startupTrace.begin()
     armStartupWatchdog()
     service.preconnectMedia()
@@ -26,9 +27,7 @@ extension LivePlayerController {
     sponsorMutedRange = nil
     do {
       async let settingsRequest = settingsService.settings()
-      async let streamRequest = video.isLive
-        ? service.stream(for: video.url)
-        : service.playbackStream(for: video.url)
+      async let streamRequest = openingStream(from: service)
       async let progressRequest = historyService.progress(
         videoURL: video.url
       )
@@ -110,6 +109,7 @@ extension LivePlayerController {
     let wasPlaying = autoplay ?? nativePlayback?.player.isMeantToPlay ?? (player.timeControlStatus == .playing)
     state = .loading
     loadGeneration += 1
+    providerBlock = nil
     loadTask?.cancel()
     loadTask = Task { [weak self] in
       guard let self else { return }
@@ -192,6 +192,8 @@ extension LivePlayerController {
         return
       } catch is CancellationError {
         throw CancellationError()
+      } catch let error as NetworkError where error.isProviderBlock {
+        throw error
       } catch {
         guard generation == loadGeneration, !Task.isCancelled,
           !highResolutionFailed(error, detail: String(describing: error))
@@ -227,7 +229,8 @@ extension LivePlayerController {
             state = .failed(Self.message(for: error))
             stopPlaybackSession()
           }
-        }
+        },
+        providerBlockHandler: providerBlockHandler(generation: generation)
       )
       do {
         assetURL = try await server.start()

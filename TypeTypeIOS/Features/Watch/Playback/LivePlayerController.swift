@@ -47,6 +47,7 @@ final class LivePlayerController: ObservableObject {
   var loadGeneration = 0
   var startupWatchdog: Task<Void, Never>?
   var startupRetryUsed = false
+  @Published var providerBlock: LiveProviderBlockNotice?
   var sabrOfflineRetries = 0
   @Published var isLoadingFullMetadata = false
   @Published var position: TimeInterval = 0
@@ -188,7 +189,7 @@ final class LivePlayerController: ObservableObject {
     return compatible
       .filter { seen.insert($0.selectionID).inserted }
       .sorted {
-        if $0.height != $1.height { return $0.height < $1.height }
+        if $0.effectiveHeight != $1.effectiveHeight { return $0.effectiveHeight < $1.effectiveHeight }
         return ($0.bitrate ?? 0) < ($1.bitrate ?? 0)
       }
   }

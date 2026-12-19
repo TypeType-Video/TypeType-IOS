@@ -83,7 +83,8 @@ extension LivePlayerController {
         Task { @MainActor [weak self] in
           self?.fallBackFromNative(reason: String(describing: error))
         }
-      }
+      },
+      providerBlockHandler: providerBlockHandler(generation: generation)
     )
     let snapshot: LiveSABRPlaybackSnapshot
     do {
