@@ -95,6 +95,14 @@ extension LivePlayerOptionsSheet {
           LivePlayerOptionLabel("SponsorBlock", icon: "forward.end")
         }
       }
+      if let sponsorBlockEditor {
+        NavigationLink {
+          sponsorBlockEditorPage(sponsorBlockEditor)
+        } label: {
+          LivePlayerOptionLabel("Segments in this video", icon: "scissors", detail: "Send one, or say whether the known ones are right.")
+        }
+        .accessibilityIdentifier("live.player.options.segments")
+      }
     }
   }
 

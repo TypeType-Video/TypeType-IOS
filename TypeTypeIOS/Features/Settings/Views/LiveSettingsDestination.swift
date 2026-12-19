@@ -18,7 +18,8 @@ struct LiveSettingsDestination: View {
         viewModel: viewModel,
         preferences: preferences,
         profileService: dependencies.profileService,
-        canUploadIcon: coordinator.currentUser.map { !$0.id.hasPrefix("guest:") } ?? false
+        canUploadIcon: coordinator.currentUser.map { !$0.id.hasPrefix("guest:") } ?? false,
+        sponsorBlock: dependencies.accountSponsorBlockService
       )
     case .notifications:
       LiveNotificationSettingsView(dependencies: dependencies)

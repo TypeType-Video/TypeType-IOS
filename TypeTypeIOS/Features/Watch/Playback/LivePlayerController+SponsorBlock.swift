@@ -22,6 +22,15 @@ extension LivePlayerController {
     }
   }
 
+  func addSponsorSegment(_ segment: LiveSponsorBlockSegment) {
+    sentSponsorSegments.append(LivePlaybackSponsorSegment(
+      startTime: segment.startTime / 1_000,
+      endTime: segment.endTime / 1_000,
+      category: segment.category,
+      action: segment.action
+    ))
+  }
+
   func canManuallySkipSponsorBlock(
     _ window: LiveSponsorBlockWindow
   ) -> Bool {

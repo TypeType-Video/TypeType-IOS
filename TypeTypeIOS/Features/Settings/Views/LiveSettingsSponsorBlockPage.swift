@@ -2,6 +2,8 @@ import SwiftUI
 
 struct LiveSettingsSponsorBlockPage: View {
   @ObservedObject var viewModel: LiveSettingsViewModel
+  var account: LiveSponsorBlockServiceProtocol?
+  @State private var identity: String?
 
   private let categories = [
     ("sponsor", "Sponsor"),
@@ -90,6 +92,17 @@ struct LiveSettingsSponsorBlockPage: View {
         )
       } header: {
         Text("Display").liveSectionHeader()
+      }
+      if let account, let saved = Binding($identity) {
+        LiveSponsorBlockIdentitySection(service: account, saved: saved)
+      }
+    }
+    .task {
+      guard identity == nil, let account else { return }
+      do {
+        identity = try await account.identity()
+      } catch {
+        AppLogger.network.failure("Loading the SponsorBlock identity", error)
       }
     }
     .navigationTitle("SponsorBlock")

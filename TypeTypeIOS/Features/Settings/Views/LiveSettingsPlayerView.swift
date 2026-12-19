@@ -5,6 +5,7 @@ struct LiveSettingsPlayerView: View {
   @ObservedObject var preferences: LiveAppPreferencesStore
   let profileService: LiveProfileServiceProtocol
   let canUploadIcon: Bool
+  var sponsorBlock: LiveSponsorBlockServiceProtocol?
 
   var body: some View {
     List {
@@ -23,7 +24,7 @@ struct LiveSettingsPlayerView: View {
       }
       LiveSection {
         LiveSettingsLinkRow(title: "SponsorBlock", subtitle: "Skip sponsors and other segments", icon: "forward.end.fill") {
-          LiveSettingsSponsorBlockPage(viewModel: viewModel)
+          LiveSettingsSponsorBlockPage(viewModel: viewModel, account: sponsorBlock)
         }
         LiveSettingsLinkRow(title: "Bullet comments", subtitle: "Comments that scroll over the video", icon: "text.bubble.fill") {
           LiveSettingsDanmakuPage(preferences: preferences)
