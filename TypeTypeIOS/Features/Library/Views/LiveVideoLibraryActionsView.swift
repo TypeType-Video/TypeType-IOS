@@ -4,7 +4,7 @@ struct LiveVideoLibraryActionsView: View {
   @StateObject private var viewModel: LiveVideoLibraryActionsViewModel
   let video: LiveVideoItem
   let dependencies: AppDependencies
-  @State private var createsPlaylist = false
+  @State private var presentsPlaylists = false
   @Environment(\.liveWatchExtrasEnabled) private var extrasEnabled
   @State private var presentsDownload = false
   @ObservedObject private var playbackCoordinator: LivePlaybackCoordinator
@@ -17,8 +17,7 @@ struct LiveVideoLibraryActionsView: View {
       wrappedValue: LiveVideoLibraryActionsViewModel(
         video: video,
         library: dependencies.libraryService,
-        reactions: dependencies.videoReactions,
-        playlistService: dependencies.playlistsService
+        reactions: dependencies.videoReactions
       )
     )
   }
@@ -32,20 +31,8 @@ struct LiveVideoLibraryActionsView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .disabled(viewModel.isBusy || video.title.isEmpty)
     .sensoryFeedback(.selection, trigger: viewModel.reaction) { _, _ in !viewModel.isLoading }
-    .sheet(isPresented: $createsPlaylist) {
-      LivePlaylistEditorSheet(
-        title: "New playlist",
-        actionTitle: "Create"
-      ) { name, description in
-        Task {
-          if await viewModel.createPlaylist(
-            name: name,
-            description: description
-          ) {
-            createsPlaylist = false
-          }
-        }
-      }
+    .sheet(isPresented: $presentsPlaylists) {
+      LivePlaylistPickerSheet(video: video, service: dependencies.playlistsService)
     }
     .sheet(isPresented: $presentsDownload) {
       LiveDownloadSheet(video: video, dependencies: dependencies)
@@ -62,33 +49,10 @@ struct LiveVideoLibraryActionsView: View {
     .accessibilityIdentifier("live.video.library-actions")
   }
 
-  private var playlistMenu: some View {
-    Menu {
-      if viewModel.playlists.isEmpty {
-        Text("No custom playlists")
-      } else {
-        ForEach(viewModel.playlists) { playlist in
-          Button {
-            Task { await viewModel.toggle(playlist) }
-          } label: {
-            Label(
-              playlist.name,
-              systemImage: viewModel.contains(playlist)
-                ? "checkmark.circle.fill"
-                : "circle"
-            )
-          }
-        }
-      }
-      Divider()
-      Button("New playlist...", systemImage: "plus") {
-        createsPlaylist = true
-      }
-    } label: {
-      LiveActionCapsule(systemImage: "rectangle.stack.badge.plus", title: "Save")
+  private var playlistButton: some View {
+    actionButton(systemImage: "rectangle.stack.badge.plus", title: "Save", label: "Save to playlist", isActive: false) {
+      presentsPlaylists = true
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel("Save to playlist")
     .accessibilityIdentifier("live.video.save-playlist")
   }
 
@@ -128,9 +92,9 @@ struct LiveVideoLibraryActionsView: View {
       }
       .accessibilityIdentifier("live.video.watch-later")
 
-      playlistMenu
+      playlistButton
 
-      LivePlayOnTVMenu(video: video, isCapsule: true) { playbackCoordinator.controller?.pause() }
+      LivePlayOnTVMenu(video: video, toasts: dependencies.toasts, isCapsule: true) { playbackCoordinator.controller?.pause() }
 
       if let shareURL {
         LiveShareAsLinkButton(
