@@ -33,14 +33,7 @@ extension LiveCommentRow {
 
   @ViewBuilder
   var badges: some View {
-    HStack(spacing: 12) {
-      if comment.isPinned {
-        Label("Pinned", systemImage: "pin.fill")
-      }
-      if comment.isHeartedByUploader {
-        Label("Creator heart", systemImage: "heart.fill")
-          .foregroundStyle(.red)
-      }
+    HStack(spacing: 10) {
       if comment.likeCount > 0 || !comment.textualLikeCount.isEmpty {
         Label(
           comment.textualLikeCount.isEmpty
@@ -48,9 +41,19 @@ extension LiveCommentRow {
             : comment.textualLikeCount,
           systemImage: "hand.thumbsup"
         )
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(palette.surface, in: Capsule())
+      }
+      if comment.isHeartedByUploader {
+        Label("Creator heart", systemImage: "heart.fill")
+          .foregroundStyle(.red)
+          .padding(.horizontal, 9)
+          .padding(.vertical, 4)
+          .background(Color.red.opacity(0.1), in: Capsule())
       }
     }
-    .font(.caption)
+    .font(.caption.weight(.semibold))
     .foregroundStyle(.secondary)
   }
 }

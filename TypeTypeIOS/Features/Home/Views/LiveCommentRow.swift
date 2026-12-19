@@ -15,6 +15,22 @@ struct LiveCommentRow: View {
   }
 
   var body: some View {
+    if comment.isPinned {
+      // Pinned comments sit on their own card so they read as the creator's note, not as one more row.
+      VStack(alignment: .leading, spacing: 10) {
+        Label("Pinned", systemImage: "pin.fill")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(.secondary)
+        content
+      }
+      .padding(14)
+      .background(palette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    } else {
+      content
+    }
+  }
+
+  private var content: some View {
     HStack(alignment: .top, spacing: 11) {
       LiveRemoteImage(url: comment.authorAvatar)
         .frame(width: 38, height: 38)
