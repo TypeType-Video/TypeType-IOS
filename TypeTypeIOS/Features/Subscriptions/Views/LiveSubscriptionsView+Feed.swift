@@ -73,9 +73,7 @@ extension LiveSubscriptionsView {
       }
     }
     .background(LiveThemeBackground().ignoresSafeArea())
-    .accessibilityIdentifier("live.subscriptions.videos")
   }
-
 
   @ViewBuilder
   var watchedToggle: some View {

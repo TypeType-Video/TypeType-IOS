@@ -27,6 +27,7 @@ struct LiveFeedNewsScroll<Content: View>: View {
           )
       }
       .coordinateSpace(name: Self.space)
+      .accessibilityIdentifier("live.subscriptions.videos")
       .liveScrolledState { viewModel.isAtTop = !$0 }
       .overlay(alignment: .top) {
         if count > 0, let news = viewModel.news {

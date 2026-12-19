@@ -53,25 +53,29 @@ extension LiveSubscriptionGroupsView {
 
   func groupRow(_ group: LiveSubscriptionGroup) -> some View {
     HStack(spacing: 12) {
-      Image(systemName: "folder.fill")
-        .foregroundStyle(palette.accent)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(group.name)
-          .font(.body.weight(.semibold))
-          .lineLimit(1)
-        HStack(spacing: 6) {
-          Text(
-            group.channelCount == 1
-              ? "1 channel"
-              : "\(group.channelCount) channels"
-          )
-          if group.hiddenFromAll == true {
-            Label("Hidden from All subscriptions", systemImage: "eye.slash")
+      HStack(spacing: 12) {
+        Image(systemName: "folder.fill")
+          .foregroundStyle(palette.accent)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 3) {
+          Text(group.name)
+            .font(.body.weight(.semibold))
+            .lineLimit(1)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(
+              group.channelCount == 1
+                ? "1 channel"
+                : "\(group.channelCount) channels"
+            )
+            if group.hiddenFromAll == true {
+              Label("Hidden from All subscriptions", systemImage: "eye.slash")
+            }
           }
+          .font(.caption)
+          .foregroundStyle(.secondary)
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
       }
+      .accessibilityElement(children: .combine)
       Spacer()
       Menu {
         Button {
@@ -101,8 +105,6 @@ extension LiveSubscriptionGroupsView {
       .accessibilityLabel("Group actions for \(group.name)")
     }
     .padding(.vertical, 2)
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(group.name), \(group.channelCount) channels")
   }
 
   func channelRow(_ channel: LiveSubscription) -> some View {
@@ -159,7 +161,7 @@ extension LiveSubscriptionGroupsView {
     let names = viewModel.sortedGroups
       .filter { groupIDs.contains($0.id) }
       .map(\.name)
-    guard !names.isEmpty else { return "Ungrouped" }
+    guard !names.isEmpty else { return String(localized: "No groups") }
     return names.joined(separator: ", ")
   }
 

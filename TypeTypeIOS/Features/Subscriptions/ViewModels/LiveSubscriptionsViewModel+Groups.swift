@@ -4,11 +4,11 @@ extension LiveSubscriptionsViewModel {
   var filterLabel: String {
     switch filter {
     case .all:
-      return "All subscriptions"
+      return String(localized: "All subscriptions")
     case .ungrouped:
-      return "Ungrouped"
+      return String(localized: "Ungrouped")
     case .shorts:
-      return "Shorts"
+      return String(localized: "Shorts")
     case let .group(_, name):
       return name
     }
