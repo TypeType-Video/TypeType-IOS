@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct LiveVideoLibraryActionsView: View {
-  @Environment(\.themePalette) private var palette
   @StateObject private var viewModel: LiveVideoLibraryActionsViewModel
   let video: LiveVideoItem
   let dependencies: AppDependencies
@@ -27,8 +26,7 @@ struct LiveVideoLibraryActionsView: View {
   var body: some View {
     // Labelled capsules: the row scrolls sideways instead of squeezing on narrow screens.
     ScrollView(.horizontal, showsIndicators: false) {
-      actionsRow(spacing: 8)
-        .padding(.vertical, 2)
+      actionsRow
     }
     .scrollClipDisabled()
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,16 +85,16 @@ struct LiveVideoLibraryActionsView: View {
         createsPlaylist = true
       }
     } label: {
-      iconLabel("rectangle.stack.badge.plus", title: "Save", isActive: false)
+      LiveActionCapsule(systemImage: "rectangle.stack.badge.plus", title: "Save")
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Save to playlist")
     .accessibilityIdentifier("live.video.save-playlist")
   }
 
-  private func actionsRow(spacing: CGFloat) -> some View {
-    HStack(spacing: spacing) {
-      iconButton(
+  private var actionsRow: some View {
+    HStack(spacing: 8) {
+      actionButton(
         systemImage: viewModel.reaction == .like ? "hand.thumbsup.fill" : "hand.thumbsup",
         title: "Like",
         label: viewModel.reaction == .like ? "Liked" : "Like",
@@ -107,7 +105,7 @@ struct LiveVideoLibraryActionsView: View {
       .accessibilityIdentifier("live.video.like")
 
       if viewModel.offersDislike {
-        iconButton(
+        actionButton(
           systemImage: viewModel.reaction == .dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown",
           title: "Dislike",
           label: viewModel.reaction == .dislike ? "Disliked" : "Dislike",
@@ -118,7 +116,7 @@ struct LiveVideoLibraryActionsView: View {
         .accessibilityIdentifier("live.video.dislike")
       }
 
-      iconButton(
+      actionButton(
         systemImage: viewModel.isInWatchLater
           ? "clock.badge.checkmark"
           : "clock",
@@ -132,7 +130,7 @@ struct LiveVideoLibraryActionsView: View {
 
       playlistMenu
 
-      LivePlayOnTVMenu(video: video, iconOnly: true) { playbackCoordinator.controller?.pause() }
+      LivePlayOnTVMenu(video: video, isCapsule: true) { playbackCoordinator.controller?.pause() }
 
       if let shareURL {
         LiveShareAsLinkButton(
@@ -141,14 +139,14 @@ struct LiveVideoLibraryActionsView: View {
             sourceURL: video.url
           )
         ) {
-          iconLabel("square.and.arrow.up", title: "Share", isActive: false)
+          LiveActionCapsule(systemImage: "square.and.arrow.up", title: "Share")
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Share")
         .accessibilityIdentifier("live.video.share")
       }
 
-      iconButton(
+      actionButton(
         systemImage: "arrow.down.circle",
         title: "Download",
         label: "Download",
@@ -159,14 +157,14 @@ struct LiveVideoLibraryActionsView: View {
       .accessibilityIdentifier("live.video.download")
 
       LivePlaybackSleepTimerMenu(coordinator: playbackCoordinator) {
-        iconLabel("timer", title: "Timer", isActive: playbackCoordinator.sleepTimer.isActive)
+        LiveActionCapsule(systemImage: "timer", title: "Timer", isActive: playbackCoordinator.sleepTimer.isActive)
       }
       .accessibilityLabel("Sleep timer")
       .accessibilityIdentifier("live.video.sleep-timer")
     }
   }
 
-  private func iconButton(
+  private func actionButton(
     systemImage: String,
     title: LocalizedStringKey,
     label: LocalizedStringKey,
@@ -174,59 +172,11 @@ struct LiveVideoLibraryActionsView: View {
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      iconLabel(systemImage, title: title, isActive: isActive)
+      LiveActionCapsule(systemImage: systemImage, title: title, isActive: isActive)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
     .accessibilityAddTraits(isActive ? .isSelected : [])
-  }
-
-  private func iconLabel(
-    _ systemImage: String,
-    title: LocalizedStringKey,
-    isActive: Bool
-  ) -> some View {
-    HStack(spacing: 6) {
-      Image(systemName: systemImage)
-        .font(.body.weight(.medium))
-      Text(title)
-        .font(.subheadline.weight(.semibold))
-        .lineLimit(1)
-    }
-      .foregroundStyle(isActive ? Color.white : .primary)
-      .padding(.horizontal, 14)
-      .frame(height: 40)
-      .contentShape(Capsule())
-      .background {
-        if #available(iOS 26.0, *) {
-          Capsule()
-            .fill(
-              (isActive ? palette.accent : palette.rowBackground)
-                .opacity(isActive ? 0.32 : 0.55)
-            )
-            .brightness(0.12)
-            .glassEffect(
-              .regular.tint(
-                isActive ? palette.accent : palette.rowBackground
-              ),
-              in: .capsule
-            )
-        } else {
-          Capsule().fill(
-            isActive
-              ? palette.accent.opacity(0.16)
-              : palette.elevatedSurface
-          )
-          .overlay(
-            Capsule().strokeBorder(
-              isActive
-                ? palette.accent.opacity(0.35)
-                : Color.primary.opacity(0.14),
-              lineWidth: 1
-            )
-          )
-        }
-      }
   }
 
   private var shareURL: URL? {

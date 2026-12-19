@@ -90,13 +90,13 @@ struct LiveRemoteSheet: View {
 // once the TV has the video, as on Android.
 struct LivePlayOnTVMenu: View {
   let video: LiveVideoItem
-  var iconOnly = false
+  var isCapsule = false
   var onSent: () -> Void = {}
   @Environment(\.liveRemoteDevices) private var devices
 
   var body: some View {
     if let devices, video.url.hasPrefix("http") {
-      LivePlayOnTVMenuContent(model: devices, video: video, iconOnly: iconOnly, onSent: onSent)
+      LivePlayOnTVMenuContent(model: devices, video: video, isCapsule: isCapsule, onSent: onSent)
     }
   }
 }
@@ -104,12 +104,12 @@ struct LivePlayOnTVMenu: View {
 private struct LivePlayOnTVMenuContent: View {
   @ObservedObject var model: LiveRemoteDevicesModel
   let video: LiveVideoItem
-  let iconOnly: Bool
+  let isCapsule: Bool
   let onSent: () -> Void
 
   var body: some View {
     if !model.devices.isEmpty {
-      if model.devices.count == 1, !iconOnly, let device = model.devices.first {
+      if model.devices.count == 1, !isCapsule, let device = model.devices.first {
         Button { send(to: device) } label: {
           Label { Text("Play on \(device.name)") } icon: { Image(systemName: "tv") }
         }
@@ -119,15 +119,13 @@ private struct LivePlayOnTVMenuContent: View {
             Button { send(to: device) } label: { Text(verbatim: device.name) }
           }
         } label: {
-          if iconOnly {
-            Image(systemName: "tv")
-              .font(.title3)
-              .frame(width: 44, height: 44)
-              .background(Color.secondary.opacity(0.16), in: Circle())
+          if isCapsule {
+            LiveActionCapsule(systemImage: "tv", title: "Play on TV")
           } else {
             Label("Play on TV", systemImage: "tv")
           }
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("Play on TV"))
         .accessibilityIdentifier("live.remote.play-on-tv")
       }
