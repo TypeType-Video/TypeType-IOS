@@ -1565,6 +1565,12 @@
 "Shows or hides this section in the Library." = "Affiche ou masque cette section dans la bibliothèque.";
 "Move up" = "Monter";
 "Move down" = "Descendre";
+"Good morning" = "Bonjour";
+"Good afternoon" = "Bon après-midi";
+"Good evening" = "Bonsoir";
+"Good morning, %@" = "Bonjour, %@";
+"Good afternoon, %@" = "Bon après-midi, %@";
+"Good evening, %@" = "Bonsoir, %@";
 "Favorite" = "Favori";
 "Later" = "Plus tard";
 "Timer" = "Minuteur";

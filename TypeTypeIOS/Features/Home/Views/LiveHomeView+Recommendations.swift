@@ -4,7 +4,7 @@ extension LiveHomeView {
   var recommendationsSection: some View {
     VStack(alignment: .leading, spacing: 14) {
       Text("Recommended")
-        .font(.headline)
+        .liveHomeSectionTitle()
 
       LazyVGrid(
         columns: [

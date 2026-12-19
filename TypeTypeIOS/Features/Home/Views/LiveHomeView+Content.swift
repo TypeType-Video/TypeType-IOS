@@ -18,6 +18,8 @@ extension LiveHomeView {
   var feed: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 28) {
+        LiveHomeGreeting(user: coordinator.currentUser)
+
         if viewModel.showsContinueWatching,
           !viewModel.continueWatching.isEmpty {
           continueWatchingSection
@@ -40,7 +42,7 @@ extension LiveHomeView {
   private var continueWatchingSection: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Continue watching")
-        .font(.headline)
+        .liveHomeSectionTitle()
       ScrollView(.horizontal) {
         LazyHStack(alignment: .top, spacing: 14) {
           ForEach(viewModel.continueWatching) { item in
