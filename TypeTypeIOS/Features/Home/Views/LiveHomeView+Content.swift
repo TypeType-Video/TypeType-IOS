@@ -29,6 +29,13 @@ extension LiveHomeView {
           }
         }
 
+        LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+          let shorts = hidden.visible(shortsFeed.shorts)
+          if !shorts.isEmpty {
+            LiveShortsShelf(shorts: shorts, deArrowStore: coordinator.dependencies.deArrowStore) { selectedShort = $0 }
+          }
+        }
+
         if viewModel.showsRecommendations {
           recommendationsSection
         }
@@ -40,7 +47,9 @@ extension LiveHomeView {
     .accessibilityIdentifier("live.home.feed")
     .refreshable {
       pageFeedback.reset()
+      async let shorts: Void = shortsFeed.reload()
       await viewModel.reload()
+      await shorts
     }
   }
 

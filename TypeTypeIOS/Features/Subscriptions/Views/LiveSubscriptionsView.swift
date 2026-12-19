@@ -8,6 +8,8 @@ struct LiveSubscriptionsView: View {
   @State var selectedChannel: LiveSubscription?
   @State var isShowingGroups = false
   @State var channelQuery = ""
+  @State var selectedShort: LiveVideoItem?
+  @State var shortsFeed: LiveShortsFeed?
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -36,31 +38,21 @@ struct LiveSubscriptionsView: View {
           .frame(maxWidth: .infinity)
           .padding(.horizontal, 16)
           .padding(.vertical, 8)
-          .background(.bar)
+          .background(LiveThemeBackground())
           .accessibilityIdentifier("live.subscriptions.section")
         }
         .toolbar {
           ToolbarItem(placement: .topBarTrailing) {
-            LiveSubscriptionFilterMenu(viewModel: viewModel)
+            LiveSubscriptionFilterMenu(viewModel: viewModel) { isShowingGroups = true }
           }
         ToolbarItem(placement: .topBarTrailing) {
           watchedToggle
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button {
-            isShowingGroups = true
-          } label: {
-            Image(systemName: "square.stack.3d.up.fill")
-          }
-          .disabled(!viewModel.isUsable)
-          .accessibilityLabel("Manage subscription groups")
-          .accessibilityIdentifier("live.subscriptions.groups")
         }
       }
         .onChange(of: selectedVideo) { _, video in
           guard let video else { return }
           selectedVideo = nil
-          coordinator.dependencies.playbackCoordinator.open(video)
+          open(video)
         }
         .navigationDestination(
           item: $selectedVideoChannelURL
@@ -69,6 +61,11 @@ struct LiveSubscriptionsView: View {
             channelURL: channelURL,
             dependencies: coordinator.dependencies
           )
+        }
+        .navigationDestination(item: $selectedShort) { short in
+          if let shortsFeed {
+            LiveShortsView(feed: shortsFeed, start: short, dependencies: coordinator.dependencies)
+          }
         }
         .navigationDestination(item: $selectedChannel) { channel in
           LiveChannelView(
@@ -82,6 +79,13 @@ struct LiveSubscriptionsView: View {
     }
     .task { await viewModel.prepare() }
     .accessibilityIdentifier("live.subscriptions.screen")
+  }
+
+  private func open(_ video: LiveVideoItem) {
+    let dependencies = coordinator.dependencies
+    guard viewModel.filter == .shorts else { return dependencies.playbackCoordinator.open(video) }
+    shortsFeed = .subscribed(dependencies, shorts: viewModel.visibleVideos, nextPage: viewModel.nextPage)
+    selectedShort = video
   }
 
   @ViewBuilder

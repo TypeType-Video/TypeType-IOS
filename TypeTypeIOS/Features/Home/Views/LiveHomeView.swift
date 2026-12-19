@@ -6,6 +6,7 @@ struct LiveHomeView: View {
   @StateObject var viewModel: LiveHomeViewModel
   @StateObject var refusals: LiveRecommendationRefusals
   @StateObject var pageFeedback: LivePageFeedbackModel
+  @StateObject var shortsFeed: LiveShortsFeed
   @AppStorage("typetype.home.layout") var layout = LiveHomeLayout.grid
   @Environment(\.liveToasts) var toasts
   @Environment(\.horizontalSizeClass) var horizontalSizeClass
@@ -13,6 +14,7 @@ struct LiveHomeView: View {
   @State var destination: LiveHomeDestination?
   @State var selectedVideo: LiveVideoItem?
   @State var selectedChannelURL: String?
+  @State var selectedShort: LiveVideoItem?
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -34,6 +36,7 @@ struct LiveHomeView: View {
     _pageFeedback = StateObject(
       wrappedValue: LivePageFeedbackModel(service: coordinator.dependencies.recommenderFeedbackService)
     )
+    _shortsFeed = StateObject(wrappedValue: LiveShortsFeed.recommended(coordinator.dependencies))
   }
 
   var body: some View {
@@ -55,6 +58,9 @@ struct LiveHomeView: View {
         .navigationDestination(item: $destination) { destination in
           LiveHomeDestinationView(destination: destination, coordinator: coordinator)
         }
+        .navigationDestination(item: $selectedShort) { short in
+          LiveShortsView(feed: shortsFeed, start: short, dependencies: coordinator.dependencies)
+        }
         .navigationDestination(item: $selectedChannelURL) { channelURL in
           LiveChannelView(
             channelURL: channelURL,
@@ -65,6 +71,7 @@ struct LiveHomeView: View {
     .task {
       await viewModel.loadIfNeeded()
     }
+    .task(id: viewModel.selectedServiceID) { await shortsFeed.reload() }
     .accessibilityIdentifier("live.home.screen")
   }
 }
