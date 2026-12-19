@@ -29,13 +29,15 @@ extension RootCoordinator {
       guard selectedServer?.id == server.id else { return }
       instance = metadata
       dependencies.serviceSelection.configure(
-        supportedServiceIDs: metadata.supportedServices
+        supportedServiceIDs: metadata.supportedServices,
+        serverID: server.id
       )
       dependencies.pushNotificationsEnabled =
         metadata.pushNotifications?.enabled == true
       dependencies.rssEnabled = metadata.rss?.enabled == true
       dependencies.twitchEnabled = metadata.twitch?.enabled == true
       dependencies.recommenderEnabled = metadata.recommender?.enabled == true
+      dependencies.aiLabelsEnabled = metadata.aiLabels?.enabled == true
       completeAuthentication(result)
     } catch {
       if shouldInvalidateCachedSession(after: error) {
@@ -73,13 +75,15 @@ extension RootCoordinator {
         baseURL: baseURL
       )
       dependencies.serviceSelection.configure(
-        supportedServiceIDs: instance?.supportedServices ?? [0]
+        supportedServiceIDs: instance?.supportedServices ?? [0],
+        serverID: server.id
       )
       dependencies.pushNotificationsEnabled =
         instance?.pushNotifications?.enabled == true
       dependencies.rssEnabled = instance?.rss?.enabled == true
       dependencies.twitchEnabled = instance?.twitch?.enabled == true
       dependencies.recommenderEnabled = instance?.recommender?.enabled == true
+      dependencies.aiLabelsEnabled = instance?.aiLabels?.enabled == true
     } catch {
       if restoresSession, restoreOfflineSession(for: server) {
         connectionError =
@@ -155,6 +159,11 @@ extension RootCoordinator {
     Task {
       await dependencies.serviceSelection.refresh()
     }
+    if !result.user.id.hasPrefix("guest:") {
+      Task {
+        await dependencies.accountPlugins.load()
+      }
+    }
   }
 
   func switchAccountProfile(to profileID: String) async throws {
@@ -217,9 +226,7 @@ extension RootCoordinator {
   private func shouldInvalidateCachedSession(
     after error: Error
   ) -> Bool {
-    guard case let NetworkError.statusCode(code, _, _) = error else {
-      return false
-    }
-    return code == 401 || code == 403
+    guard case NetworkError.statusCode(401, _, _) = error else { return false }
+    return true
   }
 }

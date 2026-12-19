@@ -18,6 +18,7 @@ extension LivePlaybackService {
         preferences: preferences
       )
     }
+    if let plugin = preparePlugin(stream: stream, preferences: preferences) { return plugin }
     return try prepareProviderPlayback(
       stream: stream,
       preferences: preferences
@@ -41,12 +42,15 @@ extension LivePlaybackService {
       if audios.isEmpty {
         audios = stream.audioStreams.filter { $0.isSABR && $0.itag > 0 }
       }
+    } else if preferences.allowsHighResolution, !stream.isLive {
+      videos += highResolutionVideos(in: stream, preferences: preferences)
     }
     let video = selectVideo(
       from: videos,
       quality: preferences.quality,
       preferredCodec: preferences.preferredCodec,
-      requestedItag: preferences.videoItag
+      requestedItag: preferences.videoItag,
+      automaticLimit: preferences.automaticLimit
     )
     let audio = selectAudio(
       from: audios,
@@ -97,7 +101,8 @@ extension LivePlaybackService {
       quality: preferences.quality,
       preferredCodec: preferences.preferredCodec,
       requestedItag: preferences.videoItag,
-      requestedSourceID: preferences.videoSourceID
+      requestedSourceID: preferences.videoSourceID,
+      automaticLimit: preferences.automaticLimit
     ), let url = serverResourceURL(for: selected.url) {
       return LivePlaybackPreparation(
         stream: stream,
@@ -124,7 +129,8 @@ extension LivePlaybackService {
       quality: preferences.quality,
       preferredCodec: preferences.preferredCodec,
       requestedItag: preferences.videoItag,
-      requestedSourceID: preferences.videoSourceID
+      requestedSourceID: preferences.videoSourceID,
+      automaticLimit: preferences.automaticLimit
     ), let audio = selectAudio(
       from: audios,
       requestedTrackID: preferences.audioTrackID,

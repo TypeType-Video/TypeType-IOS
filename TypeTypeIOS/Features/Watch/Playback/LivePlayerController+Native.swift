@@ -5,16 +5,15 @@ extension LivePlayerController {
   static let nativePlaybackKey = "typetype.player.native"
 
   func playsNatively(_ preparation: LivePlaybackPreparation) -> Bool {
-    guard !preparation.stream.isLive,
-      !nativeFallbackUsed,
-      !airPlay.isActive,
-      UserDefaults.standard.object(forKey: Self.nativePlaybackKey) as? Bool ?? true
-    else {
-      return false
-    }
+    guard !preparation.stream.isLive, usesNativePlayer else { return false }
     if preparation.isSABR { return true }
     if case .separateProgressive? = preparation.providerPlayback { return true }
     return false
+  }
+
+  var usesNativePlayer: Bool {
+    !nativeFallbackUsed && !airPlay.isActive
+      && UserDefaults.standard.object(forKey: Self.nativePlaybackKey) as? Bool ?? true
   }
 
   func installNative(
@@ -24,6 +23,7 @@ extension LivePlayerController {
     autoplay: Bool,
     generation: Int
   ) async throws {
+    armHighResolutionWatchdog(for: preparation)
     let (source, session) = try await nativeSource(for: preparation, service: service, generation: generation)
     startupTrace.mark("session")
     let player = TypeTypePlayer(source: source)
@@ -83,7 +83,8 @@ extension LivePlayerController {
         Task { @MainActor [weak self] in
           self?.fallBackFromNative(reason: String(describing: error))
         }
-      }
+      },
+      providerBlockHandler: providerBlockHandler(generation: generation)
     )
     let snapshot: LiveSABRPlaybackSnapshot
     do {
@@ -96,12 +97,19 @@ extension LivePlayerController {
       await session.release()
       throw generation == loadGeneration ? LivePlaybackFailure.invalidSABRContract : CancellationError()
     }
-    let source = LiveSABRSegmentSource(session: session, service: service, audioOnly: preparation.audioOnly)
+    let source = LiveSABRSegmentSource(
+      session: session,
+      service: service,
+      audioOnly: preparation.audioOnly,
+      throughput: videoCapabilities.throughput
+    )
     return (source, session)
   }
 
   private func nativeDidStart(_ playback: LiveNativePlayback) {
     playback.hasStarted = true
+    highResolutionWatchdog?.cancel()
+    highResolutionWatchdog = nil
     playback.nowPlaying.activate(
       title: stream?.title ?? video.title,
       artist: stream?.uploaderName ?? video.uploaderName,
@@ -149,6 +157,7 @@ extension LivePlayerController {
     case .idle:
       break
     case .buffering:
+      if state == .playing { noteStall(playback) }
       if state != .loading { state = .loading }
     case .playing:
       if state != .playing { state = .playing }
@@ -159,6 +168,7 @@ extension LivePlayerController {
     case .ended:
       nativePlaybackEnded()
     case let .failed(reason):
+      if highResolutionFailed(playback.player.failure, detail: reason) { return }
       fallBackFromNative(reason: reason)
     }
   }
@@ -190,6 +200,7 @@ extension LivePlayerController {
 
   func fallBackFromNative(reason: String) {
     guard let playback = nativePlayback else { return }
+    if highResolutionFailed(nil, detail: reason) { return }
     AppLogger.playback.error(
       "Native playback failed in fullscreen=\(self.isPresentingFullscreen, privacy: .public), using AVPlayer: \(reason, privacy: .public)"
     )
@@ -208,14 +219,14 @@ extension LivePlayerController {
       } catch is CancellationError {
         return
       } catch {
-        state = .failed(Self.message(for: error))
-        stopPlaybackSession()
+        fail(with: error)
       }
     }
   }
 
   func stopNative() {
     nativeSubtitles.clear()
+    logVideoReport()
     nativePlayback?.stop()
     nativePlayback = nil
   }

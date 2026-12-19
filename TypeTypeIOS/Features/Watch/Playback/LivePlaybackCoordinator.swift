@@ -8,6 +8,8 @@ final class LivePlaybackCoordinator: ObservableObject {
     case expanded
   }
 
+  static let unavailableSkipSeconds = 4
+
   typealias PlayerFactory = (
     _ video: LiveVideoItem,
     _ autoplay: Bool
@@ -16,7 +18,9 @@ final class LivePlaybackCoordinator: ObservableObject {
   @Published var currentVideo: LiveVideoItem?
   @Published var controller: LivePlayerController?
   @Published var presentation = Presentation.hidden
-  @Published var queue = LivePlaybackQueueSnapshot.empty
+  @Published var queue = LivePlaybackQueueSnapshot.empty {
+    didSet { followQueue() }
+  }
   @Published var sleepTimer = LivePlaybackSleepTimerState()
   @Published var autoplayCountdownRemaining: Int?
   @Published private(set) var pictureInPictureRestores = 0
@@ -34,7 +38,10 @@ final class LivePlaybackCoordinator: ObservableObject {
   var autoplayCountdownTask: Task<Void, Never>?
   var pendingAutoplay: LivePendingAutoplay?
   var prewarmer: LivePlaybackPrewarmer?
+  var keepsPlayingOnLeave = true
+  @Published var isSetAside = false
   var hiddenVideos: LiveHiddenVideos?
+  let queuePager = LivePlaybackQueuePager()
 
   init(
     settingsService: LiveSettingsServiceProtocol,
@@ -55,7 +62,7 @@ final class LivePlaybackCoordinator: ObservableObject {
   }
 
   var showsMiniPlayer: Bool {
-    hasActivePlayback && presentation == .mini
+    hasActivePlayback && presentation == .mini && !isSetAside
    && !(controller?.pictureInPicture.isEngaged ?? false)
     && !(controller?.pictureInPicture.isPendingStart ?? false)
   }
@@ -91,16 +98,17 @@ final class LivePlaybackCoordinator: ObservableObject {
     replacePlayback(with: video, autoplay: false)
   }
 
-  func open(_ video: LiveVideoItem) {
+  func open(_ video: LiveVideoItem, at start: TimeInterval? = nil) {
     guard isPlayable(video) else { return }
     adoptCurrentScopeIfNeeded()
-    if currentVideo?.url == video.url, controller != nil {
+    if currentVideo?.url == video.url, let controller {
       presentation = .expanded
+      if let start { controller.seek(to: start) }
       return
     }
     clearQueue()
     presentation = .expanded
-    replacePlayback(with: video, autoplay: true, opened: true)
+    replacePlayback(with: video, autoplay: true, opened: true, start: start)
   }
 
   // Downloads play in the same player as online videos: one controller, so the mini player, PiP and background audio
@@ -114,32 +122,6 @@ final class LivePlaybackCoordinator: ObservableObject {
     clearQueue()
     presentation = .expanded
     replacePlayback(with: item.watchVideo, autoplay: true, offline: item)
-  }
-
-  @discardableResult
-  func startQueue(
-    title: String,
-    videos: [LiveVideoItem],
-    shuffle: Bool
-  ) -> LiveVideoItem? {
-    adoptCurrentScopeIfNeeded()
-    var seen: Set<String> = []
-    let distinct = videos.filter {
-      isPlayable($0) && seen.insert($0.url).inserted
-    }
-    let ordered = shuffle ? distinct.shuffled() : distinct
-    guard let first = ordered.first else { return nil }
-    queue = LivePlaybackQueueSnapshot(
-      title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-      videos: ordered,
-      currentIndex: 0,
-      repeatMode: .off,
-      updatedAt: .now
-    )
-    persistQueue()
-    presentation = .expanded
-    replacePlayback(with: first, autoplay: true, opened: true)
-    return first
   }
 
   @discardableResult

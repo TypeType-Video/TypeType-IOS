@@ -27,6 +27,11 @@ final class LivePlayerController: ObservableObject {
   @Published var nativePlayback: LiveNativePlayback?
   let nativeSubtitles = LiveNativeSubtitleTrack()
   var nativeFallbackUsed = false
+  @Published var standardVideoReason: StandardVideoReason?
+  @Published var videoBlock: LiveVideoBlock?
+  var automaticLimit: Int?
+  var highResolutionWatchdog: Task<Void, Never>?
+  let videoCapabilities: LiveVideoCapabilities
   let airPlay = LiveAirPlayHandoff()
   let audioEvents = LiveAudioSessionEvents()
   var queueNavigation: LiveQueueNavigation?
@@ -35,6 +40,8 @@ final class LivePlayerController: ObservableObject {
   @Published var isVideoDocked = false
   @Published var isOfflineContent = false
   @Published var preparation: LivePlaybackPreparation?
+  @Published var pluginRenditions: [LivePlaybackVideoSource] = []
+  var pluginRenditionSides: [Int: Int] = [:]
   @Published var lastStartupMilliseconds: Int?
   var startupTrace = LivePlaybackStartupTrace()
   var metadataTask: Task<Void, Never>?
@@ -42,6 +49,7 @@ final class LivePlayerController: ObservableObject {
   var loadGeneration = 0
   var startupWatchdog: Task<Void, Never>?
   var startupRetryUsed = false
+  @Published var providerBlock: LiveProviderBlockNotice?
   var sabrOfflineRetries = 0
   @Published var isLoadingFullMetadata = false
   @Published var position: TimeInterval = 0
@@ -49,6 +57,7 @@ final class LivePlayerController: ObservableObject {
   @Published var audioOnly = false
   @Published var selectedVideoItag: Int?
   @Published var selectedVideoSourceID: String?
+  @Published var prefersBestQuality = false
   @Published var selectedAudioTrackID: String?
   @Published var selectedAudioSourceID: String?
   @Published var playbackRate: Float = 1
@@ -76,6 +85,7 @@ final class LivePlayerController: ObservableObject {
   var onPlaybackEnded: (() -> Void)?
   var onMetadataResolved: ((LiveVideoItem) -> Void)?
   var onNearEnd: (() -> Void)?
+  var onUnavailable: (() -> Void)?
   var didNotifyNearEnd = false
 
   let video: LiveVideoItem
@@ -90,6 +100,7 @@ final class LivePlayerController: ObservableObject {
   let historyService: LiveHistoryServiceProtocol
   let watchProgress: LiveWatchProgressStore
   let appPreferences: LiveAppPreferencesStore
+  let networkQuality: LiveStartQuality
   let orientationLock: LiveOrientationLock
   let playbackSessionReporter: LivePlaybackSessionReporter
   let bulletCommentStore = LiveBulletCommentStore()
@@ -103,6 +114,7 @@ final class LivePlayerController: ObservableObject {
   var endObservation: NSObjectProtocol?
   var timeObserver: Any?
   var didLoad = false
+  var requestedStart: TimeInterval?
   var pendingSeek: TimeInterval?
   var playbackTimeOffset: TimeInterval = 0
   var lastHistoryProgress: Int64 = -1
@@ -117,12 +129,15 @@ final class LivePlayerController: ObservableObject {
   var bulletCommentsLoadGeneration = 0
   var bulletCommentStateRevision = 0
   var handledSponsorSegments: Set<String> = []
+  @Published var sentSponsorSegments: [LivePlaybackSponsorSegment] = []
   var sponsorMutedRange: Range<TimeInterval>?
   var attemptedProviderVideoSourceIDs: Set<String> = []
   var attemptedProviderAudioSourceIDs: Set<String> = []
   var providerRecoveryInProgress = false
   var providerRecoveryResumeTime: TimeInterval = 0
   var providerRecoveryDesiredAutoplay = false
+  var streamLoadedAt = Date()
+  var streamRefreshClaim = LiveStreamRefreshClaim()
 
   init(
     video: LiveVideoItem,
@@ -132,10 +147,12 @@ final class LivePlayerController: ObservableObject {
     self.video = video
     initialAutoplay = autoplay
     service = dependencies.playbackService
+    videoCapabilities = dependencies.videoCapabilities
     settingsService = dependencies.settingsService
     historyService = dependencies.historyService
     watchProgress = dependencies.watchProgress
     appPreferences = dependencies.appPreferences
+    networkQuality = dependencies.startQuality
     orientationLock = dependencies.orientationLock
     playbackSessionReporter = LivePlaybackSessionReporter(
       service: dependencies.sessionActivityService
@@ -167,6 +184,8 @@ final class LivePlayerController: ObservableObject {
 
   var availableVideoSources: [LivePlaybackVideoSource] {
     guard let stream else { return [] }
+    if stream.playsPluginPlaylist { return pluginRenditions }
+    if !stream.pluginFiles.isEmpty { return stream.pluginFiles }
     let sabr = stream.allVideoSources.filter {
       $0.isSABR && $0.isAppleH264
     }
@@ -174,12 +193,12 @@ final class LivePlayerController: ObservableObject {
       ? stream.allVideoSources.filter {
         !$0.isSABR && $0.isAppleProviderVideo
       }
-      : sabr
+      : sabr + offeredHighResolutionSources
     var seen: Set<String> = []
     return compatible
       .filter { seen.insert($0.selectionID).inserted }
       .sorted {
-        if $0.height != $1.height { return $0.height < $1.height }
+        if $0.effectiveHeight != $1.effectiveHeight { return $0.effectiveHeight < $1.effectiveHeight }
         return ($0.bitrate ?? 0) < ($1.bitrate ?? 0)
       }
   }

@@ -29,7 +29,7 @@ final class LiveSearchViewModel: ObservableObject {
   @Published var suggestions: [String] = []
   @Published var history: [LiveSearchHistoryItem] = []
 
-  let services: [VideoService]
+  @Published private(set) var services: [VideoService]
   let searchService: LiveSearchServiceProtocol
   private let imagePipeline: TypeTypeImagePipeline
   let historyService: LiveSearchHistoryServiceProtocol
@@ -58,14 +58,12 @@ final class LiveSearchViewModel: ObservableObject {
     self.searchService = searchService
     self.historyService = historyService
     self.serviceSelection = serviceSelection
-    services = serviceSelection.services
-    selectedServiceID = serviceSelection.selectedID
-    serviceSelection.$selectedID
-      .removeDuplicates()
-      .dropFirst()
-      .sink { [weak self] serviceID in
+    services = serviceSelection.searchServices
+    selectedServiceID = serviceSelection.searchServiceID
+    serviceSelection.changes
+      .sink { [weak self] in
         Task { @MainActor [weak self] in
-          await self?.applyGlobalService(serviceID)
+          await self?.followServices()
         }
       }
       .store(in: &cancellables)
@@ -104,7 +102,7 @@ final class LiveSearchViewModel: ObservableObject {
       async let historyUpdate: Void = record(term)
       async let settings = try? settingsService?.settings()
       let page = try await task.value
-      let hideShorts = await settings?.hideShorts
+      let hideShorts = await settings.map { $0.hideShorts || $0.hideSearchShorts == true }
       guard requestID == currentRequest, !Task.isCancelled else {
         return
       }
@@ -155,7 +153,13 @@ final class LiveSearchViewModel: ObservableObject {
 
   func selectService(_ serviceID: Int) async {
     await serviceSelection.select(serviceID)
-    await applyGlobalService(serviceSelection.selectedID)
+    await applyGlobalService(serviceSelection.searchServiceID)
+  }
+
+  private func followServices() async {
+    let offered = serviceSelection.searchServices
+    if services != offered { services = offered }
+    await applyGlobalService(serviceSelection.searchServiceID)
   }
 
   private func applyGlobalService(_ serviceID: Int) async {

@@ -8,6 +8,8 @@ struct LivePlayerOptionsSheet: View {
   @Binding var cinemaMode: Bool
   @Environment(\.dismiss) private var dismiss
   @State var presentsReport = false
+  @State var sponsorBlockEditor: LiveSponsorBlockEditorViewModel?
+  @State private var detent = PresentationDetent.large
 
   init(
     controller: LivePlayerController,
@@ -20,6 +22,13 @@ struct LivePlayerOptionsSheet: View {
     self.dependencies = dependencies
     bulletCommentStore = controller.bulletCommentStore
     _cinemaMode = cinemaMode
+  }
+
+  // The video has to stay in sight while its segments are placed.
+  func sponsorBlockEditorPage(_ editor: LiveSponsorBlockEditorViewModel) -> some View {
+    LiveSponsorBlockEditorView(editor: editor, controller: controller)
+      .onAppear { detent = .medium }
+      .onDisappear { detent = .large }
   }
 
   var body: some View {
@@ -57,6 +66,12 @@ struct LivePlayerOptionsSheet: View {
         }
       }
     }
-    .presentationDetents([.large])
+    .task {
+      guard sponsorBlockEditor == nil, let editor = dependencies.sponsorBlockEditor(for: controller) else { return }
+      await editor.load()
+      if editor.isAvailable { sponsorBlockEditor = editor }
+    }
+    .presentationDetents([.medium, .large], selection: $detent)
+    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
   }
 }

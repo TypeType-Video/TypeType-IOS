@@ -7,7 +7,7 @@ enum LiveAlgorithmLabels {
     case "shorts_history": String(localized: "Shorts history")
     case "events": String(localized: "Interactions")
     case "search": String(localized: "Search history")
-    case "favorites": String(localized: "Favorites")
+    case "favorites": String(localized: "Liked videos")
     case "watch_later": String(localized: "Watch later")
     case "subscriptions": String(localized: "Subscriptions")
     case "blocked": String(localized: "Blocked content")
@@ -64,6 +64,19 @@ enum LiveAlgorithmLabels {
   static func opinion(_ opinion: LiveRecommenderOpinion) -> String {
     if opinion.kind == "video" { return String(localized: "Not for me") }
     return opinion.verdict == "good" ? String(localized: "Good") : String(localized: "Not good")
+  }
+
+  static func row(_ reason: String) -> String {
+    switch reason {
+    case "watched", "same_channel": String(localized: "Recently watched")
+    case "continue": String(localized: "Started videos")
+    case "watch_again": String(localized: "Watch again")
+    case "subscriptions", "new_from_subscriptions": String(localized: "Subscriptions")
+    case "topic": String(localized: "Your interests")
+    case "discovery": String(localized: "New creators")
+    case "trending": String(localized: "Trending")
+    default: String(localized: "Recommended")
+    }
   }
 
   static func reason(_ reason: String?) -> String? {

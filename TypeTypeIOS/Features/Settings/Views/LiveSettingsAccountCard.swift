@@ -37,6 +37,10 @@ struct LiveSettingsAccountSummary: View {
           .font(.subheadline)
           .foregroundStyle(.secondary)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        if let monitor = coordinator.dependencies.serverStatus {
+          LiveServerStatusPill(monitor: monitor)
+            .padding(.top, 3)
+        }
       }
       Spacer(minLength: 0)
     }
@@ -60,5 +64,46 @@ struct LiveSettingsAccountSummary: View {
       let host = URL(string: address)?.host()
     else { return name }
     return name == host ? host : "\(name) · \(host)"
+  }
+}
+
+struct LiveServerStatusPill: View {
+  @ObservedObject var monitor: LiveServerStatusMonitor
+
+  var body: some View {
+    if isKnown {
+      HStack(spacing: 5) {
+        Circle()
+          .fill(color)
+          .frame(width: 6, height: 6)
+        Text(title)
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(.secondary)
+      }
+      .padding(.horizontal, 8)
+      .padding(.vertical, 3)
+      .background(color.opacity(0.12), in: Capsule())
+    }
+  }
+
+  // A server without the status stream says nothing: no hello ever comes.
+  private var isKnown: Bool {
+    monitor.status.bootID != nil || monitor.status.phase != .online
+  }
+
+  private var title: LocalizedStringKey {
+    switch monitor.status.phase {
+    case .online: "Connected"
+    case .restarting: "Restarting"
+    case .unreachable: "Offline"
+    }
+  }
+
+  private var color: Color {
+    switch monitor.status.phase {
+    case .online: .green
+    case .restarting: .orange
+    case .unreachable: .red
+    }
   }
 }

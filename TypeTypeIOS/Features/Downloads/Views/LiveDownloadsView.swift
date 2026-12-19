@@ -14,12 +14,11 @@ struct LiveDownloadsView: View {
   var body: some View {
     Group {
       if center.visibleRecords.isEmpty {
-        ContentUnavailableView(
-          "No downloads",
-          systemImage: "arrow.down.circle",
+        LiveMascotEmptyState(
+          mascot: .dog,
+          title: Text("No downloads"),
           description: Text("Download a video from its page to watch it without a connection.")
         )
-        .liveThemedEmptyState()
       } else {
         list
       }

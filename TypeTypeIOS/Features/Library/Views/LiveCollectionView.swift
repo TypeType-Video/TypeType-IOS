@@ -18,7 +18,8 @@ struct LiveCollectionView: View {
       wrappedValue: LiveCollectionViewModel(
         kind: kind,
         seed: seed,
-        service: dependencies.libraryService
+        service: dependencies.libraryService,
+        reactions: dependencies.videoReactions
       )
     )
   }
@@ -79,11 +80,11 @@ struct LiveCollectionView: View {
   @ViewBuilder
   private var loadedContent: some View {
     if viewModel.videos.isEmpty {
-      ContentUnavailableView(
-        "No \(viewModel.kind.title.lowercased())",
-        systemImage: viewModel.kind.symbol,
+      LiveMascotEmptyState(
+        mascot: .cat,
+        title: Text(viewModel.kind.emptyTitle),
         description: Text("Videos saved here will appear in this collection.")
-      ).liveThemedEmptyState()
+      )
     } else {
       ScrollView {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {

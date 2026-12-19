@@ -1,24 +1,31 @@
 import SwiftUI
 
+struct LiveVideoRemoval {
+  let title: LocalizedStringKey
+  var systemImage = "trash"
+  var role: ButtonRole? = .destructive
+  let action: () -> Void
+}
+
 struct LiveVideoQuickActionsModifier: ViewModifier {
   @StateObject var viewModel: LiveVideoQuickActionsViewModel
   @State var presentsDownload = false
+  @State var presentsPlaylists = false
+  @State var presentsTVs = false
   @State var presentsShareChoice = false
   @State var shareSheetURL: URL?
   @ObservedObject var deArrowStore: LiveDeArrowStore
   @ObservedObject var playbackCoordinator: LivePlaybackCoordinator
   let dependencies: AppDependencies
   let onOpenChannel: (() -> Void)?
-  let removeLabel: String?
-  let onRemove: (() -> Void)?
+  let removal: LiveVideoRemoval?
   let onNotInterested: (() -> Void)?
 
   init(
     video: LiveVideoItem,
     dependencies: AppDependencies,
     onOpenChannel: (() -> Void)?,
-    removeLabel: String?,
-    onRemove: (() -> Void)?,
+    removal: LiveVideoRemoval?,
     onNotInterested: (() -> Void)?
   ) {
     self.dependencies = dependencies
@@ -31,8 +38,7 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
       )
     )
     self.onOpenChannel = onOpenChannel
-    self.removeLabel = removeLabel
-    self.onRemove = onRemove
+    self.removal = removal
     self.onNotInterested = onNotInterested
   }
 
@@ -51,6 +57,12 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
             }
         )
       )
+      .sheet(isPresented: $presentsPlaylists) {
+        LivePlaylistPickerSheet(video: viewModel.video, service: dependencies.playlistsService)
+      }
+      .sheet(isPresented: $presentsTVs) {
+        LivePlayOnTVSheet(video: viewModel.video, toasts: dependencies.toasts) { playbackCoordinator.controller?.pause() }
+      }
       .sheet(isPresented: $presentsDownload) {
         LiveDownloadSheet(
           video: viewModel.video,
@@ -107,8 +119,7 @@ extension View {
     video: LiveVideoItem,
     dependencies: AppDependencies,
     onOpenChannel: (() -> Void)? = nil,
-    removeLabel: String? = nil,
-    onRemove: (() -> Void)? = nil,
+    removal: LiveVideoRemoval? = nil,
     onNotInterested: (() -> Void)? = nil
   ) -> some View {
     modifier(
@@ -116,8 +127,7 @@ extension View {
         video: video,
         dependencies: dependencies,
         onOpenChannel: onOpenChannel,
-        removeLabel: removeLabel,
-        onRemove: onRemove,
+        removal: removal,
         onNotInterested: onNotInterested
       )
     )

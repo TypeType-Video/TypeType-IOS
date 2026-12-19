@@ -35,7 +35,7 @@ struct LiveSettingsSearchResults: View {
     case .language:
       LiveSettingsLanguagePage(viewModel: viewModel)
     case .sponsorBlock:
-      LiveSettingsSponsorBlockPage(viewModel: viewModel)
+      LiveSettingsSponsorBlockPage(viewModel: viewModel, account: coordinator.dependencies.accountSponsorBlockService)
     case .danmaku:
       LiveSettingsDanmakuPage(preferences: preferences)
     }

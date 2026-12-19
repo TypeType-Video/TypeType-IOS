@@ -189,6 +189,75 @@ final class LiveHomeViewModelTests: XCTestCase {
     }
   }
 
+  func testWaitsForTheAccountsOwnPageInsteadOfShowingStandIns() async throws {
+    let standIn = LiveVideoItemFixture.make(id: "any", url: "https://www.youtube.com/watch?v=any")
+    let own = LiveVideoItemFixture.make()
+    let service = HomeFeedStub(results: [
+      .success(HomeRecommendationsPage(items: [standIn], nextCursor: nil, hasMore: false, preparing: true)),
+      .success(HomeRecommendationsPage(items: [standIn], nextCursor: nil, hasMore: false, preparing: true)),
+      .success(HomeRecommendationsPage(items: [own], nextCursor: nil, hasMore: false, rows: [])),
+    ])
+    let viewModel = makeModel(service)
+    await viewModel.reload()
+    XCTAssertTrue(viewModel.isPreparing)
+    XCTAssertEqual(viewModel.state, .loaded)
+    XCTAssertEqual(viewModel.videos, [])
+    await viewModel.preparingTask?.value
+    XCTAssertFalse(viewModel.isPreparing)
+    XCTAssertEqual(viewModel.videos, [own])
+    XCTAssertTrue(viewModel.offersNotInterested)
+  }
+
+  func testStandInsShowOnlyWhenTheOwnPageNeverComes() async throws {
+    let standIn = LiveVideoItemFixture.make()
+    let page = HomeRecommendationsPage(items: [standIn], nextCursor: nil, hasMore: false, preparing: true)
+    let viewModel = makeModel(HomeFeedStub(results: Array(repeating: .success(page), count: 7)))
+    await viewModel.reload()
+    await viewModel.preparingTask?.value
+    XCTAssertFalse(viewModel.isPreparing)
+    XCTAssertEqual(viewModel.videos, [standIn])
+  }
+
+  func testTrendingReplacesFailedRecommendations() async {
+    let popular = LiveVideoItemFixture.make()
+    let failing = HomeFeedStub(results: [.failure(HomeViewModelTestError.unavailable)])
+    let viewModel = makeModel(failing, trending: { _ in [popular] })
+    await viewModel.reload()
+    XCTAssertEqual(viewModel.state, .loaded)
+    XCTAssertTrue(viewModel.showsTrending)
+    XCTAssertEqual(viewModel.videos, [popular])
+    XCTAssertFalse(viewModel.canLoadMore)
+  }
+
+  func testShelvesFollowTheRowsAndLeaveTheStartedVideosOut() async {
+    let started = LiveVideoItemFixture.make(id: "started", url: "https://video.test/started")
+    let topic = LiveVideoItemFixture.make(id: "topic", url: "https://video.test/topic")
+    let rows = [
+      HomeRecommendationRow(id: "c", title: "Continue", reason: "continue", videoURLs: [started.url]),
+      HomeRecommendationRow(id: "t", title: "Jazz", reason: "topic", videoURLs: [topic.url, "https://video.test/blocked"]),
+    ]
+    let viewModel = makeModel(HomeFeedStub(results: [
+      .success(HomeRecommendationsPage(items: [started, topic], nextCursor: nil, hasMore: false, rows: rows)),
+    ]))
+    await viewModel.reload()
+    XCTAssertEqual(viewModel.videos, [topic])
+    XCTAssertTrue(viewModel.offersCategories)
+    XCTAssertEqual(
+      viewModel.shelves(of: viewModel.videos),
+      [LiveRecommendationShelf(id: "t", title: "Jazz", reason: "topic", videos: [topic])]
+    )
+    XCTAssertEqual(viewModel.shelves(of: []), [])
+  }
+
+  private func makeModel(
+    _ service: HomeFeedStub, trending: ((Int) async throws -> [LiveVideoItem])? = nil
+  ) -> LiveHomeViewModel {
+    LiveHomeViewModel(
+      service: service, historyService: HomeHistoryStub(), settingsService: HomeSettingsStub(),
+      serviceSelection: makeSelection(supported: [0]), trending: trending, preparingRetry: .milliseconds(1)
+    )
+  }
+
   func testRefusedServiceChoiceBringsThePreviousFeedBack() async {
     let service = HomeFeedStub(results: [
       .success(HomeRecommendationsPage(items: [], nextCursor: nil, hasMore: false)),

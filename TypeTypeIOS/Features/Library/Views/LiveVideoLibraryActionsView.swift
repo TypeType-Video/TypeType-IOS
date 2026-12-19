@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct LiveVideoLibraryActionsView: View {
-  @Environment(\.themePalette) private var palette
   @StateObject private var viewModel: LiveVideoLibraryActionsViewModel
   let video: LiveVideoItem
   let dependencies: AppDependencies
-  @State private var createsPlaylist = false
+  @State private var presentsPlaylists = false
   @Environment(\.liveWatchExtrasEnabled) private var extrasEnabled
   @State private var presentsDownload = false
   @ObservedObject private var playbackCoordinator: LivePlaybackCoordinator
@@ -18,34 +17,22 @@ struct LiveVideoLibraryActionsView: View {
       wrappedValue: LiveVideoLibraryActionsViewModel(
         video: video,
         library: dependencies.libraryService,
-        playlistService: dependencies.playlistsService
+        reactions: dependencies.videoReactions
       )
     )
   }
 
   var body: some View {
-    // Fixed 44 pt buttons: wider gaps overflow a 375 pt screen.
-    ViewThatFits(in: .horizontal) {
-      actionsRow(spacing: 18)
-      actionsRow(spacing: 10)
-      actionsRow(spacing: 4)
+    // Labelled capsules: the row scrolls sideways instead of squeezing on narrow screens.
+    ScrollView(.horizontal, showsIndicators: false) {
+      actionsRow
     }
+    .scrollClipDisabled()
     .frame(maxWidth: .infinity, alignment: .leading)
-    .disabled(viewModel.isBusy)
-    .sheet(isPresented: $createsPlaylist) {
-      LivePlaylistEditorSheet(
-        title: "New playlist",
-        actionTitle: "Create"
-      ) { name, description in
-        Task {
-          if await viewModel.createPlaylist(
-            name: name,
-            description: description
-          ) {
-            createsPlaylist = false
-          }
-        }
-      }
+    .disabled(viewModel.isBusy || video.title.isEmpty)
+    .sensoryFeedback(.selection, trigger: viewModel.reaction) { _, _ in !viewModel.isLoading }
+    .sheet(isPresented: $presentsPlaylists) {
+      LivePlaylistPickerSheet(video: video, service: dependencies.playlistsService)
     }
     .sheet(isPresented: $presentsDownload) {
       LiveDownloadSheet(video: video, dependencies: dependencies)
@@ -62,51 +49,42 @@ struct LiveVideoLibraryActionsView: View {
     .accessibilityIdentifier("live.video.library-actions")
   }
 
-  private var playlistMenu: some View {
-    Menu {
-      if viewModel.playlists.isEmpty {
-        Text("No custom playlists")
-      } else {
-        ForEach(viewModel.playlists) { playlist in
-          Button {
-            Task { await viewModel.toggle(playlist) }
-          } label: {
-            Label(
-              playlist.name,
-              systemImage: viewModel.contains(playlist)
-                ? "checkmark.circle.fill"
-                : "circle"
-            )
-          }
-        }
-      }
-      Divider()
-      Button("New playlist...", systemImage: "plus") {
-        createsPlaylist = true
-      }
-    } label: {
-      iconLabel("rectangle.stack.badge.plus", isActive: false)
+  private var playlistButton: some View {
+    actionButton(systemImage: "rectangle.stack.badge.plus", title: "Save", label: "Save to playlist", isActive: false) {
+      presentsPlaylists = true
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel("Save to playlist")
     .accessibilityIdentifier("live.video.save-playlist")
   }
 
-  private func actionsRow(spacing: CGFloat) -> some View {
-    HStack(spacing: spacing) {
-      iconButton(
-        systemImage: viewModel.isFavorite ? "heart.fill" : "heart",
-        label: viewModel.isFavorite ? "Favorited" : "Favorite",
-        isActive: viewModel.isFavorite
+  private var actionsRow: some View {
+    HStack(spacing: 8) {
+      actionButton(
+        systemImage: viewModel.reaction == .like ? "hand.thumbsup.fill" : "hand.thumbsup",
+        title: "Like",
+        label: viewModel.reaction == .like ? "Liked" : "Like",
+        isActive: viewModel.reaction == .like
       ) {
-        Task { await viewModel.toggleFavorite() }
+        Task { await viewModel.toggle(.like) }
       }
-      .accessibilityIdentifier("live.video.favorite")
+      .accessibilityIdentifier("live.video.like")
 
-      iconButton(
+      if viewModel.offersDislike {
+        actionButton(
+          systemImage: viewModel.reaction == .dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown",
+          title: "Dislike",
+          label: viewModel.reaction == .dislike ? "Disliked" : "Dislike",
+          isActive: viewModel.reaction == .dislike
+        ) {
+          Task { await viewModel.toggle(.dislike) }
+        }
+        .accessibilityIdentifier("live.video.dislike")
+      }
+
+      actionButton(
         systemImage: viewModel.isInWatchLater
           ? "clock.badge.checkmark"
           : "clock",
+        title: "Later",
         label: viewModel.isInWatchLater ? "Saved for later" : "Watch later",
         isActive: viewModel.isInWatchLater
       ) {
@@ -114,9 +92,9 @@ struct LiveVideoLibraryActionsView: View {
       }
       .accessibilityIdentifier("live.video.watch-later")
 
-      playlistMenu
+      playlistButton
 
-      LivePlayOnTVMenu(video: video, iconOnly: true) { playbackCoordinator.controller?.pause() }
+      LivePlayOnTVMenu(video: video, toasts: dependencies.toasts, isCapsule: true) { playbackCoordinator.controller?.pause() }
 
       if let shareURL {
         LiveShareAsLinkButton(
@@ -125,15 +103,16 @@ struct LiveVideoLibraryActionsView: View {
             sourceURL: video.url
           )
         ) {
-          iconLabel("square.and.arrow.up", isActive: false)
+          LiveActionCapsule(systemImage: "square.and.arrow.up", title: "Share")
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Share")
         .accessibilityIdentifier("live.video.share")
       }
 
-      iconButton(
+      actionButton(
         systemImage: "arrow.down.circle",
+        title: "Download",
         label: "Download",
         isActive: false
       ) {
@@ -142,64 +121,26 @@ struct LiveVideoLibraryActionsView: View {
       .accessibilityIdentifier("live.video.download")
 
       LivePlaybackSleepTimerMenu(coordinator: playbackCoordinator) {
-        iconLabel("timer", isActive: playbackCoordinator.sleepTimer.isActive)
+        LiveActionCapsule(systemImage: "timer", title: "Timer", isActive: playbackCoordinator.sleepTimer.isActive)
       }
       .accessibilityLabel("Sleep timer")
       .accessibilityIdentifier("live.video.sleep-timer")
     }
   }
 
-  private func iconButton(
+  private func actionButton(
     systemImage: String,
-    label: String,
+    title: LocalizedStringKey,
+    label: LocalizedStringKey,
     isActive: Bool,
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      iconLabel(systemImage, isActive: isActive)
+      LiveActionCapsule(systemImage: systemImage, title: title, isActive: isActive)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
-  }
-
-  private func iconLabel(
-    _ systemImage: String,
-    isActive: Bool
-  ) -> some View {
-    Image(systemName: systemImage)
-      .font(.title3.weight(.regular))
-      .foregroundStyle(isActive ? Color.white : .primary)
-      .frame(width: 44, height: 44)
-      .background {
-        if #available(iOS 26.0, *) {
-          Circle()
-            .fill(
-              (isActive ? palette.accent : palette.rowBackground)
-                .opacity(isActive ? 0.32 : 0.55)
-            )
-            .brightness(0.12)
-            .glassEffect(
-              .regular.tint(
-                isActive ? palette.accent : palette.rowBackground
-              ),
-              in: .circle
-            )
-        } else {
-          Circle().fill(
-            isActive
-              ? palette.accent.opacity(0.16)
-              : palette.elevatedSurface
-          )
-          .overlay(
-            Circle().strokeBorder(
-              isActive
-                ? palette.accent.opacity(0.35)
-                : Color.primary.opacity(0.14),
-              lineWidth: 1
-            )
-          )
-        }
-      }
+    .accessibilityAddTraits(isActive ? .isSelected : [])
   }
 
   private var shareURL: URL? {

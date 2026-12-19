@@ -76,13 +76,15 @@ final class RootCoordinator: ObservableObject {
     instance = metadata
     isUsingOfflineSession = false
     dependencies.serviceSelection.configure(
-      supportedServiceIDs: metadata.supportedServices
+      supportedServiceIDs: metadata.supportedServices,
+      serverID: server.id
     )
     dependencies.pushNotificationsEnabled =
       metadata.pushNotifications?.enabled == true
     dependencies.rssEnabled = metadata.rss?.enabled == true
     dependencies.twitchEnabled = metadata.twitch?.enabled == true
     dependencies.recommenderEnabled = metadata.recommender?.enabled == true
+    dependencies.aiLabelsEnabled = metadata.aiLabels?.enabled == true
     connectionError = nil
     state = .authentication
   }

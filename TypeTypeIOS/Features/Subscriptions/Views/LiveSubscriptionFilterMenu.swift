@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LiveSubscriptionFilterMenu: View {
   @ObservedObject var viewModel: LiveSubscriptionsViewModel
+  let onManageGroups: () -> Void
 
   var body: some View {
     Menu {
@@ -34,10 +35,16 @@ struct LiveSubscriptionFilterMenu: View {
           }
         } header: { Text("Groups") }
       }
+      Section {
+        Button(action: onManageGroups) {
+          Label("Manage subscription groups", systemImage: "square.stack.3d.up")
+        }
+        .accessibilityIdentifier("live.subscriptions.groups")
+      }
     } label: {
       Image(systemName: "folder.badge.gearshape")
     }
-    .disabled(viewModel.state != .loaded)
+    .disabled(!viewModel.isUsable)
     .accessibilityLabel("Subscription filter")
     .accessibilityValue(viewModel.filterLabel)
     .accessibilityIdentifier("live.subscriptions.filter")

@@ -6,6 +6,8 @@ final class LivePlaybackPrewarmer {
   private let settingsService: LiveSettingsServiceProtocol
   private let historyService: LiveHistoryServiceProtocol
   private let appPreferences: LiveAppPreferencesStore
+  private let videoCapabilities: LiveVideoCapabilities?
+  private let startQuality: LiveStartQuality?
   private var prewarmedAt: [String: ContinuousClock.Instant] = [:]
   // The video already loaded in the player: preparing it again would only open a session nobody takes.
   var currentVideoURL: (() -> String?)?
@@ -19,18 +21,22 @@ final class LivePlaybackPrewarmer {
     service: LivePlaybackServiceProtocol,
     settingsService: LiveSettingsServiceProtocol,
     historyService: LiveHistoryServiceProtocol,
-    appPreferences: LiveAppPreferencesStore
+    appPreferences: LiveAppPreferencesStore,
+    videoCapabilities: LiveVideoCapabilities? = nil,
+    startQuality: LiveStartQuality? = nil
   ) {
     self.service = service
     self.settingsService = settingsService
     self.historyService = historyService
     self.appPreferences = appPreferences
+    self.videoCapabilities = videoCapabilities
+    self.startQuality = startQuality
   }
 
   // The instance keeps a prewarmed session for 60 s: asking again inside that window only opens a second one.
   static let prewarmReuseWindow: Duration = .seconds(50)
 
-  func prewarm(_ video: LiveVideoItem) {
+  func prewarm(_ video: LiveVideoItem, startsAtZero: Bool = false) {
     guard !video.isLive, currentVideoURL?() != video.url else { return }
     let url = video.url
     let now = ContinuousClock.now
@@ -41,17 +47,20 @@ final class LivePlaybackPrewarmer {
     let settingsService = settingsService
     let historyService = historyService
     let appPreferences = appPreferences.preferences
+    let startQuality = startQuality
     service.preconnectMedia()
+    videoCapabilities?.refreshDisplay()
     Task(priority: .userInitiated) {
       async let streamRequest = service.playbackStream(for: url)
       async let settingsRequest = settingsService.settings()
-      async let progressRequest = historyService.progress(videoURL: url)
+      async let progressRequest = startsAtZero ? nil : historyService.progress(videoURL: url)
       guard let stream = try? await streamRequest, !stream.isLive else { return }
       let settings = (try? await settingsRequest) ?? LiveSettings()
-      let savedMS = (try? await progressRequest) ?? nil
+      let savedMS = startsAtZero ? nil : (try? await progressRequest) ?? nil
       let preferences = LivePlaybackPreferences.initial(
         for: stream,
         settings: settings,
+        quality: startQuality?.quality(for: settings.defaultQuality),
         audioOnly: appPreferences.playerAudioOnlyPlayback,
         preferredCodec: appPreferences.playerPreferredCodec
       )
