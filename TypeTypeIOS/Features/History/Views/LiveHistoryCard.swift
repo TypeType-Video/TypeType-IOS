@@ -7,7 +7,7 @@ struct LiveHistoryCard: View {
   @ObservedObject private var deArrowStore: LiveDeArrowStore
   let onSelect: () -> Void
   let onChannel: () -> Void
-  let onRemove: () -> Void
+  let removal: LiveVideoRemoval
   @State private var showsActions = false
   @State private var actionsPending = false
 
@@ -16,22 +16,22 @@ struct LiveHistoryCard: View {
     dependencies: AppDependencies,
     onSelect: @escaping () -> Void,
     onChannel: @escaping () -> Void,
-    onRemove: @escaping () -> Void
+    removal: LiveVideoRemoval
   ) {
     self.item = item
     self.dependencies = dependencies
     deArrowStore = dependencies.deArrowStore
     self.onSelect = onSelect
     self.onChannel = onChannel
-    self.onRemove = onRemove
+    self.removal = removal
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 9) {
       ZStack(alignment: .bottomLeading) {
         LiveRemoteImage(url: branding.thumbnailURL)
-          .aspectRatio(16 / 9, contentMode: .fill)
           .frame(maxWidth: .infinity)
+          .aspectRatio(16 / 9, contentMode: .fit)
           .clipped()
         ProgressView(value: item.progressFraction)
           .tint(palette.accent)
@@ -98,8 +98,7 @@ struct LiveHistoryCard: View {
       video: item.video,
       dependencies: dependencies,
       onOpenChannel: onChannel,
-      removeLabel: "Remove from history",
-      onRemove: onRemove
+      removal: removal
     )
     .accessibilityIdentifier("live.history.card")
     .task { await deArrowStore.prepare(item.video) }

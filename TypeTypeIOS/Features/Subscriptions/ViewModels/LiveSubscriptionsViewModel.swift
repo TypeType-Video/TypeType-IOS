@@ -37,48 +37,44 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   @Published var groupActionError: String?
   @Published var hidesWatched: Bool?
   @Published var autoLoadPaused = false
+  @Published private(set) var feedWait: LiveFeedWait?
+  @Published var news: LiveFeedNews?
 
   let service: LiveSubscriptionsServiceProtocol
   let settingsService: LiveSettingsServiceProtocol?
   let watchProgress: LiveWatchProgressStore?
-  private var nextPage: String?
-  private var loadTask: Task<Void, Never>?
+  private(set) var nextPage: String?
+  private(set) var requestID = UUID()
+  private(set) var openedAt = Date.now
+  var checkedAt = Date.now
+  var isRefreshing = false
+  var isAtTop = true
+  let newsTiming: NewsTiming
   private var progressObservation: AnyCancellable?
 
   init(
     service: LiveSubscriptionsServiceProtocol,
     settingsService: LiveSettingsServiceProtocol? = nil,
-    watchProgress: LiveWatchProgressStore? = nil
+    watchProgress: LiveWatchProgressStore? = nil,
+    newsTiming: NewsTiming = NewsTiming()
   ) {
     self.service = service
+    self.newsTiming = newsTiming
     self.settingsService = settingsService
     self.watchProgress = watchProgress
     progressObservation = watchProgress?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
-  }
-
-  deinit {
-    loadTask?.cancel()
   }
 
   var canLoadMore: Bool {
     nextPage?.isEmpty == false
   }
 
-  var visibleVideos: [LiveVideoItem] {
-    shown(videos)
+  var isUsable: Bool {
+    state == .loaded || feedWait != nil
   }
 
-  var filterLabel: String {
-    switch filter {
-    case .all:
-      return "All subscriptions"
-    case .ungrouped:
-      return "Ungrouped"
-    case .shorts:
-      return "Shorts"
-    case let .group(_, name):
-      return name
-    }
+  var visibleVideos: [LiveVideoItem] {
+    shown(videos)
   }
 
   func prepare() async {
@@ -87,43 +83,82 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   }
 
   func reload() async {
-    loadTask?.cancel()
-    state = .loading
-    do {
-      async let channelRequest = service.subscriptions()
-      async let groupRequest = service.groups()
-      async let membershipRequest = service.memberships()
-      async let feedRequest = service.feed(
-        nextPage: nil,
-        filter: filter
-      )
-      let (loadedChannels, loadedGroups, loadedMemberships, page) = try await (
-        channelRequest,
-        groupRequest,
-        membershipRequest,
-        feedRequest
-      )
-      try Task.checkCancellation()
-      await refreshWatchedSettings()
-      channels = loadedChannels
-      groups = loadedGroups
-      memberships = loadedMemberships
-      videos = uniqueVisible(page.videos)
-      nextPage = page.nextPage
-      autoLoadPaused = false
-      state = .loaded
-      await watchProgress?.load(videos)
-    } catch is CancellationError {
-      return
-    } catch {
-      state = .failed(message(for: error))
+    let request = begin()
+    await finish(request) {
+      async let firstPage = feed(request)
+      try await loadLists(request)
+      return try await firstPage
     }
+  }
+
+  private func begin() -> UUID {
+    let request = UUID()
+    requestID = request
+    feedWait = nil
+    news = nil
+    state = .loading
+    return request
+  }
+
+  private func loadLists(_ request: UUID) async throws {
+    async let channelRequest = service.subscriptions()
+    async let groupRequest = service.groups()
+    async let membershipRequest = service.memberships()
+    let lists = try await (channelRequest, groupRequest, membershipRequest)
+    await refreshWatchedSettings()
+    guard request == requestID else { throw CancellationError() }
+    (channels, groups, memberships) = lists
+  }
+
+  private func feed(_ request: UUID) async throws -> LiveSubscriptionFeedPage {
+    try await service.feed(nextPage: nil, filter: filter) { [weak self] wait in
+      guard let self, show(wait, request) else { throw CancellationError() }
+    }
+  }
+
+  private func show(_ wait: LiveFeedWait?, _ request: UUID) -> Bool {
+    guard request == requestID else { return false }
+    feedWait = wait.flatMap { $0.isLong ? $0 : nil }
+    return true
+  }
+
+  private func finish(_ request: UUID, _ load: () async throws -> LiveSubscriptionFeedPage) async {
+    do {
+      let page = try await load()
+      guard request == requestID else { return }
+      apply(page)
+      isRefreshing = page.refreshing
+      openedAt = .now
+      checkedAt = .now
+      state = .loaded
+      feedWait = nil
+      await watchProgress?.load(videos)
+    } catch {
+      guard request == requestID else { return }
+      feedWait = nil
+      // Left before the end: the next visit asks again, the server went on meanwhile.
+      state = error is CancellationError ? .idle : .failed(message(for: error))
+    }
+  }
+
+  private func apply(_ page: LiveSubscriptionFeedPage) {
+    videos = LiveHomeViewModel.uniqueVisibleVideos(page.videos)
+    nextPage = page.nextPage
+    autoLoadPaused = false
+  }
+
+  func showNews() {
+    guard let news else { return }
+    requestID = UUID()
+    self.news = nil
+    apply(news.page)
   }
 
   func loadMore() async {
     guard !isLoadingMore, let nextPage, !nextPage.isEmpty else {
       return
     }
+    let request = requestID
     isLoadingMore = true
     defer { isLoadingMore = false }
     do {
@@ -131,9 +166,10 @@ final class LiveSubscriptionsViewModel: ObservableObject {
         nextPage: nextPage,
         filter: filter
       )
+      guard request == requestID else { return }
       let existing = Set(videos.map(\.canonicalID))
       let shownBefore = visibleVideos.count
-      let added = uniqueVisible(page.videos).filter { !existing.contains($0.canonicalID) }
+      let added = LiveHomeViewModel.uniqueVisibleVideos(page.videos).filter { !existing.contains($0.canonicalID) }
       videos.append(contentsOf: added)
       self.nextPage = page.nextPage
       await watchProgress?.load(added)
@@ -141,12 +177,14 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     } catch is CancellationError {
       return
     } catch let error as NetworkError {
+      guard request == requestID else { return }
       if case .statusCode(409, _, _) = error {
         await reload()
         return
       }
       state = .failed(message(for: error))
     } catch {
+      guard request == requestID else { return }
       state = .failed(message(for: error))
     }
   }
@@ -154,20 +192,10 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   func selectFilter(_ newFilter: LiveSubscriptionFilter) async {
     guard filter != newFilter else { return }
     filter = newFilter
-    loadTask?.cancel()
-    state = .loading
-    do {
-      let page = try await service.feed(nextPage: nil, filter: filter)
-      videos = uniqueVisible(page.videos)
-      nextPage = page.nextPage
-      autoLoadPaused = false
-      state = .loaded
-      await watchProgress?.load(videos)
-    } catch is CancellationError {
-      return
-    } catch {
-      state = .failed(message(for: error))
-    }
+    let request = begin()
+    videos = []
+    nextPage = nil
+    await finish(request) { try await feed(request) }
   }
 
   func unsubscribe(_ channel: LiveSubscription) async {
@@ -178,20 +206,6 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     } catch {
       state = .failed(message(for: error))
     }
-  }
-
-  private func uniqueVisible(
-    _ candidates: [LiveVideoItem]
-  ) -> [LiveVideoItem] {
-    var seen: Set<String> = []
-    return candidates.filter {
-      seen.insert($0.canonicalID).inserted
-    }
-  }
-
-  func normalizedChannelURL(_ value: String) -> String {
-    value.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-      .lowercased()
   }
 
   func message(for error: Error) -> String {

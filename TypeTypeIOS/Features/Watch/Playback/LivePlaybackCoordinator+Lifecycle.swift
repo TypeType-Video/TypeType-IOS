@@ -8,7 +8,7 @@ extension LivePlaybackCoordinator {
 
   func minimize() {
     guard hasActivePlayback else { return }
-    guard controller?.state == .playing || controller?.state == .paused
+    guard keepsPlayingOnLeave, controller?.state == .playing || controller?.state == .paused
     else {
       close()
       return
@@ -46,6 +46,12 @@ extension LivePlaybackCoordinator {
     }
   }
 
+  // Shorts play in their own player: the current video waits, paused and out of sight, and keeps its queue.
+  func setAside(_ aside: Bool) {
+    isSetAside = aside
+    if aside, controller?.state == .playing { controller?.togglePlayback() }
+  }
+
   func close() {
     clearQueue()
     endRuntime(preservingPersistedQueue: false)
@@ -75,6 +81,7 @@ extension LivePlaybackCoordinator {
     if let seconds = settings.autoplayCountdownSeconds {
       appPreferences.update { $0.playerAutoplayCountdownSeconds = min(max(seconds, 0), 60) }
     }
+    keepsPlayingOnLeave = settings.miniPlayerEnabled ?? true
     applyPersistencePolicy(enabled: !settings.disableWatchHistory)
     controller?.applySettings(settings)
   }
@@ -87,6 +94,7 @@ extension LivePlaybackCoordinator {
     with video: LiveVideoItem,
     autoplay: Bool,
     opened: Bool = false,
+    start: TimeInterval? = nil,
     offline: LiveOfflinePlaybackItem? = nil
   ) {
     playbackGeneration += 1
@@ -96,6 +104,7 @@ extension LivePlaybackCoordinator {
     prewarmNextQueueEntry()
     let next = playerFactory(video, autoplay)
     next.followsAutoplayOnOpen = opened
+    next.requestedStart = start
     next.onPlaybackEnded = { [weak self, weak next] in
       guard let self, self.controller === next,
         self.playbackGeneration == generation
@@ -111,6 +120,14 @@ extension LivePlaybackCoordinator {
         return
       }
       self.prewarmNextQueueSession()
+    }
+    next.onUnavailable = { [weak self, weak next] in
+      guard let self, self.controller === next,
+        self.playbackGeneration == generation
+      else {
+        return
+      }
+      self.skipUnavailable()
     }
     next.onMetadataResolved = { [weak self, weak next] resolved in
       guard let self, self.controller === next,

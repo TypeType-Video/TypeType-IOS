@@ -20,9 +20,20 @@ extension LiveHomeView {
       LazyVStack(alignment: .leading, spacing: 28) {
         LiveHomeGreeting(user: coordinator.currentUser)
 
-        if viewModel.showsContinueWatching,
-          !viewModel.continueWatching.isEmpty {
-          continueWatchingSection
+        LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+          let items = viewModel.continueWatching.filter {
+            !hidden.hides($0.video) && !hidden.isHidden($0.video, in: .continueWatching)
+          }
+          if viewModel.showsContinueWatching, !items.isEmpty {
+            continueWatchingSection(items)
+          }
+        }
+
+        LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+          let shorts = hidden.visible(shortsFeed.shorts)
+          if !shorts.isEmpty {
+            LiveShortsShelf(shorts: shorts, deArrowStore: coordinator.dependencies.deArrowStore) { selectedShort = $0 }
+          }
         }
 
         if viewModel.showsRecommendations {
@@ -35,17 +46,20 @@ extension LiveHomeView {
     .background(LiveThemeBackground().ignoresSafeArea())
     .accessibilityIdentifier("live.home.feed")
     .refreshable {
+      pageFeedback.reset()
+      async let shorts: Void = shortsFeed.reload()
       await viewModel.reload()
+      await shorts
     }
   }
 
-  private var continueWatchingSection: some View {
+  private func continueWatchingSection(_ items: [LiveHistoryItem]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Continue watching")
         .liveHomeSectionTitle()
       ScrollView(.horizontal) {
         LazyHStack(alignment: .top, spacing: 14) {
-          ForEach(viewModel.continueWatching) { item in
+          ForEach(items) { item in
             LiveHistoryCard(
               item: item,
               dependencies: coordinator.dependencies,
@@ -54,10 +68,9 @@ extension LiveHomeView {
                 guard !item.channelURL.isEmpty else { return }
                 selectedChannelURL = item.channelURL
               },
-              onRemove: {
-                Task {
-                  await viewModel.removeFromContinueWatching(item)
-                }
+              removal: LiveVideoRemoval(title: "Remove from Continue watching", systemImage: "eye.slash", role: nil) {
+                let dependencies = coordinator.dependencies
+                dependencies.videoHider.hide(item.video, from: .continueWatching, toasts: dependencies.toasts)
               }
             )
             .frame(width: 260)
@@ -65,12 +78,13 @@ extension LiveHomeView {
         }
       }
       .scrollIndicators(.hidden)
+      .scrollClipDisabled()
     }
   }
 
   private var loadingView: some View {
     TypeTypeSkeletonList(layout: .cards)
-.accessibilityIdentifier("live.home.loading")
+      .accessibilityIdentifier("live.home.loading")
   }
 
   private var emptyView: some View {

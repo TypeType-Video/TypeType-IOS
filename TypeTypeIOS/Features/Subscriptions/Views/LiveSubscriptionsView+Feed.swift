@@ -2,6 +2,12 @@ import SwiftUI
 
 extension LiveSubscriptionsView {
   var videoFeed: some View {
+    LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+      videoFeed(hidden.visible(viewModel.visibleVideos, in: .subscriptions))
+    }
+  }
+
+  private func videoFeed(_ visibleVideos: [LiveVideoItem]) -> some View {
     Group {
       if viewModel.visibleVideos.isEmpty, !viewModel.videos.isEmpty, viewModel.hidesWatched == true {
         ContentUnavailableView {
@@ -13,16 +19,16 @@ extension LiveSubscriptionsView {
           if viewModel.canLoadMore { Button("Load more") { Task { await viewModel.resumeLoading() } } }
         }
         .liveThemedEmptyState()
-      } else if viewModel.visibleVideos.isEmpty {
+      } else if visibleVideos.isEmpty {
         ContentUnavailableView(
           "No subscription videos",
           systemImage: "bell.slash",
           description: Text("Subscribe to a channel to build this feed.")
         ).liveThemedEmptyState()
       } else {
-        ScrollView {
+        LiveFeedNewsScroll(viewModel: viewModel, hidden: coordinator.dependencies.hiddenVideos) {
           LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
-            ForEach(viewModel.visibleVideos) { video in
+            ForEach(visibleVideos) { video in
               LiveVideoCard(
                 video: video,
                 deArrowStore:
@@ -39,6 +45,10 @@ extension LiveSubscriptionsView {
                 onOpenChannel: {
                   guard !video.uploaderURL.isEmpty else { return }
                   selectedVideoChannelURL = video.uploaderURL
+                },
+                removal: LiveVideoRemoval(title: "Hide from Subscriptions", systemImage: "eye.slash", role: nil) {
+                  let dependencies = coordinator.dependencies
+                  dependencies.videoHider.hide(video, from: .subscriptions, toasts: dependencies.toasts)
                 }
               )
             }
@@ -59,13 +69,11 @@ extension LiveSubscriptionsView {
           }
           .padding(16)
         }
-        .refreshable { await viewModel.reload() }
+        .refreshable { await Task { await viewModel.reload() }.value }
       }
     }
     .background(LiveThemeBackground().ignoresSafeArea())
-    .accessibilityIdentifier("live.subscriptions.videos")
   }
-
 
   @ViewBuilder
   var watchedToggle: some View {

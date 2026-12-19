@@ -18,7 +18,8 @@ struct LiveCollectionView: View {
       wrappedValue: LiveCollectionViewModel(
         kind: kind,
         seed: seed,
-        service: dependencies.libraryService
+        service: dependencies.libraryService,
+        reactions: dependencies.videoReactions
       )
     )
   }
@@ -81,7 +82,7 @@ struct LiveCollectionView: View {
     if viewModel.videos.isEmpty {
       LiveMascotEmptyState(
         mascot: .cat,
-        title: Text("No \(viewModel.kind.title.lowercased())"),
+        title: Text(viewModel.kind.emptyTitle),
         description: Text("Videos saved here will appear in this collection.")
       )
     } else {

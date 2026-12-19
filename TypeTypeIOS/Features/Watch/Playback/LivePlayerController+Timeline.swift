@@ -24,6 +24,7 @@ extension LivePlayerController {
   }
 
   func handleTimeTick(_ currentPosition: TimeInterval) {
+    requestedStart = nil
     if abs(position - currentPosition) >= 0.05 {
       position = currentPosition
     }
@@ -93,15 +94,16 @@ extension LivePlayerController {
   func activeSponsorBlockWindow(
     at seconds: TimeInterval
   ) -> LiveSponsorBlockWindow? {
-    visibleSponsorBlockWindows.first {
-      seconds >= $0.start && seconds < $0.end
-    }
+    // The shortest one: a label over the whole video must not hide the segments inside it.
+    visibleSponsorBlockWindows
+      .filter { seconds >= $0.start && seconds < $0.end }
+      .min { $0.duration < $1.duration }
   }
 
   var visibleSponsorBlockWindows: [LiveSponsorBlockWindow] {
     guard let stream else { return [] }
     return LiveSponsorBlockPolicy.visibleWindows(
-      segments: stream.sponsorBlockSegments,
+      segments: stream.sponsorBlockSegments + sentSponsorSegments,
       settings: settings,
       duration: TimeInterval(stream.duration)
     )

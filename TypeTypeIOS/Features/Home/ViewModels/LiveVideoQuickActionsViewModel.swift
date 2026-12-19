@@ -3,16 +3,17 @@ import Foundation
 @MainActor
 final class LiveVideoQuickActionsViewModel: ObservableObject {
   @Published private(set) var isPrepared = false
-  @Published private(set) var isFavorite = false
+  @Published private(set) var reaction: LiveVideoReaction?
+  @Published private(set) var offersDislike = false
   @Published private(set) var isInWatchLater = false
   @Published private(set) var isWatched = false
-  @Published private(set) var playlists: [LivePlaylist] = []
   @Published private(set) var isBusy = false
 
   let video: LiveVideoItem
   private let library: LiveLibraryServiceProtocol
+  private let reactions: LiveVideoReactions
   private let history: LiveHistoryServiceProtocol
-  private let playlistsService: LivePlaylistsServiceProtocol
+  let playlistsService: LivePlaylistsServiceProtocol
   private let contentControls: LiveContentControlsServiceProtocol
   private let hiddenVideos: LiveHiddenVideos
   private let toasts: LiveToastCenter
@@ -21,19 +22,21 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
   init(video: LiveVideoItem, dependencies: AppDependencies) {
     self.video = video
     library = dependencies.libraryService
+    reactions = dependencies.videoReactions
     history = dependencies.historyService
     playlistsService = dependencies.playlistsService
     contentControls = dependencies.contentControlsService
     hiddenVideos = dependencies.hiddenVideos
     toasts = dependencies.toasts
+    reactions.$reactions.map { $0[video.url] }.removeDuplicates().assign(to: &$reaction)
+    reactions.$offersDislike.removeDuplicates().assign(to: &$offersDislike)
   }
 
   func prepare() async {
     guard !isPrepared else { return }
     do {
-      async let favoriteRequest = library.isFavorite(videoURL: video.url)
+      async let reactionRequest: Void = reactions.load(video.url)
       async let watchLaterRequest = library.watchLater()
-      async let playlistRequest = playlistsService.playlists()
       async let historyRequest = history.history(
         query: video.title,
         from: nil,
@@ -42,15 +45,12 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
         offset: 0
       )
       let result = try await (
-        favoriteRequest,
+        reactionRequest,
         watchLaterRequest,
-        playlistRequest,
         historyRequest
       )
-      isFavorite = result.0
       isInWatchLater = result.1.contains { $0.url == video.url }
-      playlists = result.2
-      historyItem = result.3.first { $0.url == video.url }
+      historyItem = result.2.first { $0.url == video.url }
       isWatched = historyItem != nil
       isPrepared = true
     } catch is CancellationError {
@@ -60,15 +60,13 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
     }
   }
 
-  func toggleFavorite() async {
-    await perform {
-      if isFavorite {
-        try await library.removeFavorite(videoURL: video.url)
-      } else {
-        _ = try await library.addFavorite(videoURL: video.url)
-      }
-      isFavorite.toggle()
-      presentMessage(isFavorite ? "Added to Favorites" : "Removed from Favorites")
+  func toggle(_ reaction: LiveVideoReaction) async {
+    let before = self.reaction
+    do {
+      try await reactions.toggle(reaction, for: video.url)
+      presentMessage(Self.message(from: before, to: self.reaction))
+    } catch {
+      presentFailure(error)
     }
   }
 
@@ -85,18 +83,6 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
           ? "Added to Watch later"
           : "Removed from Watch later"
       )
-    }
-  }
-
-  func addToPlaylist(_ playlist: LivePlaylist) async {
-    await perform {
-      let detail = try await playlistsService.playlist(id: playlist.id)
-      guard !detail.videos.contains(where: { $0.url == video.url }) else {
-        presentMessage("Already in \(playlist.name)")
-        return
-      }
-      _ = try await playlistsService.addVideo(id: playlist.id, video: video)
-      presentMessage("Added to \(playlist.name)")
     }
   }
 
@@ -139,6 +125,15 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
   // Toasts go straight to the center: hiding the card removes this view model's view before the request ends.
   func presentMessage(_ value: String) {
     toasts.show(value)
+  }
+
+  private static func message(from before: LiveVideoReaction?, to after: LiveVideoReaction?) -> String {
+    switch after {
+    case .like: String(localized: "Added to Liked videos")
+    case .dislike: String(localized: "You will see less like this")
+    case nil where before == .dislike: String(localized: "Dislike removed")
+    case nil: String(localized: "Removed from Liked videos")
+    }
   }
 
   private func block(_ kind: LiveContentControlKind, item: LiveContentControlItem, done: String) async {

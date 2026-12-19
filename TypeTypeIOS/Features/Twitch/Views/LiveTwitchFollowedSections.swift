@@ -60,8 +60,7 @@ struct LiveTwitchFollowedSections: View {
           section("Channels you follow") {
             ScrollView(.horizontal, showsIndicators: false) {
               LazyHStack(spacing: 16) {
-                ForEach(channelsLiveFirst, id: \.login) { user in
-                  let isLive = liveLogins.contains(user.login)
+                ForEach(channelsLiveFirst, id: \.user.login) { user, isLive in
                   NavigationLink(value: LiveTwitchRoute.channel(user.login)) {
                     VStack(spacing: 6) {
                       LiveChannelRingAvatar(url: user.avatarURL, isLive: isLive)
@@ -93,14 +92,11 @@ struct LiveTwitchFollowedSections: View {
     }
   }
 
-  private var liveLogins: Set<String> {
-    Set(model.live.map(\.user.login))
-  }
-
   // Live channels first, the rest keep the server order.
-  private var channelsLiveFirst: [LiveTwitchUser] {
-    let live = liveLogins
-    return model.channels.filter { live.contains($0.login) } + model.channels.filter { !live.contains($0.login) }
+  private var channelsLiveFirst: [(user: LiveTwitchUser, isLive: Bool)] {
+    let live = Set(model.live.map(\.user.login))
+    let channels = model.channels.map { (user: $0, isLive: live.contains($0.login)) }
+    return channels.filter(\.isLive) + channels.filter { !$0.isLive }
   }
 
   private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {

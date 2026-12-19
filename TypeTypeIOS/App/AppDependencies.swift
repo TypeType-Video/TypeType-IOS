@@ -17,13 +17,16 @@ final class AppDependencies {
   let channelService: LiveChannelServiceProtocol
   let subscriptionsService: LiveSubscriptionsServiceProtocol
   let historyService: LiveHistoryServiceProtocol
+  let hiddenPlaceService: LiveHiddenPlaceServiceProtocol?
   let libraryService: LiveLibraryServiceProtocol
+  let dislikesService: LiveDislikesServiceProtocol?
   let libraryLayoutService: LiveLibraryLayoutServiceProtocol?
   let playlistsService: LivePlaylistsServiceProtocol
   let profileService: LiveProfileServiceProtocol
   let accountProfileService: LiveAccountProfileServiceProtocol?
   let settingsService: LiveSettingsServiceProtocol
   let serviceSelection: LiveServiceSelection
+  let accountPluginsService: LiveAccountPluginsServiceProtocol?
   let notificationsService: LiveNotificationsServiceProtocol
   let pushNotificationsService: LivePushNotificationsServiceProtocol?
   let rssFeedService: LiveRssFeedServiceProtocol?
@@ -34,6 +37,7 @@ final class AppDependencies {
   var rssEnabled = false
   var twitchEnabled = false
   var recommenderEnabled = false
+  var aiLabelsEnabled = false
   let sessionActivityService: LiveSessionActivityServiceProtocol
   let adminService: LiveAdminServiceProtocol
   let adminAccessService: LiveAdminAccessServiceProtocol
@@ -57,9 +61,12 @@ final class AppDependencies {
   let serverStatus: LiveServerStatusMonitor?
   let presenceService: LivePresenceServiceProtocol?
   let shortLinkService: LiveShortLinkServiceProtocol?
+  let sponsorBlockService: LiveSponsorBlockServiceProtocol?
+  let shortsService: LiveShortsServiceProtocol?
   let adminExtrasService: LiveAdminExtrasServiceProtocol?
   let allowedChannelsService: LiveAllowedChannelsServiceProtocol?
   let playbackService: LivePlaybackServiceProtocol?
+  let videoCapabilities: LiveVideoCapabilities
   let watchProgress: LiveWatchProgressStore
   let imagePipeline: TypeTypeImagePipeline
   let orientationLock: LiveOrientationLock
@@ -86,16 +93,22 @@ final class AppDependencies {
   }()
   @MainActor
   lazy var appPreferences = LiveAppPreferencesStore()
+  @MainActor lazy var startQuality = LiveStartQuality(preferences: appPreferences, connectivity: connectivityMonitor)
   @MainActor lazy var toasts = LiveToastCenter()
+  @MainActor lazy var accountPlugins = LiveAccountPluginsModel(service: accountPluginsService)
   @MainActor lazy var reactions = LiveReactionPicker()
   @MainActor lazy var hiddenVideos = LiveHiddenVideos()
+  @MainActor lazy var videoReactions = LiveVideoReactions(library: libraryService, dislikes: dislikesService)
+  @MainActor lazy var videoHider = LiveVideoHider(service: hiddenPlaceService, hidden: hiddenVideos)
   @MainActor
   lazy var playbackPrewarmer: LivePlaybackPrewarmer? = playbackService.map {
     LivePlaybackPrewarmer(
       service: $0,
       settingsService: settingsService,
       historyService: historyService,
-      appPreferences: appPreferences
+      appPreferences: appPreferences,
+      videoCapabilities: videoCapabilities,
+      startQuality: startQuality
     )
   }
   @MainActor
@@ -147,13 +160,16 @@ final class AppDependencies {
     channelService: LiveChannelServiceProtocol,
     subscriptionsService: LiveSubscriptionsServiceProtocol,
     historyService: LiveHistoryServiceProtocol,
+    hiddenPlaceService: LiveHiddenPlaceServiceProtocol? = nil,
     libraryService: LiveLibraryServiceProtocol,
+    dislikesService: LiveDislikesServiceProtocol? = nil,
     libraryLayoutService: LiveLibraryLayoutServiceProtocol? = nil,
     playlistsService: LivePlaylistsServiceProtocol,
     profileService: LiveProfileServiceProtocol,
     accountProfileService: LiveAccountProfileServiceProtocol? = nil,
     settingsService: LiveSettingsServiceProtocol,
     serviceSelection: LiveServiceSelection,
+    accountPluginsService: LiveAccountPluginsServiceProtocol? = nil,
     notificationsService: LiveNotificationsServiceProtocol,
     pushNotificationsService: LivePushNotificationsServiceProtocol? = nil,
     rssFeedService: LiveRssFeedServiceProtocol? = nil,
@@ -181,9 +197,12 @@ final class AppDependencies {
     serverStatus: LiveServerStatusMonitor? = nil,
     presenceService: LivePresenceServiceProtocol? = nil,
     shortLinkService: LiveShortLinkServiceProtocol? = nil,
+    sponsorBlockService: LiveSponsorBlockServiceProtocol? = nil,
+    shortsService: LiveShortsServiceProtocol? = nil,
     adminExtrasService: LiveAdminExtrasServiceProtocol? = nil,
     allowedChannelsService: LiveAllowedChannelsServiceProtocol? = nil,
     playbackService: LivePlaybackServiceProtocol? = nil,
+    videoCapabilities: LiveVideoCapabilities = LiveVideoCapabilities(),
     watchProgress: LiveWatchProgressStore = LiveWatchProgressStore(),
     imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline(),
     orientationLock: LiveOrientationLock,
@@ -206,13 +225,16 @@ final class AppDependencies {
     self.channelService = channelService
     self.subscriptionsService = subscriptionsService
     self.historyService = historyService
+    self.hiddenPlaceService = hiddenPlaceService
     self.libraryService = libraryService
+    self.dislikesService = dislikesService
     self.libraryLayoutService = libraryLayoutService
     self.playlistsService = playlistsService
     self.profileService = profileService
     self.accountProfileService = accountProfileService
     self.settingsService = settingsService
     self.serviceSelection = serviceSelection
+    self.accountPluginsService = accountPluginsService
     self.notificationsService = notificationsService
     self.pushNotificationsService = pushNotificationsService
     self.rssFeedService = rssFeedService
@@ -240,9 +262,12 @@ final class AppDependencies {
     self.serverStatus = serverStatus
     self.presenceService = presenceService
     self.shortLinkService = shortLinkService
+    self.sponsorBlockService = sponsorBlockService
+    self.shortsService = shortsService
     self.adminExtrasService = adminExtrasService
     self.allowedChannelsService = allowedChannelsService
     self.playbackService = playbackService
+    self.videoCapabilities = videoCapabilities
     self.watchProgress = watchProgress
     watchProgress.loader = { [historyService] urls in try await historyService.progress(videoURLs: urls) }
     self.imagePipeline = imagePipeline
@@ -281,6 +306,8 @@ extension AppDependencies {
     deArrowStore.invalidatePreferences()
     downloadCenter.cancelTracking()
     hiddenVideos.clear()
+    videoReactions.clear()
+    accountPlugins.forget()
     watchProgress.forget()
   }
 }

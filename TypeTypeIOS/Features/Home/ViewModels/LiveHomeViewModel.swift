@@ -12,17 +12,24 @@ final class LiveHomeViewModel: ObservableObject {
   @Published private(set) var showsRecommendations = true
   @Published private(set) var showsContinueWatching = true
   @Published private(set) var offersNotInterested = false
+  @Published var isPreparing = false
+  @Published private(set) var showsTrending = false
+  @Published private(set) var rows: [HomeRecommendationRow] = []
 
-  let services: [VideoService]
+  @Published private(set) var services: [VideoService]
 
   private let service: HomeFeedServiceProtocol
-  private let imagePipeline: TypeTypeImagePipeline
+  let imagePipeline: TypeTypeImagePipeline
   private let historyService: LiveHistoryServiceProtocol
   private let settingsService: LiveSettingsServiceProtocol
   private let serviceSelection: LiveServiceSelection
+  private let hiddenVideos: LiveHiddenVideos?
+  private let trending: ((Int) async throws -> [LiveVideoItem])?
+  let preparingRetry: Duration
   private let pageSize = 12
   private var nextCursor: String?
-  private var requestID = UUID()
+  private(set) var requestID = UUID()
+  var preparingTask: Task<Void, Never>?
   private var loadTask: Task<HomeRecommendationsPage, Error>?
   private var paginationTask: Task<HomeRecommendationsPage, Error>?
   private var cancellables = Set<AnyCancellable>()
@@ -32,21 +39,25 @@ final class LiveHomeViewModel: ObservableObject {
     historyService: LiveHistoryServiceProtocol,
     settingsService: LiveSettingsServiceProtocol,
     serviceSelection: LiveServiceSelection,
-    imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline()
+    imagePipeline: TypeTypeImagePipeline = TypeTypeImagePipeline(),
+    hiddenVideos: LiveHiddenVideos? = nil,
+    trending: ((Int) async throws -> [LiveVideoItem])? = nil,
+    preparingRetry: Duration = .seconds(10)
   ) {
+    self.trending = trending
+    self.preparingRetry = preparingRetry
+    self.hiddenVideos = hiddenVideos
     self.imagePipeline = imagePipeline
     self.service = service
     self.historyService = historyService
     self.settingsService = settingsService
     self.serviceSelection = serviceSelection
-    services = serviceSelection.services
-    selectedServiceID = serviceSelection.selectedID
-    serviceSelection.$selectedID
-      .removeDuplicates()
-      .dropFirst()
-      .sink { [weak self] serviceID in
+    services = serviceSelection.homeServices
+    selectedServiceID = serviceSelection.homeServiceID
+    serviceSelection.changes
+      .sink { [weak self] in
         Task { @MainActor [weak self] in
-          await self?.applyGlobalService(serviceID)
+          await self?.followServices()
         }
       }
       .store(in: &cancellables)
@@ -60,6 +71,15 @@ final class LiveHomeViewModel: ObservableObject {
     nextCursor = nil
     loadTask?.cancel()
     paginationTask?.cancel()
+    preparingTask?.cancel()
+    isPreparing = false
+    if serviceSelection.selectedPluginIsPending {
+      await serviceSelection.refreshPlugins()
+      guard requestID == currentRequest else { return }
+      selectedServiceID = serviceSelection.homeServiceID
+    } else {
+      Task { [serviceSelection] in await serviceSelection.refreshPlugins() }
+    }
     // Time-boxed: one stalled request would keep reload() loading forever.
     let settingsService = self.settingsService
     let settings = (try? await Self.withTimeout(seconds: 4) {
@@ -72,6 +92,7 @@ final class LiveHomeViewModel: ObservableObject {
       service: service, serviceID: selectedServiceID, limit: pageSize, hidden: settings.hideHomeRecommendations
     )
     loadTask = task
+    let hiddenBefore = hiddenVideos?.confirmedIDs(in: .continueWatching) ?? []
     let historyTask = Self.continueWatchingTask(historyService: historyService, hidden: settings.hideContinueWatching)
 
     let recommendationsResult = await task.result
@@ -89,22 +110,45 @@ final class LiveHomeViewModel: ObservableObject {
 
     if case let .success(items) = historyResult {
       continueWatching = Self.inProgress(items)
+      if !items.isEmpty { hiddenVideos?.forget(hiddenBefore, in: .continueWatching) }
     } else {
       continueWatching = []
     }
 
     switch recommendationsResult {
+    case let .success(page) where page.isPreparing:
+      waitForPreparedPage(standIn: page)
+    case let .success(page) where page.items.isEmpty && page.nextCursor == nil && showsRecommendations:
+      await showTrending(instead: nil, request: currentRequest)
     case let .success(page):
       applyInitial(page)
     case let .failure(error):
-      videos = []
-      offersNotInterested = false
-      canLoadMore = false
-      nextCursor = nil
-      state = continueWatching.isEmpty
-        ? .failed(Self.message(for: error))
-        : .loaded
+      await showTrending(instead: error, request: currentRequest)
     }
+  }
+
+  func recommendationsPage() async throws -> HomeRecommendationsPage {
+    try await Self.recommendationsTask(
+      service: service, serviceID: selectedServiceID, limit: pageSize, hidden: false
+    ).value
+  }
+
+  func showTrending(instead error: Error?, request: UUID) async {
+    let load = trending
+    let serviceID = selectedServiceID
+    let items = (try? await Self.withTimeout(seconds: 15) { try await load?(serviceID) ?? [] }) ?? []
+    guard requestID == request, !Task.isCancelled else { return }
+    applyInitial(HomeRecommendationsPage(items: items, nextCursor: nil, hasMore: false))
+    showsTrending = !videos.isEmpty
+    if let error, state == .empty { state = .failed(Self.message(for: error)) }
+  }
+
+  func showPreparation() {
+    videos = []
+    showsTrending = false
+    offersNotInterested = false
+    isPreparing = true
+    state = .loaded
   }
 
   // The feed reloads while the choice saves; a refused save brings the previous feed back.
@@ -113,7 +157,13 @@ final class LiveHomeViewModel: ObservableObject {
     let saving = Task { await serviceSelection.select(serviceID) }
     await applyGlobalService(serviceID)
     await saving.value
-    await applyGlobalService(serviceSelection.selectedID)
+    await applyGlobalService(serviceSelection.homeServiceID)
+  }
+
+  private func followServices() async {
+    let offered = serviceSelection.homeServices
+    if services != offered { services = offered }
+    await applyGlobalService(serviceSelection.homeServiceID)
   }
 
   private func applyGlobalService(_ serviceID: Int) async {
@@ -161,40 +211,24 @@ final class LiveHomeViewModel: ObservableObject {
     }
   }
 
-  func removeFromContinueWatching(_ item: LiveHistoryItem) async {
-    do {
-      try await historyService.remove(id: item.id)
-      continueWatching.removeAll { $0.id == item.id }
-      if continueWatching.isEmpty && videos.isEmpty {
-        state = .empty
-      }
-    } catch {
-    }
-  }
-
-  private func prefetchThumbnails(for items: [LiveVideoItem]) {
-    for item in items.prefix(8) {
-      guard let url = LiveImageURLResolver.resolve(item.thumbnail) else { continue }
-      Task.detached(priority: .utility) { [imagePipeline] in
-        _ = await imagePipeline.image(for: url, maxPixelSize: 640)
-      }
-    }
-  }
-
-  private func applyInitial(_ page: HomeRecommendationsPage) {
+  func applyInitial(_ page: HomeRecommendationsPage) {
     videos = []
+    rows = []
+    isPreparing = false
+    showsTrending = false
     offersNotInterested = page.comesFromRecommender
     append(page)
   }
 
   private func append(_ page: HomeRecommendationsPage) {
-    videos = Self.uniqueVisibleVideos(videos + page.items)
-    prefetchThumbnails(for: page.items)
+    let suggestions = page.suggestions
+    videos = Self.uniqueVisibleVideos(videos + suggestions)
+    rows = HomeRecommendationRow.merging(rows, with: page.rows ?? [])
+    prefetchThumbnails(for: suggestions)
     nextCursor = page.nextCursor
     canLoadMore = page.hasMore && page.nextCursor?.isEmpty == false
-    state = videos.isEmpty && continueWatching.isEmpty
+    state = videos.isEmpty && continueWatching.isEmpty && !canLoadMore
       ? .empty
       : .loaded
   }
-
 }

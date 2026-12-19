@@ -63,8 +63,10 @@ struct LivePlayerView: View {
         swipeAdjustmentOverlay
         statusOverlay
         LiveDanmakuJumpPrompt(controller: controller)
-        if controller.drawsOwnControls {
+        if controller.drawnSubtitleTime != nil {
           LiveNativeSubtitleOverlay(controller: controller, subtitles: controller.nativeSubtitles)
+        }
+        if controller.drawsOwnControls {
           LiveNativePlayerControls(
             controller: controller,
             controls: nativeControls,
@@ -110,7 +112,7 @@ struct LivePlayerView: View {
       )
     )
     .overlay(alignment: .top) {
-      if !showsFullscreenLayout,
+      if !showsFullscreenLayout, controller.videoBlock == nil,
         let remaining = coordinator.autoplayCountdownRemaining {
         HStack(spacing: 10) {
           Text("Next video in \(remaining)s")

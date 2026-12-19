@@ -10,8 +10,11 @@ extension LivePlayerController {
       return
     }
     state = .loading
+    videoCapabilities.refreshDisplay()
     loadGeneration += 1
     let generation = loadGeneration
+    providerBlock = nil
+    videoBlock = nil
     startupTrace.begin()
     armStartupWatchdog()
     service.preconnectMedia()
@@ -25,9 +28,7 @@ extension LivePlayerController {
     sponsorMutedRange = nil
     do {
       async let settingsRequest = settingsService.settings()
-      async let streamRequest = video.isLive
-        ? service.stream(for: video.url)
-        : service.playbackStream(for: video.url)
+      async let streamRequest = openingStream(from: service)
       async let progressRequest = historyService.progress(
         videoURL: video.url
       )
@@ -45,6 +46,8 @@ extension LivePlayerController {
       }
       guard !Task.isCancelled else { return }
       stream = loadedStream
+      streamLoadedAt = Date()
+      streamRefreshClaim = LiveStreamRefreshClaim()
       onMetadataResolved?(video.resolving(with: loadedStream))
       isLoadingFullMetadata = true
       afterFirstFrame { [weak self] in self?.loadFullMetadata(using: service) }
@@ -71,7 +74,9 @@ extension LivePlayerController {
         sourceURL: video.url,
         preferences: preferences
       )
-      if let savedPositionMS, savedPositionMS > 0 {
+      if let requestedStart {
+        preparation = preparation.resuming(at: requestedStart)
+      } else if let savedPositionMS, savedPositionMS > 0 {
         preparation = preparation.resuming(
           at: TimeInterval(savedPositionMS) / 1_000
         )
@@ -97,8 +102,7 @@ extension LivePlayerController {
         return
       }
       startupWatchdog?.cancel()
-      state = .failed(Self.message(for: error))
-      stopPlaybackSession()
+      fail(with: error)
     }
   }
 
@@ -106,9 +110,11 @@ extension LivePlayerController {
     guard let service, let stream else { return }
     // A Twitch live and its sound-only rendition do not share a timeline: the restart goes back to the live edge.
     let restartTime: TimeInterval? = stream.isLive && stream.twitchMedia != nil ? nil : position
-    let wasPlaying = autoplay ?? nativePlayback.map { $0.player.state == .playing } ?? (player.timeControlStatus == .playing)
+    let wasPlaying = autoplay ?? nativePlayback?.player.isMeantToPlay ?? (player.timeControlStatus == .playing)
     state = .loading
     loadGeneration += 1
+    providerBlock = nil
+    videoBlock = nil
     loadTask?.cancel()
     loadTask = Task { [weak self] in
       guard let self else { return }
@@ -128,25 +134,28 @@ extension LivePlayerController {
           autoplay: wasPlaying,
           seekOverride: restartTime
         )
+      } catch is CancellationError {
+        return
       } catch {
         Self.logPreparationFailure(error)
         if abandonAirPlayHandoff(reason: String(describing: error)) { return }
-        state = .failed(Self.message(for: error))
-        stopPlaybackSession()
+        fail(with: error)
       }
     }
   }
 
   var preferences: LivePlaybackPreferences {
     LivePlaybackPreferences(
-      quality: settings.defaultQuality,
+      quality: startQuality,
       preferredCodec: appPreferences.preferences
         .playerPreferredCodec,
       videoItag: selectedVideoItag,
       videoSourceID: selectedVideoSourceID,
       audioTrackID: selectedAudioTrackID,
       audioSourceID: selectedAudioSourceID,
-      audioOnly: audioOnly
+      audioOnly: audioOnly,
+      allowsHighResolution: allowsHighResolution,
+      automaticLimit: automaticLimit
     )
   }
 
@@ -188,7 +197,14 @@ extension LivePlayerController {
         return
       } catch is CancellationError {
         throw CancellationError()
+      } catch let error as NetworkError where error.isProviderBlock {
+        throw error
       } catch {
+        guard generation == loadGeneration, !Task.isCancelled,
+          !highResolutionFailed(error, detail: String(describing: error))
+        else {
+          throw CancellationError()
+        }
         AppLogger.playback.error("Native playback unavailable, using AVPlayer: \(String(describing: error), privacy: .public)")
         nativeFallbackUsed = true
       }
@@ -215,10 +231,10 @@ extension LivePlayerController {
             guard let self else { return }
             sabrStallRecoveryTask?.cancel()
             sabrRecoveryBudgetResetTask?.cancel()
-            state = .failed(Self.message(for: error))
-            stopPlaybackSession()
+            fail(with: error)
           }
-        }
+        },
+        providerBlockHandler: providerBlockHandler(generation: generation)
       )
       do {
         assetURL = try await server.start()
@@ -272,6 +288,8 @@ extension LivePlayerController {
     observe(item, autoplay: autoplay)
     guard !isTornDown else { return }
     player.replaceCurrentItem(with: item)
+    followPluginPlaylist(asset, item: item)
+    reloadNativeSubtitles()
     player.defaultRate = avPlayerRate
   // Do not reconfigure the audio session here: on the main thread it trips the unresponsiveness warnings.
   }

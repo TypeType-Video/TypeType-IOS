@@ -18,6 +18,7 @@ extension LivePlayerController {
   func retryStartupOnce(reason: String) -> Bool {
     guard !startupRetryUsed else { return false }
     startupRetryUsed = true
+    if preparation?.video?.isHighResolution == true, standardVideoReason == nil { standardVideoReason = .connection }
     AppLogger.playback.notice("startup retry: \(reason, privacy: .public)")
     loadTask?.cancel()
     let videoURL = video.url
@@ -39,6 +40,8 @@ extension LivePlayerController {
     }
     if let network = error as? NetworkError {
       if network.isProviderBlock { return false }
+      if case .plugin = network { return false }
+      if case .unavailable = network { return false }
       if case let .statusCode(code, _, _) = network { return code >= 500 || code == 408 || code == 429 }
       return true
     }

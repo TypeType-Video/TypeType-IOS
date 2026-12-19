@@ -41,20 +41,10 @@ extension LivePlayerOptionsSheet {
           LivePlayerOptionLabel("Video quality", icon: "sparkles.tv")
           Spacer(minLength: 8)
           Menu {
-            Picker("Video quality", selection: Binding(
-              get: { controller.selectedVideoResolution },
-              set: controller.selectVideoResolution
-            )) {
-              Text("Automatic").tag(Int?.none)
-              ForEach(LivePlaybackVideoCatalog.resolutionOptions(from: controller.availableVideoSources).reversed()) { source in
-                Text(LivePlaybackVideoCatalog.detailLabel(for: source))
-                  .tag(Optional(source.height))
-              }
-            }
-            .pickerStyle(.inline)
+            LivePlayerQualityPicker(controller: controller)
           } label: {
             HStack(spacing: 4) {
-              Text(controller.selectedVideoResolution.map { "\($0)p" } ?? String(localized: "Automatic"))
+              Text(verbatim: controller.videoQualityLabel)
               Image(systemName: "chevron.up.chevron.down")
                 .font(.footnote.weight(.semibold))
             }
@@ -104,6 +94,14 @@ extension LivePlayerOptionsSheet {
         } label: {
           LivePlayerOptionLabel("SponsorBlock", icon: "forward.end")
         }
+      }
+      if let sponsorBlockEditor {
+        NavigationLink {
+          sponsorBlockEditorPage(sponsorBlockEditor)
+        } label: {
+          LivePlayerOptionLabel("Segments in this video", icon: "scissors", detail: "Send one, or say whether the known ones are right.")
+        }
+        .accessibilityIdentifier("live.player.options.segments")
       }
     }
   }

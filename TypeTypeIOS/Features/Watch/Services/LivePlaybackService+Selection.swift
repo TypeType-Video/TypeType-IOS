@@ -6,7 +6,8 @@ extension LivePlaybackService {
     quality: String,
     preferredCodec: String = "recommended",
     requestedItag: Int?,
-    requestedSourceID: String? = nil
+    requestedSourceID: String? = nil,
+    automaticLimit: Int? = nil
   ) -> LivePlaybackVideoSource? {
     if let requestedSourceID,
       let requested = sources.first(where: {
@@ -18,24 +19,42 @@ extension LivePlaybackService {
       let requested = sources.first(where: { $0.itag == requestedItag }) {
       return requested
     }
-    let target = qualityHeight(quality)
+    let target = qualityHeight(quality) ?? connectionLimit(automaticLimit)
     let codecCandidates = filteredByCodec(
       sources,
       preferredCodec: preferredCodec
     )
-    let codecOrdered = codecCandidates.isEmpty ? sources : codecCandidates
+    let codecOrdered = codecCandidates.contains { $0.effectiveHeight <= target ?? .max } ? codecCandidates : sources
     let ordered = codecOrdered.sorted {
-      if $0.height != $1.height { return $0.height < $1.height }
+      if $0.effectiveHeight != $1.effectiveHeight { return $0.effectiveHeight < $1.effectiveHeight }
       let lhsRank = Self.codecEfficiencyRank($0.codec)
       let rhsRank = Self.codecEfficiencyRank($1.codec)
       if lhsRank != rhsRank { return lhsRank < rhsRank }
       return ($0.bitrate ?? 0) < ($1.bitrate ?? 0)
     }
     if let target {
-      return ordered.last(where: { $0.height <= target })
+      return ordered.last(where: { $0.effectiveHeight <= target })
         ?? ordered.first
     }
     return ordered.last
+  }
+
+  private func connectionLimit(_ automaticLimit: Int?) -> Int? {
+    let measured = LiveAutomaticQuality.limit(for: videoCapabilities.throughput.bitsPerSecond())
+    return [automaticLimit, measured].compactMap { $0 }.min()
+  }
+
+  func highResolutionVideos(
+    in stream: LivePlaybackStream,
+    preferences: LivePlaybackPreferences
+  ) -> [LivePlaybackVideoSource] {
+    let sources = videoCapabilities.highResolutionSources(in: stream.allVideoSources)
+    let isPicked = preferences.videoItag != nil || preferences.videoSourceID != nil
+    if isPicked { return sources }
+    if let target = qualityHeight(preferences.quality) { return sources.filter { $0.tier <= target } }
+    return sources.filter {
+      $0.tier <= preferences.automaticLimit ?? .max && videoCapabilities.suitsAutomaticChoice($0)
+    }
   }
 
   static func codecEfficiencyRank(_ codec: String?) -> Int {

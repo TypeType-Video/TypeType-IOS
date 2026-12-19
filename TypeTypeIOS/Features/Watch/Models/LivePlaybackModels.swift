@@ -76,6 +76,8 @@ struct LivePlaybackPreferences: Equatable {
   var audioTrackID: String?
   var audioSourceID: String?
   var audioOnly: Bool
+  var allowsHighResolution = true
+  var automaticLimit: Int?
 }
 
 enum LivePlayerImageMode: String, CaseIterable, Identifiable {

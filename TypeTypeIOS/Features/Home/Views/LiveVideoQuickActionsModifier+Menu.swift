@@ -9,15 +9,8 @@ extension LiveVideoQuickActionsModifier {
       Divider()
     }
 
-    Button {
-      Task { await viewModel.toggleFavorite() }
-    } label: {
-      Label(
-        viewModel.isFavorite
-          ? "Remove from Favorites"
-          : "Add to Favorites",
-        systemImage: viewModel.isFavorite ? "heart.slash" : "heart"
-      )
+    LiveReactionMenuButtons(reaction: viewModel.reaction, offersDislike: viewModel.offersDislike) { reaction in
+      Task { await viewModel.toggle(reaction) }
     }
 
     Button {
@@ -33,9 +26,13 @@ extension LiveVideoQuickActionsModifier {
       )
     }
 
-    playlistMenu
+    Button {
+      presentsPlaylists = true
+    } label: {
+      Label("Save to playlist", systemImage: "rectangle.stack.badge.plus")
+    }
 
-    LivePlayOnTVMenu(video: viewModel.video) { playbackCoordinator.controller?.pause() }
+    LivePlayOnTVButton(video: viewModel.video) { presentsTVs = true }
 
     Button {
       Task { await viewModel.toggleWatched() }
@@ -54,9 +51,9 @@ extension LiveVideoQuickActionsModifier {
       Label("Download", systemImage: "arrow.down.circle")
     }
 
-    if let removeLabel, let onRemove {
-      Button(role: .destructive, action: onRemove) {
-        Label(removeLabel, systemImage: "trash")
+    if let removal {
+      Button(role: removal.role, action: removal.action) {
+        Label(removal.title, systemImage: removal.systemImage)
       }
     }
 
@@ -81,7 +78,7 @@ extension LiveVideoQuickActionsModifier {
     Divider()
     if let onNotInterested {
       Button(action: onNotInterested) {
-        Label("Not interested", systemImage: "hand.thumbsdown")
+        Label("Not interested", systemImage: "minus.circle")
       }
       .accessibilityHint("Removes this video from your recommendations")
     }
@@ -122,26 +119,6 @@ extension LiveVideoQuickActionsModifier {
       } label: {
         Label("Add to queue", systemImage: "text.badge.plus")
       }
-    }
-  }
-
-  private var playlistMenu: some View {
-    Menu {
-      if viewModel.playlists.isEmpty {
-        Text(
-          viewModel.isPrepared
-            ? "No custom playlists"
-            : "Loading playlists..."
-        )
-      } else {
-        ForEach(viewModel.playlists) { playlist in
-          Button(playlist.name, systemImage: "rectangle.stack.badge.plus") {
-            Task { await viewModel.addToPlaylist(playlist) }
-          }
-        }
-      }
-    } label: {
-      Label("Add to playlist", systemImage: "rectangle.stack.badge.plus")
     }
   }
 

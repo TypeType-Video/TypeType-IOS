@@ -18,7 +18,8 @@ struct LiveSettingsDestination: View {
         viewModel: viewModel,
         preferences: preferences,
         profileService: dependencies.profileService,
-        canUploadIcon: coordinator.currentUser.map { !$0.id.hasPrefix("guest:") } ?? false
+        canUploadIcon: coordinator.currentUser.map { !$0.id.hasPrefix("guest:") } ?? false,
+        sponsorBlock: dependencies.accountSponsorBlockService
       )
     case .notifications:
       LiveNotificationSettingsView(dependencies: dependencies)
@@ -51,6 +52,8 @@ struct LiveSettingsDestination: View {
         canCreateGlobal: coordinator.currentUser?.role != .user,
         hiddenVideos: dependencies.hiddenVideos
       )
+    case .plugins:
+      LiveAccountPluginsView(model: dependencies.accountPlugins)
     case .api:
       if let presence = dependencies.presenceService { LivePresenceKeysView(service: presence) }
     case .diagnostics:
@@ -91,17 +94,18 @@ extension LiveSettingsPage {
     case .accounts: Color(red: 0.47, green: 0.52, blue: 0.58)
     case .appearance: Color(red: 0.69, green: 0.38, blue: 0.95)
     case .player: Color(red: 0.18, green: 0.56, blue: 0.82)
-    case .notifications: Color(red: 1.00, green: 0.42, blue: 0.24)
+    case .notifications: Color(red: 0.94, green: 0.36, blue: 0.18)
     case .content: Color(red: 0.49, green: 0.42, blue: 0.95)
-    case .algorithm: Color(red: 0.95, green: 0.65, blue: 0.09)
-    case .focus: Color(red: 0.08, green: 0.72, blue: 0.77)
-    case .rss: Color(red: 0.96, green: 0.55, blue: 0.16)
-    case .downloads: Color(red: 0.13, green: 0.69, blue: 0.49)
+    case .algorithm: Color(red: 0.80, green: 0.50, blue: 0.02)
+    case .focus: Color(red: 0.05, green: 0.60, blue: 0.66)
+    case .rss: Color(red: 0.90, green: 0.42, blue: 0.08)
+    case .downloads: Color(red: 0.10, green: 0.62, blue: 0.43)
     case .data: Color(red: 0.36, green: 0.45, blue: 0.85)
     case .privacy: Color(red: 0.25, green: 0.47, blue: 0.95)
     case .blocked: Color(red: 0.95, green: 0.28, blue: 0.31)
+    case .plugins: Color(red: 0.78, green: 0.30, blue: 0.62)
     case .api: Color(red: 0.55, green: 0.55, blue: 0.60)
-    case .diagnostics: Color(red: 0.40, green: 0.70, blue: 0.25)
+    case .diagnostics: Color(red: 0.34, green: 0.62, blue: 0.20)
     case .about: Color(red: 0.55, green: 0.58, blue: 0.62)
     }
   }
@@ -116,6 +120,7 @@ extension RootCoordinator {
         case .rss: dependencies.rssEnabled && dependencies.rssFeedService != nil
         case .focus: dependencies.focusService != nil && signedIn
         case .algorithm: dependencies.recommenderEnabled && dependencies.recommenderService != nil && signedIn
+        case .plugins: signedIn && !dependencies.accountPlugins.plugins.isEmpty
         case .api: dependencies.presenceService != nil && signedIn
         default: true
         }

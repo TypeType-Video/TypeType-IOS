@@ -99,6 +99,8 @@ extension AppDependencies {
         serverStore.selectedServer()?.baseURL
       }
     )
+    let imagePipeline = TypeTypeImagePipeline()
+    let videoCapabilities = LiveVideoCapabilities()
     return AppDependencies(
       serverStore: serverStore,
       sessionStore: sessionStore,
@@ -121,15 +123,20 @@ extension AppDependencies {
         apiClient: client
       ),
       historyService: LiveHistoryService(apiClient: client),
+      hiddenPlaceService: LiveHiddenPlaceService(apiClient: client),
       libraryService: LiveLibraryService(apiClient: client),
+      dislikesService: LiveDislikesService(apiClient: client),
       libraryLayoutService: LiveLibraryLayoutService(apiClient: client),
       playlistsService: LivePlaylistsService(apiClient: client),
       profileService: LiveProfileService(apiClient: client),
       accountProfileService: accountProfileService,
       settingsService: settingsService,
       serviceSelection: LiveServiceSelection(
-        settingsService: settingsService
+        settingsService: settingsService,
+        catalog: LiveServerServicesService(apiClient: client),
+        loadIcon: { await imagePipeline.image(for: $0, maxPixelSize: 160) }
       ),
+      accountPluginsService: LiveAccountPluginsService(apiClient: client),
       notificationsService: notificationsService,
       pushNotificationsService: pushNotificationsService,
       rssFeedService: rssFeedService,
@@ -190,14 +197,19 @@ extension AppDependencies {
       serverStatus: LiveServerStatusMonitor(service: LiveServerEventsService(transport: URLSessionLiveChatTransport(client: client))),
       presenceService: LivePresenceService(apiClient: client),
       shortLinkService: LiveShortLinkService(apiClient: client),
+      sponsorBlockService: LiveSponsorBlockService(apiClient: client),
+      shortsService: LiveShortsService(apiClient: client),
       adminExtrasService: LiveAdminExtrasService(apiClient: client),
       allowedChannelsService: LiveAllowedChannelsService(apiClient: client),
       playbackService: LivePlaybackService(
         apiClient: client,
         serverURLProvider: {
           serverStore.selectedServer()?.baseURL
-        }
+        },
+        videoCapabilities: videoCapabilities
       ),
+      videoCapabilities: videoCapabilities,
+      imagePipeline: imagePipeline,
       orientationLock: orientationLock,
       backgroundRefresh: backgroundRefresh,
       crashReports: crashReports
