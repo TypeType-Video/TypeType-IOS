@@ -39,6 +39,7 @@ extension LiveHomeView {
     .background(LiveThemeBackground().ignoresSafeArea())
     .accessibilityIdentifier("live.home.feed")
     .refreshable {
+      pageFeedback.reset()
       await viewModel.reload()
     }
   }
