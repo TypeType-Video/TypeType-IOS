@@ -23,30 +23,25 @@ extension LiveHistoryView {
 
   @ViewBuilder
   private var loadedContent: some View {
-    if viewModel.items.isEmpty, viewModel.query.isEmpty {
+    if viewModel.items.isEmpty, viewModel.query.isEmpty, viewModel.filter == .all {
       LiveMascotEmptyState(
         mascot: .television,
         title: Text("No watch history"),
         description: Text("Videos you watch will appear here.")
       )
     } else if viewModel.items.isEmpty {
-      ContentUnavailableView(
-        viewModel.query.isEmpty ? "No watch history" : "No results",
-        systemImage: "clock.arrow.circlepath",
-        description: Text(
-          viewModel.query.isEmpty
-            ? "Videos you watch will appear here."
-            : "Try another search or date."
+      VStack(spacing: 0) {
+        filterBar
+        ContentUnavailableView(
+          "No results",
+          systemImage: "clock.arrow.circlepath",
+          description: Text("Try another search or date.")
         )
-      ).liveThemedEmptyState()
+      }
+      .liveThemedEmptyState()
     } else {
       ScrollView {
-        LiveHistoryFilterBar(
-          filter: viewModel.filter,
-          count: viewModel.items.count,
-          onSelect: viewModel.setFilter,
-          onOlder: { choosesDate = true }
-        )
+        filterBar
         LazyVGrid(columns: columns, alignment: .leading, spacing: 22) {
           ForEach(viewModel.items) { item in
             LiveHistoryCard(
@@ -92,6 +87,15 @@ extension LiveHistoryView {
       .refreshable { await viewModel.reload() }
       .background(LiveThemeBackground().ignoresSafeArea())
     }
+  }
+
+  private var filterBar: some View {
+    LiveHistoryFilterBar(
+      filter: viewModel.filter,
+      count: viewModel.items.count,
+      onSelect: viewModel.setFilter,
+      onOlder: { choosesDate = true }
+    )
   }
 
   private var columns: [GridItem] {
