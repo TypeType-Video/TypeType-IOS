@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveHistoryView: View {
   @ObservedObject var coordinator: RootCoordinator
   @ObservedObject var viewModel: LiveHistoryViewModel
+  @Environment(\.horizontalSizeClass) private var sizeClass
   @State var selectedVideo: LiveVideoItem?
   @State var selectedChannelURL: String?
   @State var pendingRemoval: LiveHistoryItem?
@@ -12,7 +13,11 @@ struct LiveHistoryView: View {
     content
       .navigationTitle("History")
       .navigationBarTitleDisplayMode(.inline)
-      .searchable(text: $viewModel.query, prompt: Text("Search your history"))
+      .searchable(
+        text: $viewModel.query,
+        placement: sizeClass == .regular ? .automatic : .navigationBarDrawer(displayMode: .always),
+        prompt: Text("Search your history")
+      )
       .onChange(of: viewModel.query) {
         viewModel.queryDidChange()
       }
