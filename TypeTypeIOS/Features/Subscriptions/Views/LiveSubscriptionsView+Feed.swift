@@ -26,7 +26,7 @@ extension LiveSubscriptionsView {
           description: Text("Subscribe to a channel to build this feed.")
         ).liveThemedEmptyState()
       } else {
-        ScrollView {
+        LiveFeedNewsScroll(viewModel: viewModel, hidden: coordinator.dependencies.hiddenVideos) {
           LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
             ForEach(visibleVideos) { video in
               LiveVideoCard(
