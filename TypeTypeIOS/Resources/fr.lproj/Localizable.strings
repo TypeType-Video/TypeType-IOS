@@ -288,6 +288,7 @@
 "Removed from playback queue" = "Retiré de la file de lecture";
 "Playback progress" = "Progression de lecture";
 "Search history" = "Historique de recherche";
+"Search your history" = "Rechercher dans l’historique";
 "Saved playlists" = "Playlists enregistrées";
 "Content filters" = "Filtres de contenu";
 "Preparing backup" = "Préparation de la sauvegarde";
@@ -1634,10 +1635,10 @@
 "TypeType link" = "Lien TypeType";
 "Original link" = "Lien d’origine";
 "Good morning" = "Bonjour";
-"Good afternoon" = "Bon après-midi";
+"Good afternoon" = "Bon après‑midi";
 "Good evening" = "Bonsoir";
 "Good morning, %@" = "Bonjour, %@";
-"Good afternoon, %@" = "Bon après-midi, %@";
+"Good afternoon, %@" = "Bon après‑midi, %@";
 "Good evening, %@" = "Bonsoir, %@";
 "Later" = "Plus tard";
 "Timer" = "Minuteur";
