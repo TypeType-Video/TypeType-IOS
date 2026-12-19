@@ -157,7 +157,7 @@ extension LivePlayerController {
     case .idle:
       break
     case .buffering:
-      if state == .playing { noteHighResolutionStall(playback) }
+      if state == .playing { noteStall(playback) }
       if state != .loading { state = .loading }
     case .playing:
       if state != .playing { state = .playing }
@@ -219,8 +219,7 @@ extension LivePlayerController {
       } catch is CancellationError {
         return
       } catch {
-        state = .failed(Self.message(for: error))
-        stopPlaybackSession()
+        fail(with: error)
       }
     }
   }
