@@ -60,15 +60,21 @@ struct LiveTwitchFollowedSections: View {
           section("Channels you follow") {
             ScrollView(.horizontal, showsIndicators: false) {
               LazyHStack(spacing: 16) {
-                ForEach(model.channels, id: \.login) { user in
+                ForEach(channelsLiveFirst, id: \.login) { user in
+                  let isLive = liveLogins.contains(user.login)
                   NavigationLink(value: LiveTwitchRoute.channel(user.login)) {
                     VStack(spacing: 6) {
-                      LiveTwitchAvatar(url: user.avatarURL, size: 64)
-                      Text(verbatim: user.displayName).font(.caption).lineLimit(1).frame(width: 76)
+                      LiveChannelRingAvatar(url: user.avatarURL, isLive: isLive)
+                      Text(verbatim: user.displayName)
+                        .font(.caption)
+                        .foregroundStyle(isLive ? Color.primary : Color.secondary)
+                        .lineLimit(1)
+                        .frame(width: 76)
                     }
                   }
                   .buttonStyle(.plain)
                   .accessibilityLabel(Text(verbatim: user.displayName))
+                  .accessibilityValue(isLive ? Text("Live") : Text(verbatim: ""))
                 }
               }
             }
@@ -87,10 +93,50 @@ struct LiveTwitchFollowedSections: View {
     }
   }
 
+  private var liveLogins: Set<String> {
+    Set(model.live.map(\.user.login))
+  }
+
+  // Live channels first, the rest keep the server order.
+  private var channelsLiveFirst: [LiveTwitchUser] {
+    let live = liveLogins
+    return model.channels.filter { live.contains($0.login) } + model.channels.filter { !live.contains($0.login) }
+  }
+
   private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Text(title).liveSectionHeader()
       content()
     }
+  }
+}
+
+private struct LiveChannelRingAvatar: View {
+  let url: String
+  let isLive: Bool
+  @Environment(\.themePalette) private var palette
+
+  var body: some View {
+    LiveTwitchAvatar(url: url, size: 60)
+      .padding(3)
+      .overlay {
+        Circle().strokeBorder(isLive ? Color.red : Color.secondary.opacity(0.25), lineWidth: isLive ? 2.5 : 1)
+      }
+      .overlay(alignment: .bottom) {
+        if isLive {
+          Text("LIVE")
+            .font(.system(size: 9, weight: .heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Color.red, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .overlay {
+              RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(palette.background, lineWidth: 1.5)
+            }
+            .offset(y: 6)
+            .accessibilityHidden(true)
+        }
+      }
+      .padding(.bottom, 4)
   }
 }
