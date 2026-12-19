@@ -23,7 +23,7 @@ struct LiveActionCapsule: View {
     .contentShape(Rectangle())
   }
 
-  // The glass takes the accent as a solid tint; the older fill only washes the page with it.
+  // Filled with the accent on glass; the older fill only washes the page with it.
   private var foreground: Color {
     guard isActive else { return .primary }
     if #available(iOS 26.0, *) { return palette.onAccent }
@@ -34,8 +34,8 @@ struct LiveActionCapsule: View {
   private var background: some View {
     if #available(iOS 26.0, *) {
       Capsule()
-        .fill((isActive ? palette.accent : palette.rowBackground).opacity(isActive ? 0.32 : 0.55))
-        .brightness(0.12)
+        .fill(isActive ? palette.accent : palette.rowBackground.opacity(0.55))
+        .brightness(isActive ? 0 : 0.12)
         .glassEffect(.regular.tint(isActive ? palette.accent : palette.rowBackground), in: .capsule)
     } else {
       Capsule()
