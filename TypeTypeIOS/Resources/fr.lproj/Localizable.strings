@@ -1747,3 +1747,17 @@
 "New videos" = "Nouvelles vidéos";
 "Loading more history" = "Chargement de la suite de l’historique";
 "Loading related videos" = "Chargement des vidéos suivantes";
+"Instance name" = "Nom de l’instance";
+"The reset token is shown in diagnostics logs and expires after 15 minutes." = "Le jeton de réinitialisation s’affiche dans les journaux de diagnostic et expire au bout de 15 minutes.";
+"No watch history" = "Aucun historique";
+"Videos you watch will appear here." = "Les vidéos que vous regardez apparaîtront ici.";
+"Try another search or date." = "Essayez une autre recherche ou une autre date.";
+"Verified" = "Vérifié";
+"Destination format" = "Format de destination";
+"Clear history" = "Effacer l’historique";
+"This removes every video from your watch history." = "Toutes les vidéos seront retirées de votre historique.";
+"This action cannot be undone." = "Cette action est irréversible.";
+"Feed name" = "Nom du flux";
+"Playback status" = "État de la lecture";
+"Preparing video" = "Préparation de la vidéo";
+"Seeks to this chapter" = "Va à ce chapitre";

@@ -1747,3 +1747,17 @@
 "New videos" = "New videos";
 "Loading more history" = "Loading more history";
 "Loading related videos" = "Loading related videos";
+"Instance name" = "Instance name";
+"The reset token is shown in diagnostics logs and expires after 15 minutes." = "The reset token is shown in diagnostics logs and expires after 15 minutes.";
+"No watch history" = "No watch history";
+"Videos you watch will appear here." = "Videos you watch will appear here.";
+"Try another search or date." = "Try another search or date.";
+"Verified" = "Verified";
+"Destination format" = "Destination format";
+"Clear history" = "Clear history";
+"This removes every video from your watch history." = "This removes every video from your watch history.";
+"This action cannot be undone." = "This action cannot be undone.";
+"Feed name" = "Feed name";
+"Playback status" = "Playback status";
+"Preparing video" = "Preparing video";
+"Seeks to this chapter" = "Seeks to this chapter";
