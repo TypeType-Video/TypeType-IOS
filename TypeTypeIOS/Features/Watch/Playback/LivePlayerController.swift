@@ -35,6 +35,8 @@ final class LivePlayerController: ObservableObject {
   @Published var isVideoDocked = false
   @Published var isOfflineContent = false
   @Published var preparation: LivePlaybackPreparation?
+  @Published var pluginRenditions: [LivePlaybackVideoSource] = []
+  var pluginRenditionSides: [Int: Int] = [:]
   @Published var lastStartupMilliseconds: Int?
   var startupTrace = LivePlaybackStartupTrace()
   var metadataTask: Task<Void, Never>?
@@ -167,6 +169,8 @@ final class LivePlayerController: ObservableObject {
 
   var availableVideoSources: [LivePlaybackVideoSource] {
     guard let stream else { return [] }
+    if stream.playsPluginPlaylist { return pluginRenditions }
+    if !stream.pluginFiles.isEmpty { return stream.pluginFiles }
     let sabr = stream.allVideoSources.filter {
       $0.isSABR && $0.isAppleH264
     }
