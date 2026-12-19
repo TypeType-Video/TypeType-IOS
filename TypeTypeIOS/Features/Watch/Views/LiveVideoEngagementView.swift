@@ -79,6 +79,8 @@ struct LiveVideoEngagementView: View {
     return Label {
       Text(formatted)
         .foregroundStyle(.primary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     } icon: {
       Image(systemName: symbol)
         .foregroundStyle(.secondary)
