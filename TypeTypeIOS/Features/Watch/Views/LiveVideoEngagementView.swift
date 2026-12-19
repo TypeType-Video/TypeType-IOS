@@ -78,9 +78,13 @@ struct LiveVideoEngagementView: View {
           .clipShape(Circle())
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 4) {
-            Text(video.uploaderName)
-              .font(.headline)
-              .foregroundStyle(.primary)
+            if video.uploaderName.isEmpty {
+              TypeTypeSkeleton(cornerRadius: 5).frame(width: 140, height: 16)
+            } else {
+              Text(video.uploaderName)
+                .font(.headline)
+                .foregroundStyle(.primary)
+            }
             if video.uploaderVerified {
               Image(systemName: "checkmark.seal.fill")
                 .font(.caption)
