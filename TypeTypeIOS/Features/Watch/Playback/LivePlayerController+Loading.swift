@@ -14,6 +14,7 @@ extension LivePlayerController {
     loadGeneration += 1
     let generation = loadGeneration
     providerBlock = nil
+    videoBlock = nil
     startupTrace.begin()
     armStartupWatchdog()
     service.preconnectMedia()
@@ -45,6 +46,8 @@ extension LivePlayerController {
       }
       guard !Task.isCancelled else { return }
       stream = loadedStream
+      streamLoadedAt = Date()
+      streamRefreshClaim = LiveStreamRefreshClaim()
       onMetadataResolved?(video.resolving(with: loadedStream))
       isLoadingFullMetadata = true
       afterFirstFrame { [weak self] in self?.loadFullMetadata(using: service) }
@@ -97,8 +100,7 @@ extension LivePlayerController {
         return
       }
       startupWatchdog?.cancel()
-      state = .failed(Self.message(for: error))
-      stopPlaybackSession()
+      fail(with: error)
     }
   }
 
@@ -110,6 +112,7 @@ extension LivePlayerController {
     state = .loading
     loadGeneration += 1
     providerBlock = nil
+    videoBlock = nil
     loadTask?.cancel()
     loadTask = Task { [weak self] in
       guard let self else { return }
@@ -134,8 +137,7 @@ extension LivePlayerController {
       } catch {
         Self.logPreparationFailure(error)
         if abandonAirPlayHandoff(reason: String(describing: error)) { return }
-        state = .failed(Self.message(for: error))
-        stopPlaybackSession()
+        fail(with: error)
       }
     }
   }
@@ -150,7 +152,8 @@ extension LivePlayerController {
       audioTrackID: selectedAudioTrackID,
       audioSourceID: selectedAudioSourceID,
       audioOnly: audioOnly,
-      allowsHighResolution: allowsHighResolution
+      allowsHighResolution: allowsHighResolution,
+      automaticLimit: automaticLimit
     )
   }
 
@@ -226,8 +229,7 @@ extension LivePlayerController {
             guard let self else { return }
             sabrStallRecoveryTask?.cancel()
             sabrRecoveryBudgetResetTask?.cancel()
-            state = .failed(Self.message(for: error))
-            stopPlaybackSession()
+            fail(with: error)
           }
         },
         providerBlockHandler: providerBlockHandler(generation: generation)
