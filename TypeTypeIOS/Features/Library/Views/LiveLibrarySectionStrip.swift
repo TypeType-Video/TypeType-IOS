@@ -40,7 +40,8 @@ struct LiveLibrarySectionStrip: View {
             }
               .font(.subheadline.weight(.semibold))
               .padding(.horizontal, 14)
-              .frame(height: 36)
+              .padding(.vertical, 8)
+              .frame(minHeight: 36)
               .background(
                 isSelected ? section.tint.opacity(0.16) : Color.clear,
                 in: Capsule()
@@ -59,7 +60,7 @@ struct LiveLibrarySectionStrip: View {
           Image(systemName: "slider.horizontal.3")
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color.secondary)
-            .frame(width: 44, height: 36)
+            .frame(minWidth: 44, minHeight: 36)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
