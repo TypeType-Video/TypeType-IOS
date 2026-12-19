@@ -71,17 +71,24 @@ struct LiveServerStatusPill: View {
   @ObservedObject var monitor: LiveServerStatusMonitor
 
   var body: some View {
-    HStack(spacing: 5) {
-      Circle()
-        .fill(color)
-        .frame(width: 6, height: 6)
-      Text(title)
-        .font(.caption.weight(.semibold))
+    if isKnown {
+      HStack(spacing: 5) {
+        Circle()
+          .fill(color)
+          .frame(width: 6, height: 6)
+        Text(title)
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(.secondary)
+      }
+      .padding(.horizontal, 8)
+      .padding(.vertical, 3)
+      .background(color.opacity(0.12), in: Capsule())
     }
-    .foregroundStyle(color)
-    .padding(.horizontal, 8)
-    .padding(.vertical, 3)
-    .background(color.opacity(0.12), in: Capsule())
+  }
+
+  // A server without the status stream says nothing: no hello ever comes.
+  private var isKnown: Bool {
+    monitor.status.bootID != nil || monitor.status.phase != .online
   }
 
   private var title: LocalizedStringKey {
