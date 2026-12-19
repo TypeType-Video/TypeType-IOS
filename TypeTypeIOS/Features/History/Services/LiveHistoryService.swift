@@ -1,6 +1,13 @@
 import Foundation
 
 protocol LiveHistoryServiceProtocol {
+  func historyPage(
+    query: String?,
+    from: Int64?,
+    to: Int64?,
+    limit: Int,
+    offset: Int
+  ) async throws -> APIList<LiveHistoryItem>
   func history(
     query: String?,
     from: Int64?,
@@ -23,6 +30,16 @@ protocol LiveHistoryServiceProtocol {
 }
 
 extension LiveHistoryServiceProtocol {
+  func historyPage(
+    query: String?,
+    from: Int64?,
+    to: Int64?,
+    limit: Int,
+    offset: Int
+  ) async throws -> APIList<LiveHistoryItem> {
+    APIList(items: try await history(query: query, from: from, to: to, limit: limit, offset: offset), total: nil)
+  }
+
   func progress(videoURL: String) async throws -> Int64? {
     nil
   }
@@ -38,7 +55,7 @@ extension LiveHistoryServiceProtocol {
 }
 
 final class LiveHistoryService: LiveHistoryServiceProtocol {
-  private let apiClient: APIClient
+  let apiClient: APIClient
 
   init(apiClient: APIClient) {
     self.apiClient = apiClient
@@ -51,6 +68,16 @@ final class LiveHistoryService: LiveHistoryServiceProtocol {
     limit: Int,
     offset: Int
   ) async throws -> [LiveHistoryItem] {
+    try await historyPage(query: query, from: from, to: to, limit: limit, offset: offset).items
+  }
+
+  func historyPage(
+    query: String?,
+    from: Int64?,
+    to: Int64?,
+    limit: Int,
+    offset: Int
+  ) async throws -> APIList<LiveHistoryItem> {
     var queryItems = [
       URLQueryItem(name: "limit", value: String(limit)),
       URLQueryItem(name: "offset", value: String(offset)),
@@ -68,16 +95,16 @@ final class LiveHistoryService: LiveHistoryServiceProtocol {
         URLQueryItem(name: "to", value: String(to))
       )
     }
-    let wrapped = try await apiClient.request(
+    let page = try await apiClient.requestList(
       APIEndpoint(
         path: "/history",
         method: .get,
         queryItems: queryItems,
         requiresAuth: true
       ),
-      as: [LiveHistoryItem?].self
+      of: LiveHistoryItem?.self
     )
-    return wrapped.compactMap { $0 }
+    return APIList(items: page.items.compactMap { $0 }, total: page.total)
   }
 
   func add(
@@ -95,64 +122,6 @@ final class LiveHistoryService: LiveHistoryServiceProtocol {
       ),
       as: LiveHistoryItem.self
     )
-  }
-
-  func updateProgress(
-    videoURL: String,
-    positionMS: Int64
-  ) async throws {
-    try await apiClient.request(
-      APIEndpoint(
-        path: "/progress",
-        method: .put,
-        queryItems: [
-          URLQueryItem(name: "url", value: videoURL)
-        ],
-        body: try APIEndpoint.jsonBody(
-          LiveProgressPayload(position: max(positionMS, 0))
-        ),
-        requiresAuth: true
-      )
-    )
-  }
-
-  // The server reads at most 200 addresses per call.
-  func progress(videoURLs: [String]) async throws -> [String: Int64] {
-    var positions: [String: Int64] = [:]
-    for start in stride(from: 0, to: videoURLs.count, by: 200) {
-      let batch = Array(videoURLs[start..<min(start + 200, videoURLs.count)])
-      let items = try await apiClient.request(
-        APIEndpoint(
-          path: "/progress/batch",
-          method: .post,
-          body: try APIEndpoint.jsonBody(LiveProgressBatchPayload(videoUrls: batch)),
-          requiresAuth: true
-        ),
-        as: [LiveProgressBatchItem].self
-      )
-      for item in items { positions[item.videoUrl] = max(item.position, 0) }
-    }
-    return positions
-  }
-
-  func progress(videoURL: String) async throws -> Int64? {
-    do {
-      let item = try await apiClient.request(
-        APIEndpoint(
-          path: "/progress",
-          method: .get,
-          queryItems: [
-            URLQueryItem(name: "url", value: videoURL)
-          ],
-          requiresAuth: true
-        ),
-        as: LiveProgressItem.self
-      )
-      return max(item.position, 0)
-    } catch let error as NetworkError {
-      guard case .statusCode(404, _, _) = error else { throw error }
-      return nil
-    }
   }
 
   func remove(id: String) async throws {
@@ -178,23 +147,6 @@ final class LiveHistoryService: LiveHistoryServiceProtocol {
       )
     )
   }
-}
-
-private struct LiveProgressPayload: Encodable {
-  let position: Int64
-}
-
-private struct LiveProgressItem: Decodable {
-  let position: Int64
-}
-
-private struct LiveProgressBatchItem: Decodable {
-  let videoUrl: String
-  let position: Int64
-}
-
-private struct LiveProgressBatchPayload: Encodable {
-  let videoUrls: [String]
 }
 
 private struct LiveHistoryPayload: Encodable {

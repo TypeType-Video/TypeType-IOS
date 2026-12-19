@@ -5,6 +5,10 @@ protocol APIClient {
     _ endpoint: APIEndpoint,
     as type: T.Type
   ) async throws -> T
+  func requestList<T: Decodable>(
+    _ endpoint: APIEndpoint,
+    of type: T.Type
+  ) async throws -> APIList<T>
   func request(_ endpoint: APIEndpoint) async throws
   func requestData(_ endpoint: APIEndpoint) async throws -> Data
   func upload<T: Decodable>(
@@ -20,12 +24,25 @@ protocol APIClient {
   ) async throws -> URL
 }
 
+// One page of a longer list. The total is nil when the server does not say how long the list is.
+struct APIList<Item> {
+  let items: [Item]
+  let total: Int?
+}
+
 // A transfer cut short with enough state to continue it: handing `resumeData` back resumes where it stopped.
 struct DownloadInterruption: Error {
   let resumeData: Data
 }
 
 extension APIClient {
+  func requestList<T: Decodable>(
+    _ endpoint: APIEndpoint,
+    of type: T.Type
+  ) async throws -> APIList<T> {
+    APIList(items: try await request(endpoint, as: [T].self), total: nil)
+  }
+
   func upload<T: Decodable>(
     _ endpoint: APIEndpoint,
     from fileURL: URL,

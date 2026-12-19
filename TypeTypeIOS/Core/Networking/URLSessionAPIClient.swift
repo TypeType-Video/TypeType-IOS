@@ -49,15 +49,18 @@ final class URLSessionAPIClient: APIClient {
     _ endpoint: APIEndpoint,
     as type: T.Type
   ) async throws -> T {
-    let data = try await requestData(endpoint)
-    do {
-      return try decoder.decode(type, from: data)
-    } catch {
-      AppLogger.network.error(
-        "Decode failure for \(endpoint.path, privacy: .public)"
-      )
-      throw NetworkError.decoding
-    }
+    try decode(type, from: try await requestData(endpoint), of: endpoint)
+  }
+
+  func requestList<T: Decodable>(
+    _ endpoint: APIEndpoint,
+    of type: T.Type
+  ) async throws -> APIList<T> {
+    let (data, response) = try await requestResponse(endpoint)
+    return APIList(
+      items: try decode([T].self, from: data, of: endpoint),
+      total: response.value(forHTTPHeaderField: "X-Total-Count").flatMap(Int.init)
+    )
   }
 
   func request(_ endpoint: APIEndpoint) async throws {
@@ -69,7 +72,10 @@ final class URLSessionAPIClient: APIClient {
     from fileURL: URL,
     as type: T.Type
   ) async throws -> T {
-    let data = try await uploadData(endpoint, from: fileURL)
+    try decode(type, from: try await uploadData(endpoint, from: fileURL), of: endpoint)
+  }
+
+  private func decode<T: Decodable>(_ type: T.Type, from data: Data, of endpoint: APIEndpoint) throws -> T {
     do {
       return try decoder.decode(type, from: data)
     } catch {
@@ -81,6 +87,10 @@ final class URLSessionAPIClient: APIClient {
   }
 
   func requestData(_ endpoint: APIEndpoint) async throws -> Data {
+    try await requestResponse(endpoint).0
+  }
+
+  private func requestResponse(_ endpoint: APIEndpoint) async throws -> (Data, HTTPURLResponse) {
     let request = try makeURLRequest(endpoint)
     let retries = endpoint.retriesTransientFailures
     let media = endpoint.isMedia

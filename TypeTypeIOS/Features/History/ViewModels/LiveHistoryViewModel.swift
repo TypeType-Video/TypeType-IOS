@@ -16,6 +16,9 @@ final class LiveHistoryViewModel: ObservableObject {
   @Published private(set) var isLoadingMore = false
   @Published private(set) var canLoadMore = false
   @Published private(set) var errorMessage: String?
+  // How many videos answer the search on screen, and how many the whole history holds, when the server says it.
+  @Published private(set) var matchCount: Int?
+  @Published private(set) var totalCount: Int?
 
   private let service: LiveHistoryServiceProtocol
   private let pageSize = 20
@@ -45,6 +48,12 @@ final class LiveHistoryViewModel: ObservableObject {
     queryTask = Task { await reload() }
   }
 
+  func showEverything() {
+    guard filter != .all || !query.isEmpty else { return }
+    query = ""
+    setFilter(.all)
+  }
+
   func queryDidChange() {
     queryTask?.cancel()
     queryTask = Task {
@@ -60,8 +69,12 @@ final class LiveHistoryViewModel: ObservableObject {
   func reload() async {
     state = .loading
     do {
-      let page = try await request(offset: 0)
+      let searches = filter != .all || !query.isEmpty
+      let answer = try await request(offset: 0)
       try Task.checkCancellation()
+      let page = answer.items
+      matchCount = answer.total
+      if !searches { totalCount = answer.total }
       watchProgress.seed(fromHistory: page)
       fetchedCount = page.count
       items = collapsedToLatest(page)
@@ -79,7 +92,7 @@ final class LiveHistoryViewModel: ObservableObject {
     isLoadingMore = true
     defer { isLoadingMore = false }
     do {
-      let page = try await request(offset: fetchedCount)
+      let page = try await request(offset: fetchedCount).items
       watchProgress.seed(fromHistory: page)
       fetchedCount += page.count
       items = collapsedToLatest(items + page)
@@ -95,6 +108,8 @@ final class LiveHistoryViewModel: ObservableObject {
     do {
       try await service.remove(id: item.id)
       items.removeAll { $0.id == item.id }
+      matchCount = matchCount.map { max($0 - 1, 0) }
+      totalCount = totalCount.map { max($0 - 1, 0) }
     } catch {
       errorMessage = message(for: error)
     }
@@ -104,6 +119,8 @@ final class LiveHistoryViewModel: ObservableObject {
     do {
       try await service.clear()
       items.removeAll()
+      matchCount = matchCount.map { _ in 0 }
+      totalCount = totalCount.map { _ in 0 }
       canLoadMore = false
       state = .loaded
     } catch {
@@ -115,9 +132,9 @@ final class LiveHistoryViewModel: ObservableObject {
     errorMessage = nil
   }
 
-  private func request(offset: Int) async throws -> [LiveHistoryItem] {
+  private func request(offset: Int) async throws -> APIList<LiveHistoryItem> {
     let range = filter.range()
-    return try await service.history(
+    return try await service.historyPage(
       query: query.trimmingCharacters(in: .whitespacesAndNewlines)
         .nilIfEmpty,
       from: range?.from,
