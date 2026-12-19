@@ -197,6 +197,8 @@ extension AppDependencies {
       serverStatus: LiveServerStatusMonitor(service: LiveServerEventsService(transport: URLSessionLiveChatTransport(client: client))),
       presenceService: LivePresenceService(apiClient: client),
       shortLinkService: LiveShortLinkService(apiClient: client),
+      sponsorBlockService: LiveSponsorBlockService(apiClient: client),
+      shortsService: LiveShortsService(apiClient: client),
       adminExtrasService: LiveAdminExtrasService(apiClient: client),
       allowedChannelsService: LiveAllowedChannelsService(apiClient: client),
       playbackService: LivePlaybackService(
