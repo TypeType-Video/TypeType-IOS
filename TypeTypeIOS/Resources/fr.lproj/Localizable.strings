@@ -1571,3 +1571,6 @@
 "Good morning, %@" = "Bonjour, %@";
 "Good afternoon, %@" = "Bon après-midi, %@";
 "Good evening, %@" = "Bonsoir, %@";
+"Favorite" = "Favori";
+"Later" = "Plus tard";
+"Timer" = "Minuteur";
