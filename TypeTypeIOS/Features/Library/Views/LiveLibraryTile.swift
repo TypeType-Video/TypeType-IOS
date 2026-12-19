@@ -32,9 +32,14 @@ struct LiveLibraryTile: View {
       .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(section.title)
-      .accessibilityValue(count.map { Text($0, format: .number) } ?? Text(verbatim: ""))
+      .accessibilityValue(spokenCount)
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("live.library.tile.\(section.rawValue)")
+  }
+
+  private var spokenCount: Text {
+    guard let count else { return Text(verbatim: "") }
+    return section == .history ? Text("\(count) plays") : Text(count, format: .number)
   }
 }

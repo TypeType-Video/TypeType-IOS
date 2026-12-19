@@ -2,13 +2,13 @@ import SwiftUI
 
 struct LiveHistoryFilterBar: View {
   let filter: LiveHistoryFilter
-  let count: Int
+  let count: Text
   let onSelect: (LiveHistoryFilter) -> Void
   let onOlder: () -> Void
 
   var body: some View {
     HStack(spacing: 12) {
-      (count == 1 ? Text("1 video") : Text("\(count) videos"))
+      count
         .font(.caption)
         .foregroundStyle(.secondary)
 

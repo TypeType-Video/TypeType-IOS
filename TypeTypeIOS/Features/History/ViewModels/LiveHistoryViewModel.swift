@@ -16,7 +16,7 @@ final class LiveHistoryViewModel: ObservableObject {
   @Published private(set) var isLoadingMore = false
   @Published private(set) var canLoadMore = false
   @Published private(set) var errorMessage: String?
-  // How many videos answer the search on screen, and how many the whole history holds, when the server says it.
+  // How many plays answer the search on screen, and how many the whole history holds, when the server says it.
   @Published private(set) var matchCount: Int?
   @Published private(set) var totalCount: Int?
 

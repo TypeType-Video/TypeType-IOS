@@ -191,6 +191,7 @@
 "Play all" = "Play all";
 "Shuffle" = "Shuffle";
 "%lld videos" = "%lld videos";
+"%lld plays" = "%lld plays";
 "Playlist options" = "Playlist options";
 "Remove from library" = "Remove from library";
 "Remove from playlist" = "Remove from playlist";
@@ -1396,7 +1397,6 @@
 "Popular" = "Popular";
 "Oldest" = "Oldest";
 "Sign in to YouTube and Twitch with a code and to BiliBili with a QR code." = "Sign in to YouTube and Twitch with a code and to BiliBili with a QR code.";
-"1 video" = "1 video";
 "All dates" = "All dates";
 "Today" = "Today";
 "This week" = "This week";

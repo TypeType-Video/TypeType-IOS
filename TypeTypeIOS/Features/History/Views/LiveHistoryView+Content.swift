@@ -85,10 +85,15 @@ extension LiveHistoryView {
     }
   }
 
+  // The server counts every play: the same video watched twice is one card here.
+  private var count: Text {
+    viewModel.matchCount.map { Text("\($0) plays") } ?? Text("\(viewModel.items.count) videos")
+  }
+
   private var filterBar: some View {
     LiveHistoryFilterBar(
       filter: viewModel.filter,
-      count: viewModel.matchCount ?? viewModel.items.count,
+      count: count,
       onSelect: viewModel.setFilter,
       onOlder: { choosesDate = true }
     )
