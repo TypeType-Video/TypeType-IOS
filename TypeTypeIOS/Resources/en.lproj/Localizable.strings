@@ -1565,3 +1565,9 @@
 "Shows or hides this section in the Library." = "Shows or hides this section in the Library.";
 "Move up" = "Move up";
 "Move down" = "Move down";
+"Good morning" = "Good morning";
+"Good afternoon" = "Good afternoon";
+"Good evening" = "Good evening";
+"Good morning, %@" = "Good morning, %@";
+"Good afternoon, %@" = "Good afternoon, %@";
+"Good evening, %@" = "Good evening, %@";
