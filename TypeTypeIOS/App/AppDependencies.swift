@@ -17,6 +17,7 @@ final class AppDependencies {
   let channelService: LiveChannelServiceProtocol
   let subscriptionsService: LiveSubscriptionsServiceProtocol
   let historyService: LiveHistoryServiceProtocol
+  let hiddenPlaceService: LiveHiddenPlaceServiceProtocol?
   let libraryService: LiveLibraryServiceProtocol
   let libraryLayoutService: LiveLibraryLayoutServiceProtocol?
   let playlistsService: LivePlaylistsServiceProtocol
@@ -24,6 +25,7 @@ final class AppDependencies {
   let accountProfileService: LiveAccountProfileServiceProtocol?
   let settingsService: LiveSettingsServiceProtocol
   let serviceSelection: LiveServiceSelection
+  let accountPluginsService: LiveAccountPluginsServiceProtocol?
   let notificationsService: LiveNotificationsServiceProtocol
   let pushNotificationsService: LivePushNotificationsServiceProtocol?
   let rssFeedService: LiveRssFeedServiceProtocol?
@@ -87,8 +89,10 @@ final class AppDependencies {
   @MainActor
   lazy var appPreferences = LiveAppPreferencesStore()
   @MainActor lazy var toasts = LiveToastCenter()
+  @MainActor lazy var accountPlugins = LiveAccountPluginsModel(service: accountPluginsService)
   @MainActor lazy var reactions = LiveReactionPicker()
   @MainActor lazy var hiddenVideos = LiveHiddenVideos()
+  @MainActor lazy var videoHider = LiveVideoHider(service: hiddenPlaceService, hidden: hiddenVideos)
   @MainActor
   lazy var playbackPrewarmer: LivePlaybackPrewarmer? = playbackService.map {
     LivePlaybackPrewarmer(
@@ -147,6 +151,7 @@ final class AppDependencies {
     channelService: LiveChannelServiceProtocol,
     subscriptionsService: LiveSubscriptionsServiceProtocol,
     historyService: LiveHistoryServiceProtocol,
+    hiddenPlaceService: LiveHiddenPlaceServiceProtocol? = nil,
     libraryService: LiveLibraryServiceProtocol,
     libraryLayoutService: LiveLibraryLayoutServiceProtocol? = nil,
     playlistsService: LivePlaylistsServiceProtocol,
@@ -154,6 +159,7 @@ final class AppDependencies {
     accountProfileService: LiveAccountProfileServiceProtocol? = nil,
     settingsService: LiveSettingsServiceProtocol,
     serviceSelection: LiveServiceSelection,
+    accountPluginsService: LiveAccountPluginsServiceProtocol? = nil,
     notificationsService: LiveNotificationsServiceProtocol,
     pushNotificationsService: LivePushNotificationsServiceProtocol? = nil,
     rssFeedService: LiveRssFeedServiceProtocol? = nil,
@@ -206,6 +212,7 @@ final class AppDependencies {
     self.channelService = channelService
     self.subscriptionsService = subscriptionsService
     self.historyService = historyService
+    self.hiddenPlaceService = hiddenPlaceService
     self.libraryService = libraryService
     self.libraryLayoutService = libraryLayoutService
     self.playlistsService = playlistsService
@@ -213,6 +220,7 @@ final class AppDependencies {
     self.accountProfileService = accountProfileService
     self.settingsService = settingsService
     self.serviceSelection = serviceSelection
+    self.accountPluginsService = accountPluginsService
     self.notificationsService = notificationsService
     self.pushNotificationsService = pushNotificationsService
     self.rssFeedService = rssFeedService
@@ -281,6 +289,7 @@ extension AppDependencies {
     deArrowStore.invalidatePreferences()
     downloadCenter.cancelTracking()
     hiddenVideos.clear()
+    accountPlugins.forget()
     watchProgress.forget()
   }
 }
