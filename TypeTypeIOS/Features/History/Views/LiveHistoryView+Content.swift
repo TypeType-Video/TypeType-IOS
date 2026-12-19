@@ -23,7 +23,13 @@ extension LiveHistoryView {
 
   @ViewBuilder
   private var loadedContent: some View {
-    if viewModel.items.isEmpty {
+    if viewModel.items.isEmpty, viewModel.query.isEmpty {
+      LiveMascotEmptyState(
+        mascot: .television,
+        title: Text("No watch history"),
+        description: Text("Videos you watch will appear here.")
+      )
+    } else if viewModel.items.isEmpty {
       ContentUnavailableView(
         viewModel.query.isEmpty ? "No watch history" : "No results",
         systemImage: "clock.arrow.circlepath",

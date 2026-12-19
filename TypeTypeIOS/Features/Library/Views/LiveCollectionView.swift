@@ -80,11 +80,11 @@ struct LiveCollectionView: View {
   @ViewBuilder
   private var loadedContent: some View {
     if viewModel.videos.isEmpty {
-      ContentUnavailableView(
-        viewModel.kind.emptyTitle,
-        systemImage: viewModel.kind.symbol,
+      LiveMascotEmptyState(
+        mascot: .cat,
+        title: Text(viewModel.kind.emptyTitle),
         description: Text("Videos saved here will appear in this collection.")
-      ).liveThemedEmptyState()
+      )
     } else {
       ScrollView {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {

@@ -1633,3 +1633,11 @@
 "Next try in %@" = "Prochain essai dans %@";
 "TypeType link" = "Lien TypeType";
 "Original link" = "Lien d’origine";
+"Good morning" = "Bonjour";
+"Good afternoon" = "Bon après-midi";
+"Good evening" = "Bonsoir";
+"Good morning, %@" = "Bonjour, %@";
+"Good afternoon, %@" = "Bon après-midi, %@";
+"Good evening, %@" = "Bonsoir, %@";
+"Later" = "Plus tard";
+"Timer" = "Minuteur";

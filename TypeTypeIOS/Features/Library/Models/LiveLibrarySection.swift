@@ -34,4 +34,15 @@ enum LiveLibrarySection: String, CaseIterable, Identifiable {
     case .downloads: return "arrow.down.circle"
     }
   }
+
+  // One colour per section so the strip reads at a glance; fixed (not theme driven) like the settings tiles.
+  var tint: Color {
+    switch self {
+    case .history: return Color(red: 0.49, green: 0.42, blue: 0.95)
+    case .favorites: return Color(red: 0.95, green: 0.28, blue: 0.31)
+    case .watchLater: return Color(red: 0.93, green: 0.60, blue: 0.05)
+    case .playlists: return Color(red: 0.13, green: 0.69, blue: 0.49)
+    case .downloads: return Color(red: 0.18, green: 0.56, blue: 0.82)
+    }
+  }
 }

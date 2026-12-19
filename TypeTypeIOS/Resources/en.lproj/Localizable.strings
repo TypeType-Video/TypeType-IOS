@@ -1633,3 +1633,11 @@
 "Next try in %@" = "Next try in %@";
 "TypeType link" = "TypeType link";
 "Original link" = "Original link";
+"Good morning" = "Good morning";
+"Good afternoon" = "Good afternoon";
+"Good evening" = "Good evening";
+"Good morning, %@" = "Good morning, %@";
+"Good afternoon, %@" = "Good afternoon, %@";
+"Good evening, %@" = "Good evening, %@";
+"Later" = "Later";
+"Timer" = "Timer";

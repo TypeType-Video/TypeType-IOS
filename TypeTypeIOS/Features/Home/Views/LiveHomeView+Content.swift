@@ -18,6 +18,8 @@ extension LiveHomeView {
   var feed: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 28) {
+        LiveHomeGreeting(user: coordinator.currentUser)
+
         LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
           let items = viewModel.continueWatching.filter {
             !hidden.hides($0.video) && !hidden.isHidden($0.video, in: .continueWatching)
@@ -44,7 +46,7 @@ extension LiveHomeView {
   private func continueWatchingSection(_ items: [LiveHistoryItem]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Continue watching")
-        .font(.headline)
+        .liveHomeSectionTitle()
       ScrollView(.horizontal) {
         LazyHStack(alignment: .top, spacing: 14) {
           ForEach(items) { item in

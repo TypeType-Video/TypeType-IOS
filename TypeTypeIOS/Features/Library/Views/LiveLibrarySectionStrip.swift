@@ -29,19 +29,25 @@ struct LiveLibrarySectionStrip: View {
               selection = section
             }
           } label: {
-            Text(section.title)
+            let isSelected = section == selection
+            HStack(spacing: 6) {
+              Image(systemName: section.systemImage)
+                .symbolVariant(isSelected ? .fill : .none)
+                .foregroundStyle(section.tint)
+                .accessibilityHidden(true)
+              Text(section.title)
+                .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+            }
               .font(.subheadline.weight(.semibold))
-              .foregroundStyle(
-                section == selection ? Color.primary : Color.secondary
-              )
               .padding(.horizontal, 14)
               .frame(height: 36)
               .background(
-                section == selection
-                  ? palette.surface
-                  : Color.clear,
+                isSelected ? section.tint.opacity(0.16) : Color.clear,
                 in: Capsule()
               )
+              .overlay {
+                Capsule().strokeBorder(isSelected ? section.tint.opacity(0.35) : Color.clear, lineWidth: 1)
+              }
           }
           .buttonStyle(.plain)
           .id(section)

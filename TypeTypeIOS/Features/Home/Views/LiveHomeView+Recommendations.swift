@@ -4,7 +4,7 @@ extension LiveHomeView {
   var recommendationsSection: some View {
     VStack(alignment: .leading, spacing: 14) {
       Text(viewModel.showsTrending ? "Trending" : "Recommended")
-        .font(.headline)
+        .liveHomeSectionTitle()
 
       if viewModel.isPreparing {
         preparation
