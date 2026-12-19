@@ -98,7 +98,7 @@ extension View {
   func liveThemedEmptyState() -> some View {
     self
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(LiveThemeBackground())
+      .background(LiveThemeBackground().ignoresSafeArea())
   }
 
   // iOS 26 paints its own fill under control rows, above listRowBackground: the row colour bleeds past the insets to
