@@ -69,12 +69,13 @@ extension LiveHomeView {
         }
       }
       .scrollIndicators(.hidden)
+      .scrollClipDisabled()
     }
   }
 
   private var loadingView: some View {
     TypeTypeSkeletonList(layout: .cards)
-.accessibilityIdentifier("live.home.loading")
+      .accessibilityIdentifier("live.home.loading")
   }
 
   private var emptyView: some View {
