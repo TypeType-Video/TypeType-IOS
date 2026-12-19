@@ -8,12 +8,7 @@ struct LiveHomeGreeting: View {
 
   var body: some View {
     Text(greeting)
-      .font(.largeTitle.weight(.heavy))
-      .fontDesign(.rounded)
-      .lineLimit(2)
-      .minimumScaleFactor(0.8)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityAddTraits(.isHeader)
+      .livePageTitle()
       .accessibilityIdentifier("live.home.greeting")
   }
 
@@ -29,13 +24,5 @@ struct LiveHomeGreeting: View {
     default:
       return name.map { String(localized: "Good evening, \($0)") } ?? String(localized: "Good evening")
     }
-  }
-}
-
-extension Text {
-  func liveHomeSectionTitle() -> some View {
-    font(.title3.weight(.bold))
-      .fontDesign(.rounded)
-      .accessibilityAddTraits(.isHeader)
   }
 }

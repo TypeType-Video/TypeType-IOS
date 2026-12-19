@@ -1203,7 +1203,6 @@
 "You already voted in this poll." = "Vous avez déjà voté à ce sondage.";
 "Twitch did not count the vote." = "Twitch n'a pas compté le vote.";
 "Link a Twitch account" = "Lier un compte Twitch";
-"Live from channels you follow" = "En direct de vos chaînes suivies";
 "Past broadcasts from channels you follow" = "Rediffusions de vos chaînes suivies";
 "Channels you follow" = "Vos chaînes suivies";
 "Unlink" = "Délier";
@@ -1738,3 +1737,13 @@
 "Repeat off" = "Répétition désactivée";
 "Repeat all" = "Répéter la file";
 "Repeat one" = "Répéter la vidéo";
+"more" = "plus";
+"less" = "moins";
+"Dislikes: %@" = "Je n’aime pas : %@";
+"Live now" = "En direct maintenant";
+"Older" = "Plus ancien";
+"Opens the history, with its search and dates" = "Ouvre l’historique, avec sa recherche et ses dates";
+"Section" = "Section";
+"New videos" = "Nouvelles vidéos";
+"Loading more history" = "Chargement de la suite de l’historique";
+"Loading related videos" = "Chargement des vidéos suivantes";

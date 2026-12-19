@@ -1203,7 +1203,6 @@
 "You already voted in this poll." = "You already voted in this poll.";
 "Twitch did not count the vote." = "Twitch did not count the vote.";
 "Link a Twitch account" = "Link a Twitch account";
-"Live from channels you follow" = "Live from channels you follow";
 "Past broadcasts from channels you follow" = "Past broadcasts from channels you follow";
 "Channels you follow" = "Channels you follow";
 "Unlink" = "Unlink";
@@ -1738,3 +1737,13 @@
 "Repeat off" = "Repeat off";
 "Repeat all" = "Repeat all";
 "Repeat one" = "Repeat one";
+"more" = "more";
+"less" = "less";
+"Dislikes: %@" = "Dislikes: %@";
+"Live now" = "Live now";
+"Older" = "Older";
+"Opens the history, with its search and dates" = "Opens the history, with its search and dates";
+"Section" = "Section";
+"New videos" = "New videos";
+"Loading more history" = "Loading more history";
+"Loading related videos" = "Loading related videos";

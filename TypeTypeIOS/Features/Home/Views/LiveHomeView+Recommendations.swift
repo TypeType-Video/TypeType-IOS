@@ -37,7 +37,7 @@ extension LiveHomeView {
   private var recommendationsTitle: some View {
     HStack {
       Text(viewModel.showsTrending ? "Trending" : "Recommended")
-        .liveHomeSectionTitle()
+        .livePageSectionTitle()
       Spacer()
       if viewModel.offersCategories {
         Menu {
