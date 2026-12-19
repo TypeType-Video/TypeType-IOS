@@ -25,14 +25,14 @@ extension LivePlaybackService {
     )
     let codecOrdered = codecCandidates.contains { $0.effectiveHeight <= target ?? .max } ? codecCandidates : sources
     let ordered = codecOrdered.sorted {
-      if $0.height != $1.height { return $0.height < $1.height }
+      if $0.effectiveHeight != $1.effectiveHeight { return $0.effectiveHeight < $1.effectiveHeight }
       let lhsRank = Self.codecEfficiencyRank($0.codec)
       let rhsRank = Self.codecEfficiencyRank($1.codec)
       if lhsRank != rhsRank { return lhsRank < rhsRank }
       return ($0.bitrate ?? 0) < ($1.bitrate ?? 0)
     }
     if let target {
-      return ordered.last(where: { $0.height <= target })
+      return ordered.last(where: { $0.effectiveHeight <= target })
         ?? ordered.first
     }
     return ordered.last
