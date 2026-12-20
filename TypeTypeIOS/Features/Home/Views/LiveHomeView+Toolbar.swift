@@ -126,6 +126,10 @@ extension LiveHomeView {
         .scaledToFit()
         .frame(width: 25, height: 25)
         .accessibilityHidden(true)
+      // The wordmark needs about 90 pt; at accessibility sizes the trailing buttons need the room.
+      if !dynamicTypeSize.isAccessibilitySize {
+        LiveWordmark(capHeight: 11)
+      }
       LiveServiceLogo(service: selectedService, size: 22)
       if showsChevron {
         Image(systemName: "chevron.down")
