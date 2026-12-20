@@ -24,7 +24,6 @@ struct LiveMascotEmptyState: View {
           .frame(maxWidth: 150, maxHeight: 130)
           .accessibilityHidden(true)
         title
-          .fontDesign(.rounded)
       }
     } description: {
       description

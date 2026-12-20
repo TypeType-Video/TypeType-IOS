@@ -75,7 +75,6 @@ private struct LiveTwitchSpotlightCard: View {
     VStack(alignment: .leading, spacing: 8) {
       Text(verbatim: stream.title)
         .font(.title3.weight(.heavy))
-        .fontDesign(.rounded)
         .lineLimit(2)
         .multilineTextAlignment(.leading)
       HStack(spacing: 8) {

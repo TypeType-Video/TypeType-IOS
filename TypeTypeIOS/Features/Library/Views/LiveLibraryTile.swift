@@ -10,14 +10,13 @@ struct LiveLibraryTile: View {
     Button(action: action) {
       VStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .top) {
-          LiveSettingsIconTile(icon: section.systemImage, tint: section.tint)
+          LiveSettingsIconTile(icon: section.systemImage, filled: true)
           Spacer(minLength: 8)
           if let count {
             Text(count, format: .number)
-              .font(.title2.weight(.heavy))
-              .fontDesign(.rounded)
+              .font(.title2.weight(.bold))
               .monospacedDigit()
-              .foregroundStyle(section.tint)
+              .foregroundStyle(.primary)
               .lineLimit(1)
           }
         }

@@ -55,7 +55,7 @@ extension LiveLibraryView {
       section = item
     } label: {
       HStack(spacing: 12) {
-        LiveSettingsIconTile(icon: item.systemImage, tint: item.tint)
+        LiveSettingsIconTile(icon: item.systemImage, filled: true)
         Text(item.title)
           .foregroundStyle(Color.primary)
         Spacer(minLength: 8)

@@ -35,7 +35,6 @@ struct LiveWatchTabsView<UpNext: View>: View {
         } else {
           Text(shown.title)
             .font(.title3.weight(.bold))
-            .fontDesign(.rounded)
             .accessibilityAddTraits(.isHeader)
         }
         content(shown)

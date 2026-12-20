@@ -21,7 +21,6 @@ struct LiveVideoMetadataHeader: View {
           } else {
             Text(title)
               .font(.title2.weight(.bold))
-              .fontDesign(.rounded)
               .foregroundStyle(.primary)
               .lineLimit(isExpanded || dynamicTypeSize.isAccessibilitySize ? nil : 2)
               .multilineTextAlignment(.leading)

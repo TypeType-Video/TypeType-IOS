@@ -2,17 +2,18 @@ import SwiftUI
 
 struct LiveSettingsIconTile: View {
   let icon: String
-  // A tint draws the iOS Settings style filled tile (white glyph); without one the glyph stays accent coloured.
-  var tint: Color? = nil
+  // Filled draws a neutral tile (primary glyph on the raised surface), as the web, Android and TV settings do;
+  // without it the glyph stays accent coloured.
+  var filled = false
   @Environment(\.themePalette) private var palette
 
   var body: some View {
-    if let tint {
+    if filled {
       Image(systemName: icon)
         .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
         .frame(width: 29, height: 29)
-        .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .background(palette.groupedSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityHidden(true)
     } else {
       Image(systemName: icon)
@@ -48,11 +49,11 @@ struct LiveSettingsRowLabel: View {
   let icon: String
   var value: String?
   var badge = 0
-  var tint: Color?
+  var filled = false
 
   var body: some View {
     HStack(spacing: 12) {
-      LiveSettingsIconTile(icon: icon, tint: tint)
+      LiveSettingsIconTile(icon: icon, filled: filled)
       LiveSettingText(title: LocalizedStringKey(title), detail: subtitle.map { LocalizedStringKey($0) })
         .foregroundStyle(.primary)
       Spacer(minLength: 0)

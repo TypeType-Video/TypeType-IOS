@@ -2,8 +2,7 @@ import SwiftUI
 
 extension Text {
   func livePageTitle() -> some View {
-    font(.largeTitle.weight(.heavy))
-      .fontDesign(.rounded)
+    font(.largeTitle.weight(.bold))
       .lineLimit(2)
       .minimumScaleFactor(0.8)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -12,7 +11,6 @@ extension Text {
 
   func livePageSectionTitle() -> some View {
     font(.title3.weight(.bold))
-      .fontDesign(.rounded)
       .accessibilityAddTraits(.isHeader)
   }
 }
