@@ -8,7 +8,7 @@ struct LiveShortsShelf: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Shorts").liveHomeSectionTitle()
+      Text("Shorts").livePageSectionTitle()
       ScrollView(.horizontal) {
         LazyHStack(alignment: .top, spacing: 12) {
           ForEach(shorts) { short in

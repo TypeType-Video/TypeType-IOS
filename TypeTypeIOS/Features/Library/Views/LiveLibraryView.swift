@@ -5,52 +5,48 @@ struct LiveLibraryView: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @EnvironmentObject var layout: LiveLibraryLayoutStore
   @ObservedObject var coordinator: RootCoordinator
-  @Binding var section: LiveLibrarySection
+  @ObservedObject var downloadCenter: LiveDownloadCenter
+  // Nil on the overview.
+  @Binding var section: LiveLibrarySection?
   @StateObject var historyModel: LiveHistoryViewModel
   @StateObject var favoritesModel: LiveCollectionViewModel
   @StateObject var watchLaterModel: LiveCollectionViewModel
+  @StateObject var playlistsModel: LivePlaylistsViewModel
   @State var historyConfirmsClear = false
   @State var createsPlaylist = false
   @State var editsSections = false
 
-  init(coordinator: RootCoordinator, section: Binding<LiveLibrarySection>) {
+  init(coordinator: RootCoordinator, section: Binding<LiveLibrarySection?>) {
     self.coordinator = coordinator
+    let dependencies = coordinator.dependencies
+    downloadCenter = dependencies.downloadCenter
     _section = section
     _historyModel = StateObject(
       wrappedValue: LiveHistoryViewModel(
-        service: coordinator.dependencies.historyService,
-        watchProgress: coordinator.dependencies.watchProgress
+        service: dependencies.historyService,
+        watchProgress: dependencies.watchProgress
       )
     )
     _favoritesModel = StateObject(
       wrappedValue: LiveCollectionViewModel(
         kind: .favorites,
-        service: coordinator.dependencies.libraryService,
-        reactions: coordinator.dependencies.videoReactions
+        service: dependencies.libraryService,
+        reactions: dependencies.videoReactions
       )
     )
     _watchLaterModel = StateObject(
       wrappedValue: LiveCollectionViewModel(
         kind: .watchLater,
-        service: coordinator.dependencies.libraryService
+        service: dependencies.libraryService
       )
     )
-  }
-
-  private var pager: some View {
-    ScrollView(.horizontal) {
-      HStack(spacing: 0) {
-        ForEach(layout.visibleSections) { page in
-          sectionContent(page)
-            .containerRelativeFrame(.horizontal)
-            .id(page)
-        }
-      }
-      .scrollTargetLayout()
-    }
-    .liveLibrarySectionPosition(section, in: layout.visibleSections) { section = $0 }
-    .scrollTargetBehavior(.viewAligned)
-    .scrollIndicators(.hidden)
+    _playlistsModel = StateObject(
+      wrappedValue: LivePlaylistsViewModel(
+        playlistsService: dependencies.playlistsService,
+        libraryService: dependencies.libraryService,
+        reactions: dependencies.videoReactions
+      )
+    )
   }
 
   var body: some View {
@@ -58,7 +54,7 @@ struct LiveLibraryView: View {
       if sizeClass == .regular {
         splitLayout
       } else {
-        pagedLayout
+        stackLayout
       }
     }
     .sheet(isPresented: $editsSections) {
@@ -67,40 +63,31 @@ struct LiveLibraryView: View {
     .accessibilityIdentifier("live.library.screen")
   }
 
-  private var pagedLayout: some View {
-    NavigationStack {
-      pager
-        // A page that does not scroll stops above the tab bar: without this the system background shows below it.
-        .background(LiveThemeBackground().ignoresSafeArea())
-    }
-    .environment(
-      \.librarySectionContext,
-      LiveLibrarySectionContext(value: section, sections: layout.visibleSections, binding: $section)
-    )
-    .safeAreaInset(edge: .top, spacing: 0) {
-      HStack(spacing: 6) {
-        LiveLibrarySectionStrip(selection: $section, sections: layout.visibleSections) { editsSections = true }
-        sectionAction
-          .frame(width: 48, height: 44)
-          .font(.title3.weight(.semibold))
-          .foregroundStyle(Color.primary)
-          .modifier(LiveLibraryActionGlass())
+  var editButton: some View {
+    Button { editsSections = true } label: { Image(systemName: "slider.horizontal.3") }
+      .accessibilityLabel("Edit Library sections")
+      .accessibilityIdentifier("live.library.edit")
+  }
+
+  func page(_ section: LiveLibrarySection) -> some View {
+    sectionContent(section)
+      .liveThemedPage()
+      .navigationTitle(section.title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .primaryAction) { action(for: section) }
       }
-      .padding(.horizontal, 16)
-      .background(palette.background)
-    }
   }
 
   @ViewBuilder
-  func sectionContent(
+  private func sectionContent(
     _ section: LiveLibrarySection
   ) -> some View {
     switch section {
     case .history:
       LiveHistoryView(
         coordinator: coordinator,
-        viewModel: historyModel,
-        isActive: self.section == .history
+        viewModel: historyModel
       )
     case .favorites:
       LiveCollectionView(
@@ -115,13 +102,13 @@ struct LiveLibraryView: View {
     case .playlists:
       LivePlaylistsView(
         coordinator: coordinator,
-        requestedCollection: .constant(nil),
+        viewModel: playlistsModel,
         createsPlaylist: $createsPlaylist
       )
     case .downloads:
       LiveDownloadsView(
         dependencies: coordinator.dependencies,
-        center: coordinator.dependencies.downloadCenter
+        center: downloadCenter
       )
     }
   }

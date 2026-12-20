@@ -25,8 +25,9 @@ struct LiveSubscriptionsView: View {
   var body: some View {
     NavigationStack {
       content
+        .liveThemedPage()
         .navigationTitle("Subscriptions")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .top, spacing: 0) {
           Picker("Subscriptions", selection: $viewModel.section) {
             ForEach(LiveSubscriptionsViewModel.Section.allCases) {

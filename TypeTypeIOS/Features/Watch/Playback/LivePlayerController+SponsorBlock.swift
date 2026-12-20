@@ -22,6 +22,11 @@ extension LivePlayerController {
     }
   }
 
+  var currentDisplayedChapter: LivePlaybackChapter? {
+    let chapters = displayedChapters
+    return LivePlaybackChapterNavigator.currentIndex(in: chapters, at: position).map { chapters[$0] }
+  }
+
   func addSponsorSegment(_ segment: LiveSponsorBlockSegment) {
     sentSponsorSegments.append(LivePlaybackSponsorSegment(
       startTime: segment.startTime / 1_000,

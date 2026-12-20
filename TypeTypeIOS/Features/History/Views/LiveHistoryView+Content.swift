@@ -43,33 +43,13 @@ extension LiveHistoryView {
       ScrollView {
         filterBar
         LazyVGrid(columns: columns, alignment: .leading, spacing: 22) {
-          ForEach(viewModel.items) { item in
-            LiveHistoryCard(
-              item: item,
-              dependencies: coordinator.dependencies,
-              onSelect: { selectedVideo = item.video },
-              onChannel: {
-                guard !item.channelURL.isEmpty else { return }
-                selectedChannelURL = item.channelURL
-              },
-              removal: LiveVideoRemoval(title: "Remove from history") { pendingRemoval = item }
-            )
-            .popover(
-              isPresented: Binding(
-                get: { pendingRemoval?.id == item.id },
-                set: { if !$0 { pendingRemoval = nil } }
-              ),
-              attachmentAnchor: .point(.init(x: 0.5, y: 1.0)),
-              arrowEdge: .top
-            ) {
-              LiveConfirmCard(
-                title: "Remove from history?",
-                confirmTitle: "Remove"
-              ) {
-                guard let item = pendingRemoval else { return }
-                pendingRemoval = nil
-                Task { await viewModel.remove(item) }
-              }
+          ForEach(LiveHistoryDay.days(of: viewModel.items)) { day in
+            Section {
+              ForEach(day.items, content: card)
+            } header: {
+              Text(verbatim: day.title())
+                .livePageSectionTitle()
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
           }
           LiveIncrementalLoadingTrigger(
@@ -89,10 +69,31 @@ extension LiveHistoryView {
     }
   }
 
+  private func card(_ item: LiveHistoryItem) -> some View {
+    LiveHistoryCard(
+      item: item,
+      dependencies: coordinator.dependencies,
+      onSelect: { selectedVideo = item.video },
+      onChannel: {
+        guard !item.channelURL.isEmpty else { return }
+        selectedChannelURL = item.channelURL
+      },
+      removal: LiveVideoRemoval(title: "Remove from history") { pendingRemoval = item }
+    )
+    .liveHistoryRemoval(of: item, pending: $pendingRemoval) { item in
+      Task { await viewModel.remove(item) }
+    }
+  }
+
+  // The server counts every play: the same video watched twice is one card here.
+  private var count: Text {
+    viewModel.matchCount.map { Text("\($0) plays") } ?? Text("\(viewModel.items.count) videos")
+  }
+
   private var filterBar: some View {
     LiveHistoryFilterBar(
       filter: viewModel.filter,
-      count: viewModel.items.count,
+      count: count,
       onSelect: viewModel.setFilter,
       onOlder: { choosesDate = true }
     )
@@ -101,7 +102,7 @@ extension LiveHistoryView {
   private var columns: [GridItem] {
     [
       GridItem(
-        .adaptive(minimum: 330, maximum: 520),
+        .adaptive(minimum: 300, maximum: 520),
         spacing: 18,
         alignment: .top
       ),

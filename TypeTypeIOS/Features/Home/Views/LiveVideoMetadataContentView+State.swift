@@ -38,12 +38,12 @@ extension LiveVideoMetadataContentView {
     ].joined(separator: ":")
   }
 
-  var engagementIdentity: String {
-    [
-      resolvedVideo.uploaderURL,
-      String(playerController.stream?.likeCount ?? -1),
-      String(playerController.stream?.dislikeCount ?? -1),
-    ].joined(separator: ":")
+  func openChannel() {
+    if let link = URL(string: resolvedVideo.uploaderURL).flatMap(LiveTwitchLink.target(for:)) {
+      selectedTwitchLink = link
+    } else {
+      selectedChannelURL = resolvedVideo.uploaderURL
+    }
   }
 
   var hasPersistentAccount: Bool {

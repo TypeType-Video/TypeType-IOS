@@ -35,7 +35,7 @@ struct LiveTwitchView: View {
       }
       .background(LiveThemeBackground().ignoresSafeArea())
       .navigationTitle("Live")
-      .navigationBarTitleDisplayMode(.inline)
+      .navigationBarTitleDisplayMode(.large)
       .searchable(text: $query, prompt: Text("Search Twitch"))
       .onSubmit(of: .search) {
         submittedQuery = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))
@@ -69,30 +69,52 @@ struct LiveTwitchView: View {
     if let account { await followed.load(account) }
   }
 
+  private var spotlight: LiveTwitchSpotlight {
+    LiveTwitchSpotlight(
+      followed: followed.live,
+      followedAnswered: account == nil || followed.hasAnswered,
+      popular: streams.items,
+      popularAnswered: streams.state != .idle && streams.state != .loading
+    )
+  }
+
   private var home: some View {
     VStack(alignment: .leading, spacing: 28) {
-      LiveTwitchFollowedSections(model: followed)
-      if !games.items.isEmpty {
-        VStack(alignment: .leading, spacing: 12) {
-          Text("Categories").liveSectionHeader()
-          ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: 12) {
-              ForEach(games.items.prefix(20)) { game in
-                NavigationLink(value: LiveTwitchRoute.game(slug: game.slug, name: game.name)) {
-                  LiveTwitchGameCard(game: game)
-                }
-                .buttonStyle(.plain)
-              }
-            }
-          }
-        }
-      }
+      LiveTwitchFollowedChannels(model: followed)
+      LiveTwitchLiveNow(spotlight: spotlight)
+      categories
+      LiveTwitchFollowedVideos(videos: followed.videos)
       VStack(alignment: .leading, spacing: 12) {
-        Text("Popular lives").liveSectionHeader()
-        LiveTwitchStreamGrid(list: streams, empty: LiveTwitchStreamsView.emptyText(languages), identifier: "live.twitch.streams.more")
+        Text("Popular lives").livePageSectionTitle()
+        LiveTwitchStreamGrid(
+          list: streams,
+          empty: LiveTwitchStreamsView.emptyText(languages),
+          identifier: "live.twitch.streams.more",
+          excludedID: spotlight.stream?.id
+        )
       }
     }
     .padding(.top, 8)
+  }
+
+  @ViewBuilder
+  private var categories: some View {
+    if !games.items.isEmpty {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Categories").livePageSectionTitle()
+        ScrollView(.horizontal, showsIndicators: false) {
+          LazyHStack(alignment: .top, spacing: 12) {
+            ForEach(games.items.prefix(20)) { game in
+              NavigationLink(value: LiveTwitchRoute.game(slug: game.slug, name: game.name)) {
+                LiveTwitchGameCard(game: game)
+              }
+              .buttonStyle(.plain)
+            }
+          }
+        }
+        .scrollClipDisabled()
+      }
+    }
   }
 }
 
@@ -116,38 +138,5 @@ struct LiveTwitchDestination: View {
     case .linkAccount:
       if let account { LiveTwitchLinkPage(service: account) }
     }
-  }
-}
-
-struct LiveTwitchStreamsView: View {
-  let title: Text
-  let identifier: String
-  @StateObject private var list: LiveTwitchPagedList<LiveTwitchStream>
-  @AppStorage(LiveTwitchLanguages.storageKey) private var languages = ""
-
-  static func emptyText(_ languages: String) -> LocalizedStringKey {
-    LiveTwitchLanguages.chosen(languages).isEmpty ? "No live right now." : "No live in these languages right now."
-  }
-
-  init(title: Text, identifier: String, load: @escaping (String?) async throws -> LiveTwitchPage<LiveTwitchStream>) {
-    self.title = title
-    self.identifier = identifier
-    _list = StateObject(wrappedValue: LiveTwitchPagedList(load: load))
-  }
-
-  var body: some View {
-    ScrollView {
-      LiveTwitchStreamGrid(list: list, empty: Self.emptyText(languages), identifier: identifier)
-        .padding()
-    }
-    .background(LiveThemeBackground().ignoresSafeArea())
-    .navigationTitle(title)
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .topBarTrailing) { LiveTwitchLanguageButton() }
-    }
-    .onChange(of: languages) { _, _ in Task { await list.restart() } }
-    .refreshable { await list.reload() }
-    .task { await list.prepare() }
   }
 }

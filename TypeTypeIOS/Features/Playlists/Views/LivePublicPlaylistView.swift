@@ -21,8 +21,8 @@ struct LivePublicPlaylistView: View {
 
   var body: some View {
     content
+      .liveThemedPage()
       .loadsWatchProgress(viewModel.videos)
-      .liveLibrarySectionSwipe()
       .navigationTitle("Playlist")
       .navigationBarTitleDisplayMode(.inline)
       .onChange(of: selectedVideo) { _, video in

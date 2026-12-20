@@ -3,7 +3,7 @@ import SwiftUI
 struct LivePlaylistsView: View {
   @ObservedObject var coordinator: RootCoordinator
   @Binding var requestedCollection: LiveLibraryCollectionKind?
-  @StateObject var viewModel: LivePlaylistsViewModel
+  @ObservedObject var viewModel: LivePlaylistsViewModel
   @State var selectedPlaylist: LivePlaylist?
   @State var selectedSaved: LiveSavedPlaylist?
   @State var selectedCollection: LiveLibraryCollectionKind?
@@ -13,19 +13,14 @@ struct LivePlaylistsView: View {
 
   init(
     coordinator: RootCoordinator,
+    viewModel: LivePlaylistsViewModel,
     requestedCollection: Binding<LiveLibraryCollectionKind?> = .constant(nil),
     createsPlaylist: Binding<Bool>
   ) {
     self.coordinator = coordinator
     _requestedCollection = requestedCollection
     _createsPlaylist = createsPlaylist
-    _viewModel = StateObject(
-      wrappedValue: LivePlaylistsViewModel(
-        playlistsService: coordinator.dependencies.playlistsService,
-        libraryService: coordinator.dependencies.libraryService,
-        reactions: coordinator.dependencies.videoReactions
-      )
-    )
+    self.viewModel = viewModel
   }
 
   var body: some View {

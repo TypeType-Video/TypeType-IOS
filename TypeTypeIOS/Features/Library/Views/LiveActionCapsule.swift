@@ -14,24 +14,21 @@ struct LiveActionCapsule: View {
         .font(.subheadline.weight(.semibold))
         .lineLimit(1)
     }
-    .foregroundStyle(foreground)
+    .foregroundStyle(isActive ? palette.activeActionForeground : .primary)
     .padding(.horizontal, 14)
     .padding(.vertical, 8)
     .frame(minHeight: 40)
-    .background { background }
+    .background { LiveActionCapsuleBackground(isActive: isActive) }
     .padding(.vertical, 2)
     .contentShape(Rectangle())
   }
+}
 
-  // Filled with the accent on glass; the older fill only washes the page with it.
-  private var foreground: Color {
-    guard isActive else { return .primary }
-    if #available(iOS 26.0, *) { return palette.onAccent }
-    return palette.accent
-  }
+struct LiveActionCapsuleBackground: View {
+  var isActive = false
+  @Environment(\.themePalette) private var palette
 
-  @ViewBuilder
-  private var background: some View {
+  var body: some View {
     if #available(iOS 26.0, *) {
       Capsule()
         .fill(isActive ? palette.accent : palette.rowBackground.opacity(0.55))
@@ -39,7 +36,7 @@ struct LiveActionCapsule: View {
         .glassEffect(.regular.tint(isActive ? palette.accent : palette.rowBackground), in: .capsule)
     } else {
       Capsule()
-        .fill(isActive ? palette.accent.opacity(0.16) : palette.elevatedSurface)
+        .fill(isActive ? palette.activeActionFill : palette.elevatedSurface)
         .overlay(
           Capsule().strokeBorder(
             isActive ? palette.accent.opacity(0.35) : Color.primary.opacity(0.14),
@@ -47,5 +44,18 @@ struct LiveActionCapsule: View {
           )
         )
     }
+  }
+}
+
+extension ThemePalette {
+  // Filled with the accent on glass; the older fill only washes the page with it.
+  var activeActionFill: Color {
+    if #available(iOS 26.0, *) { return accent }
+    return accent.opacity(0.16)
+  }
+
+  var activeActionForeground: Color {
+    if #available(iOS 26.0, *) { return onAccent }
+    return accent
   }
 }

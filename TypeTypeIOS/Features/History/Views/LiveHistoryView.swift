@@ -3,31 +3,20 @@ import SwiftUI
 struct LiveHistoryView: View {
   @ObservedObject var coordinator: RootCoordinator
   @ObservedObject var viewModel: LiveHistoryViewModel
+  @Environment(\.horizontalSizeClass) private var sizeClass
   @State var selectedVideo: LiveVideoItem?
   @State var selectedChannelURL: String?
   @State var pendingRemoval: LiveHistoryItem?
   @State var choosesDate = false
 
-  init(
-    coordinator: RootCoordinator,
-    viewModel: LiveHistoryViewModel,
-    isActive: Bool = true
-  ) {
-    self.coordinator = coordinator
-    self.viewModel = viewModel
-    self.isActive = isActive
-  }
-
-  var isActive = true
-
   var body: some View {
     content
       .navigationTitle("History")
       .navigationBarTitleDisplayMode(.inline)
-      .searchableWhenActive(
-        isActive,
+      .searchable(
         text: $viewModel.query,
-        prompt: "Search your history"
+        placement: sizeClass == .regular ? .automatic : .navigationBarDrawer(displayMode: .always),
+        prompt: Text("Search your history")
       )
       .onChange(of: viewModel.query) {
         viewModel.queryDidChange()
@@ -58,21 +47,5 @@ struct LiveHistoryView: View {
       Text(viewModel.errorMessage ?? "")
     }
     .accessibilityIdentifier("live.history.screen")
-  }
-}
-
-private extension View {
-  // .searchable attaches to the library's shared bar: attach it only while this section is active.
-  @ViewBuilder
-  func searchableWhenActive(
-    _ active: Bool,
-    text: Binding<String>,
-    prompt: LocalizedStringKey
-  ) -> some View {
-    if active {
-      searchable(text: text, prompt: Text(prompt))
-    } else {
-      self
-    }
   }
 }

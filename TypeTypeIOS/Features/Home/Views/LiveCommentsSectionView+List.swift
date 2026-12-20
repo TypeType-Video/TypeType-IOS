@@ -66,10 +66,10 @@ extension LiveCommentsSectionView {
       ForEach(comments) { comment in
         LiveCommentRow(
           comment: comment,
-          threads: threads,
-          voice: voice,
+          threads: session.threads,
+          voice: session.voice,
           translations: viewModel.translations,
-          animatesGIFs: dependencies.appPreferences.preferences.commentsAnimateGIFs,
+          animatesGIFs: session.animatesGIFs,
           onChannel: onChannel,
           onSeekTimestamp: onSeekTimestamp,
           onOpenURL: onOpenURL

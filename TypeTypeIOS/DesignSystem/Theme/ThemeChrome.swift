@@ -31,14 +31,25 @@ extension ThemeChrome {
     let navigation = UINavigationBarAppearance()
     navigation.configureWithOpaqueBackground()
     navigation.backgroundColor = background
+    // iOS 26 draws a large title under the bar background: an opaque one at the top of a page hides it.
+    let pageTop = UINavigationBarAppearance()
+    pageTop.configureWithTransparentBackground()
+    pageTop.largeTitleTextAttributes[.font] = roundedLargeTitle
+    navigation.largeTitleTextAttributes[.font] = roundedLargeTitle
     UINavigationBar.appearance().standardAppearance = navigation
-    UINavigationBar.appearance().scrollEdgeAppearance = navigation
+    UINavigationBar.appearance().scrollEdgeAppearance = pageTop
     UINavigationBar.appearance().compactAppearance = navigation
     let tab = UITabBarAppearance()
     tab.configureWithOpaqueBackground()
     tab.backgroundColor = background
     UITabBar.appearance().standardAppearance = tab
     UITabBar.appearance().scrollEdgeAppearance = tab
+  }
+
+  private static var roundedLargeTitle: UIFont {
+    let size = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .largeTitle).pointSize
+    let system = UIFont.systemFont(ofSize: size, weight: .heavy)
+    return system.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? system
   }
 }
 

@@ -38,8 +38,8 @@ final class LiveLibraryLayoutStore: ObservableObject {
     rows = LiveLibraryLayout.rows(from: saved.items)
   }
 
-  func opening(_ section: LiveLibrarySection) -> LiveLibrarySection {
-    visibleSections.contains(section) ? section : visibleSections.first ?? section
+  func opening(_ section: LiveLibrarySection) -> LiveLibrarySection? {
+    visibleSections.contains(section) ? section : nil
   }
 
   func toggle(_ section: LiveLibrarySection) {

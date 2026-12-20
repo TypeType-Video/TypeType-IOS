@@ -1,7 +1,7 @@
 import Foundation
 
 extension URLSessionAPIClient {
-  func execute(_ request: URLRequest, media: Bool = false) async throws -> Data {
+  func execute(_ request: URLRequest, media: Bool = false) async throws -> (Data, HTTPURLResponse) {
     let startedAt = DispatchTime.now().uptimeNanoseconds
     do {
       try DebugNetworkOutage.check()
@@ -27,7 +27,7 @@ extension URLSessionAPIClient {
       guard (200...299).contains(http.statusCode) else {
         throw serverError(http, data)
       }
-      return data
+      return (data, http)
     } catch let error as NetworkError {
       throw error
     } catch is CancellationError {

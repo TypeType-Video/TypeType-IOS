@@ -8,6 +8,7 @@ final class LiveTwitchFollowedModel: ObservableObject {
   @Published private(set) var channels: [LiveTwitchUser] = []
   @Published private(set) var needsRelink = false
   @Published private(set) var failure: String?
+  @Published private(set) var hasAnswered = false
 
   private var generation = 0
 
@@ -17,6 +18,7 @@ final class LiveTwitchFollowedModel: ObservableObject {
     generation += 1
     let current = generation
     await Task { await performLoad(account, current) }.value
+    if current == generation { hasAnswered = true }
   }
 
   private func performLoad(_ account: LiveTwitchAccountServiceProtocol, _ current: Int) async {

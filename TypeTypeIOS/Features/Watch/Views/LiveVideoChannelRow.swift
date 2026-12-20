@@ -1,24 +1,64 @@
 import SwiftUI
 
-extension LiveVideoEngagementView {
-  var channelBanner: some View {
-    let large = dynamicTypeSize.isAccessibilitySize
-    let layout = large
+struct LiveVideoChannelRow: View {
+  let video: LiveVideoItem
+  let subscriberCount: Int64?
+  let onChannel: () -> Void
+  @StateObject private var viewModel: LiveVideoEngagementViewModel
+  @Environment(\.liveWatchExtrasEnabled) private var extrasEnabled
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  init(
+    video: LiveVideoItem,
+    allowsSubscription: Bool,
+    service: LiveSubscriptionsServiceProtocol,
+    subscriberCount: Int64?,
+    onChannel: @escaping () -> Void
+  ) {
+    self.video = video
+    self.subscriberCount = subscriberCount
+    self.onChannel = onChannel
+    _viewModel = StateObject(
+      wrappedValue: LiveVideoEngagementViewModel(
+        video: video,
+        allowsSubscription: allowsSubscription,
+        service: service
+      )
+    )
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      banner
+      if let message = viewModel.message {
+        Text(message)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .transition(.opacity)
+      }
+    }
+    .task(id: extrasEnabled) {
+      guard extrasEnabled else { return }
+      await viewModel.prepare()
+    }
+    .accessibilityIdentifier("live.video.engagement")
+  }
+
+  private var banner: some View {
+    let layout = dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
       : AnyLayout(HStackLayout(spacing: 12))
-    return Button(action: { onChannel?() }) {
-      layout {
+    return layout {
+      Button(action: onChannel) {
         channelIdentity
-        if !large { Spacer(minLength: 12) }
-        subscribeButton
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(Rectangle())
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .contentShape(Rectangle())
-      .padding(12)
-      .liveGlassCard(cornerRadius: 14)
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("live.video.channel.banner")
+      subscribeButton
+        .fixedSize()
     }
-    .buttonStyle(.plain)
-    .accessibilityIdentifier("live.video.channel.banner")
   }
 
   private var channelIdentity: some View {
@@ -34,6 +74,7 @@ extension LiveVideoEngagementView {
             Text(video.uploaderName)
               .font(.headline)
               .foregroundStyle(.primary)
+              .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
           }
           if video.uploaderVerified {
             Image(systemName: "checkmark.seal.fill")
@@ -64,16 +105,7 @@ extension LiveVideoEngagementView {
             Task { await viewModel.toggleSubscription() }
           }
         } label: {
-          HStack(spacing: 6) {
-            Image(systemName: "checkmark")
-            Image(systemName: "chevron.down")
-              .font(.caption.weight(.bold))
-          }
-          .font(.body.weight(.semibold))
-          .foregroundStyle(.primary)
-          .padding(.horizontal, 14)
-          .frame(height: 34)
-          .background(.quaternary, in: Capsule())
+          LiveActionCapsule(systemImage: "checkmark", title: "Subscribed")
         }
         .disabled(viewModel.isLoading)
         .accessibilityLabel(Text("Subscribed"))

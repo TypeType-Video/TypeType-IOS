@@ -27,45 +27,12 @@ extension LiveSubscriptionsView {
         ).liveThemedEmptyState()
       } else {
         LiveFeedNewsScroll(viewModel: viewModel, hidden: coordinator.dependencies.hiddenVideos) {
-          LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
-            ForEach(visibleVideos) { video in
-              LiveVideoCard(
-                video: video,
-                deArrowStore:
-                  coordinator.dependencies.deArrowStore,
-                onChannel: {
-                  guard !video.uploaderURL.isEmpty else { return }
-                  selectedVideoChannelURL = video.uploaderURL
-                },
-                action: { selectedVideo = video }
-              )
-              .liveVideoQuickActions(
-                video: video,
-                dependencies: coordinator.dependencies,
-                onOpenChannel: {
-                  guard !video.uploaderURL.isEmpty else { return }
-                  selectedVideoChannelURL = video.uploaderURL
-                },
-                removal: LiveVideoRemoval(title: "Hide from Subscriptions", systemImage: "eye.slash", role: nil) {
-                  let dependencies = coordinator.dependencies
-                  dependencies.videoHider.hide(video, from: .subscriptions, toasts: dependencies.toasts)
-                }
-              )
+          VStack(alignment: .leading, spacing: 20) {
+            let channels = recentChannels
+            if !channels.isEmpty {
+              LiveRecentChannelsRow(channels: channels) { selectedVideoChannelURL = $0.channelURL }
             }
-            LiveIncrementalLoadingTrigger(
-              canLoadMore: viewModel.canLoadMore && !viewModel.autoLoadPaused,
-              isLoading: viewModel.isLoadingMore,
-              label: "Loading more subscriptions",
-              identifier: "live.subscriptions.loading-more"
-            ) {
-              Task { await viewModel.loadMore() }
-            }
-            if viewModel.autoLoadPaused {
-              Button("Load more") { Task { await viewModel.resumeLoading() } }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("live.subscriptions.load-more")
-            }
+            grid(visibleVideos)
           }
           .padding(16)
         }
@@ -73,6 +40,57 @@ extension LiveSubscriptionsView {
       }
     }
     .background(LiveThemeBackground().ignoresSafeArea())
+  }
+
+  private var recentChannels: [LiveRecentChannel] {
+    guard viewModel.filter != .shorts else { return [] }
+    let progress = viewModel.watchProgress
+    return LiveRecentChannel.channels(in: viewModel.videos, subscriptions: viewModel.channels) { video in
+      progress?.fraction(forVideoID: video.canonicalID) != nil
+    }
+  }
+
+  private func grid(_ videos: [LiveVideoItem]) -> some View {
+    LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+      ForEach(videos) { video in
+        LiveVideoCard(
+          video: video,
+          deArrowStore:
+            coordinator.dependencies.deArrowStore,
+          onChannel: {
+            guard !video.uploaderURL.isEmpty else { return }
+            selectedVideoChannelURL = video.uploaderURL
+          },
+          action: { selectedVideo = video }
+        )
+        .liveVideoQuickActions(
+          video: video,
+          dependencies: coordinator.dependencies,
+          onOpenChannel: {
+            guard !video.uploaderURL.isEmpty else { return }
+            selectedVideoChannelURL = video.uploaderURL
+          },
+          removal: LiveVideoRemoval(title: "Hide from Subscriptions", systemImage: "eye.slash", role: nil) {
+            let dependencies = coordinator.dependencies
+            dependencies.videoHider.hide(video, from: .subscriptions, toasts: dependencies.toasts)
+          }
+        )
+      }
+      LiveIncrementalLoadingTrigger(
+        canLoadMore: viewModel.canLoadMore && !viewModel.autoLoadPaused,
+        isLoading: viewModel.isLoadingMore,
+        label: "Loading more subscriptions",
+        identifier: "live.subscriptions.loading-more"
+      ) {
+        Task { await viewModel.loadMore() }
+      }
+      if viewModel.autoLoadPaused {
+        Button("Load more") { Task { await viewModel.resumeLoading() } }
+          .buttonStyle(.bordered)
+          .frame(maxWidth: .infinity)
+          .accessibilityIdentifier("live.subscriptions.load-more")
+      }
+    }
   }
 
   @ViewBuilder

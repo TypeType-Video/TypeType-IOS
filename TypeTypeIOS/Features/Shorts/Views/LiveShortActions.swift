@@ -91,19 +91,28 @@ private struct LiveShortMenu: View {
 }
 
 struct LiveShortCommentsSheet: View {
-  let short: LiveVideoItem
-  let dependencies: AppDependencies
   let onSeek: (Double) -> Void
   let onChannel: (String) -> Void
+  @StateObject private var session: LiveCommentsSession
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
+
+  init(
+    short: LiveVideoItem,
+    dependencies: AppDependencies,
+    onSeek: @escaping (Double) -> Void,
+    onChannel: @escaping (String) -> Void
+  ) {
+    self.onSeek = onSeek
+    self.onChannel = onChannel
+    _session = StateObject(wrappedValue: LiveCommentsSession(videoURL: short.url, dependencies: dependencies))
+  }
 
   var body: some View {
     NavigationStack {
       ScrollView {
         LiveCommentsSectionView(
-          videoURL: short.url,
-          dependencies: dependencies,
+          session: session,
           onChannel: onChannel,
           onSeekTimestamp: onSeek,
           onOpenURL: { openURL($0) }
@@ -111,6 +120,8 @@ struct LiveShortCommentsSheet: View {
         .equatable()
         .padding(16)
       }
+      .navigationTitle("Comments")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }

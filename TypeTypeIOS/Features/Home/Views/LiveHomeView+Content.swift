@@ -56,7 +56,7 @@ extension LiveHomeView {
   private func continueWatchingSection(_ items: [LiveHistoryItem]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Continue watching")
-        .liveHomeSectionTitle()
+        .livePageSectionTitle()
       ScrollView(.horizontal) {
         LazyHStack(alignment: .top, spacing: 14) {
           ForEach(items) { item in

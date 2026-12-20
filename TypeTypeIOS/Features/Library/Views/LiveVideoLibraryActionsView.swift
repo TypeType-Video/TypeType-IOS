@@ -3,14 +3,16 @@ import SwiftUI
 struct LiveVideoLibraryActionsView: View {
   @StateObject private var viewModel: LiveVideoLibraryActionsViewModel
   let video: LiveVideoItem
+  let likeCount: Int64
   let dependencies: AppDependencies
   @State private var presentsPlaylists = false
   @Environment(\.liveWatchExtrasEnabled) private var extrasEnabled
   @State private var presentsDownload = false
   @ObservedObject private var playbackCoordinator: LivePlaybackCoordinator
 
-  init(video: LiveVideoItem, dependencies: AppDependencies) {
+  init(video: LiveVideoItem, likeCount: Int64, dependencies: AppDependencies) {
     self.video = video
+    self.likeCount = likeCount
     self.dependencies = dependencies
     playbackCoordinator = dependencies.playbackCoordinator
     _viewModel = StateObject(
@@ -58,26 +60,12 @@ struct LiveVideoLibraryActionsView: View {
 
   private var actionsRow: some View {
     HStack(spacing: 8) {
-      actionButton(
-        systemImage: viewModel.reaction == .like ? "hand.thumbsup.fill" : "hand.thumbsup",
-        title: "Like",
-        label: viewModel.reaction == .like ? "Liked" : "Like",
-        isActive: viewModel.reaction == .like
-      ) {
-        Task { await viewModel.toggle(.like) }
-      }
-      .accessibilityIdentifier("live.video.like")
-
-      if viewModel.offersDislike {
-        actionButton(
-          systemImage: viewModel.reaction == .dislike ? "hand.thumbsdown.fill" : "hand.thumbsdown",
-          title: "Dislike",
-          label: viewModel.reaction == .dislike ? "Disliked" : "Dislike",
-          isActive: viewModel.reaction == .dislike
-        ) {
-          Task { await viewModel.toggle(.dislike) }
-        }
-        .accessibilityIdentifier("live.video.dislike")
+      LiveReactionPill(
+        reaction: viewModel.reaction,
+        offersDislike: viewModel.offersDislike,
+        likeCount: likeCount
+      ) { reaction in
+        Task { await viewModel.toggle(reaction) }
       }
 
       actionButton(
