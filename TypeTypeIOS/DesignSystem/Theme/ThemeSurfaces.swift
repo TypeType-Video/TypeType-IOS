@@ -31,7 +31,8 @@ struct ThemeSurfaces {
   ) -> (background: UInt32, surface: UInt32, variant: UInt32, outline: UInt32)? {
     switch theme {
     case .typetype:
-      return nil
+      // The zinc scale shared with the web, Android and TV clients, so TypeType looks the same on every screen.
+      return isDark ? (0x09090B, 0x18181B, 0x27272A, 0x3F3F46) : (0xF7F7F8, 0xFFFFFF, 0xE4E4E7, 0xD4D4D8)
     case .snow:
       return isDark ? (0x121212, 0x1C1C1E, 0x2C2C2E, 0x3F3F46) : (0xF4F4F5, 0xFFFFFF, 0xE4E4E7, 0xD4D4D8)
     case .nord:
