@@ -29,18 +29,16 @@ struct LiveSubscriptionsView: View {
         .navigationTitle("Subscriptions")
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .top, spacing: 0) {
-          Picker("Subscriptions", selection: $viewModel.section) {
-            ForEach(LiveSubscriptionsViewModel.Section.allCases) {
-              Text($0.title).tag($0)
-            }
+          LiveChipPicker(values: LiveSubscriptionsViewModel.Section.allCases, selection: $viewModel.section) {
+            Text(verbatim: $0.title)
           }
-          .pickerStyle(.segmented)
-          .frame(maxWidth: 480)
-          .frame(maxWidth: .infinity)
+          .accessibilityElement(children: .contain)
+          .accessibilityLabel(Text("Subscriptions"))
+          .accessibilityIdentifier("live.subscriptions.section")
+          .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, 16)
           .padding(.vertical, 8)
           .background(LiveThemeBackground())
-          .accessibilityIdentifier("live.subscriptions.section")
         }
         .toolbar {
           ToolbarItem(placement: .topBarTrailing) {

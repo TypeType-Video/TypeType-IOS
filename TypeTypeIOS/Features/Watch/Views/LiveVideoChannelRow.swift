@@ -98,7 +98,7 @@ struct LiveVideoChannelRow: View {
       if viewModel.isChanging {
         ProgressView()
           .controlSize(.small)
-          .frame(width: 44, height: 34)
+          .frame(width: 44, height: 44)
       } else if viewModel.isSubscribed {
         Menu {
           Button("Unsubscribe", systemImage: "person.badge.minus", role: .destructive) {
@@ -114,7 +114,8 @@ struct LiveVideoChannelRow: View {
         Button("Subscribe") {
           Task { await viewModel.toggleSubscription() }
         }
-        .buttonStyle(LiveChipButtonStyle(isFilled: true, isActive: true))
+        // Solid primary: the one strong button on the page, set apart from the grey action chips.
+        .buttonStyle(LiveChipButtonStyle(isFilled: true, isActive: false, minHeight: 44))
         .disabled(viewModel.isLoading)
         .accessibilityIdentifier("live.video.subscribe")
       }
