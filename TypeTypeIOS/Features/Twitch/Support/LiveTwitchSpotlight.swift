@@ -1,13 +1,14 @@
-// The live on the large card: one from a followed channel, or else the most popular one.
+// The live on the large card: only a followed channel. Without one live the card stays away; a popular stranger there
+// read as a followed channel, and the popular lives have their own section further down.
 struct LiveTwitchSpotlight: Equatable {
   let stream: LiveTwitchStream?
   let others: [LiveTwitchStream]
   let isWaiting: Bool
 
   // Nothing is chosen before the followed channels have answered: the card would change under the finger.
-  init(followed: [LiveTwitchStream], followedAnswered: Bool, popular: [LiveTwitchStream], popularAnswered: Bool) {
-    stream = followed.first ?? (followedAnswered ? popular.first : nil)
+  init(followed: [LiveTwitchStream], followedAnswered: Bool) {
+    stream = followed.first
     others = Array(followed.dropFirst())
-    isWaiting = stream == nil && !(followedAnswered && popularAnswered)
+    isWaiting = stream == nil && !followedAnswered
   }
 }
