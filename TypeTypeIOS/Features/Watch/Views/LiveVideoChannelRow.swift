@@ -114,8 +114,7 @@ struct LiveVideoChannelRow: View {
         Button("Subscribe") {
           Task { await viewModel.toggleSubscription() }
         }
-        // Solid primary: the one strong button on the page, set apart from the grey action chips.
-        .buttonStyle(LiveChipButtonStyle(isFilled: true, isActive: false, minHeight: 44))
+        .buttonStyle(LiveChipButtonStyle(isFilled: true, isActive: true, minHeight: 44))
         .disabled(viewModel.isLoading)
         .accessibilityIdentifier("live.video.subscribe")
       }

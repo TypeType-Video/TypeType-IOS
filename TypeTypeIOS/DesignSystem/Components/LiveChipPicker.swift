@@ -1,7 +1,6 @@
 import SwiftUI
 
-// A row of chips in place of a segmented control, as the web and TV clients switch sections: the chosen one is solid
-// primary, the others flat grey. 44 pt high so every chip is a full touch target.
+// Stands in for a segmented control, which keeps small text at every text size.
 struct LiveChipPicker<Value: Hashable & Identifiable, Label: View>: View {
   let values: [Value]
   @Binding var selection: Value

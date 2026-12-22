@@ -43,7 +43,7 @@ struct LiveWatchTabsView<UpNext: View>: View {
     }
   }
 
-  // Chips keep one size whatever the text size: a menu takes over when the text is very large.
+  // The chips grow with the text: a menu replaces them at the sizes where they would not fit.
   @ViewBuilder
   private func picker(_ shown: LiveWatchTab) -> some View {
     let binding = Binding(get: { shown }, set: { selection = $0 })

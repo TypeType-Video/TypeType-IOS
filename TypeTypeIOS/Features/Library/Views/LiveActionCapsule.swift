@@ -22,7 +22,6 @@ struct LiveActionCapsule: View {
   }
 }
 
-// Flat chips as on the web and TV clients: one grey fill, no glass, stroke or shadow; the accent marks the active one.
 struct LiveActionCapsuleBackground: View {
   var isActive = false
   @Environment(\.themePalette) private var palette
