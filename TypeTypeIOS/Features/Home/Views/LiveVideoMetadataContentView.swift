@@ -42,7 +42,8 @@ struct LiveVideoMetadataContentView: View {
 
   // The Twitch page keeps its own 16:9 placeholder, so only the video page follows the picture.
   private var playerAspectRatio: CGFloat {
-    resolvedVideo.twitchLink == nil ? playerController.pageAspectRatio : 16 / 9
+    guard resolvedVideo.twitchLink == nil else { return LivePlayerPageAspect.standard }
+    return LivePlayerPageAspect.fitted(playerController.pageAspectRatio, wide: horizontalSizeClass == .regular)
   }
 
   private var showsFullscreenLayout: Bool {
@@ -58,6 +59,8 @@ struct LiveVideoMetadataContentView: View {
       Color.clear
         .aspectRatio(playerAspectRatio, contentMode: .fit)
         .padding(.horizontal, playerInset)
+        // Without it the scroll view takes half the height and the player covers the title.
+        .layoutPriority(1)
 
       ScrollView {
       VStack(alignment: .leading, spacing: 18) {
