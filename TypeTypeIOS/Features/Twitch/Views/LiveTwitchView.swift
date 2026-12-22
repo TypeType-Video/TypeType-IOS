@@ -72,9 +72,7 @@ struct LiveTwitchView: View {
   private var spotlight: LiveTwitchSpotlight {
     LiveTwitchSpotlight(
       followed: followed.live,
-      followedAnswered: account == nil || followed.hasAnswered,
-      popular: streams.items,
-      popularAnswered: streams.state != .idle && streams.state != .loading
+      followedAnswered: account == nil || followed.hasAnswered
     )
   }
 
