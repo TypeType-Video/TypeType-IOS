@@ -17,7 +17,7 @@ struct LivePlayerSizing: ViewModifier {
         .layoutPriority(1)
     } else {
       content
-        .aspectRatio(aspectRatio, contentMode: .fit)
+        .livePageAspectRatio(aspectRatio)
         .clipShape(
           UnevenRoundedRectangle(
             topLeadingRadius: cinemaMode ? 0 : 16,

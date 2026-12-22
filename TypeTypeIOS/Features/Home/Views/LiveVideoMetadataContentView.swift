@@ -57,7 +57,7 @@ struct LiveVideoMetadataContentView: View {
     } else {
     VStack(spacing: 0) {
       Color.clear
-        .aspectRatio(playerAspectRatio, contentMode: .fit)
+        .livePageAspectRatio(playerAspectRatio)
         .padding(.horizontal, playerInset)
         // Without it the scroll view takes half the height and the player covers the title.
         .layoutPriority(1)
