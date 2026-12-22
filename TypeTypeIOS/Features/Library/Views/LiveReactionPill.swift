@@ -37,7 +37,7 @@ struct LiveReactionPill: View {
         .accessibilityIdentifier("live.video.dislike")
       }
     }
-    .background { LiveActionCapsuleBackground().padding(.vertical, 2) }
+    .background { LiveActionCapsuleBackground() }
   }
 
   // The service's own count. A like stays on the instance, so it never changes this number.
@@ -75,7 +75,6 @@ struct LiveReactionPill: View {
     Capsule()
       .fill(palette.activeActionFill)
       .padding(side == .like ? .trailing : .leading, offersDislike ? -80 : 0)
-      .padding(.vertical, 2)
       .clipShape(Rectangle())
   }
 }

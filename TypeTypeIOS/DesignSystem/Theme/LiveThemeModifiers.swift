@@ -12,6 +12,7 @@ struct LiveThemeBackground: View {
 struct LiveChipButtonStyle: ButtonStyle {
   var isFilled = false
   var isActive = false
+  var minHeight: CGFloat = 38
   @Environment(\.themePalette) private var palette
 
   func makeBody(configuration: Configuration) -> some View {
@@ -22,7 +23,7 @@ struct LiveChipButtonStyle: ButtonStyle {
       .minimumScaleFactor(0.8)
       .padding(.horizontal, 14)
       .padding(.vertical, 6)
-      .frame(minHeight: 38)
+      .frame(minHeight: minHeight)
       .background {
         if #available(iOS 26.0, *), !isFilled {
           Capsule(style: .continuous)
