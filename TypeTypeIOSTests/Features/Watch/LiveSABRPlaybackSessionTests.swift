@@ -128,9 +128,7 @@ final class LiveSABRPlaybackSessionTests: XCTestCase {
 
   func testSnapshotJoinsRecoveryInsteadOfCreatingACompetingSession()
     async throws {
-    let service = RecoveryPlaybackService(
-      recoveredPrefetchDelayMS: 250
-    )
+    let service = RecoveryPlaybackService(holdsRecoveredPrefetch: true)
     let session = LiveSABRPlaybackSession(
       service: service,
       preparation: Self.preparation()
@@ -139,13 +137,9 @@ final class LiveSABRPlaybackSessionTests: XCTestCase {
     let starting = Task {
       try await session.start()
     }
-    try await Task.sleep(for: .milliseconds(50))
-    let concurrentSnapshot = Task {
-      try await session.snapshot()
-    }
-
+    await service.waitForRecoveredPrefetch()
+    let joined = try await session.snapshot(whileResuming: service)
     let started = try await starting.value
-    let joined = try await concurrentSnapshot.value
 
     XCTAssertEqual(started.sessionID, "recovered")
     XCTAssertEqual(joined.sessionID, started.sessionID)
@@ -307,5 +301,13 @@ final class LiveSABRPlaybackSessionTests: XCTestCase {
       deliveryMethod: "SABR",
       manifestURL: nil
     )
+  }
+}
+
+private extension LiveSABRPlaybackSession {
+  // On the actor nothing runs between the two calls: the snapshot is asked for before the recovery can end.
+  func snapshot(whileResuming service: RecoveryPlaybackService) async throws -> LiveSABRPlaybackSnapshot {
+    service.resumeRecoveredPrefetch()
+    return try await snapshot()
   }
 }
