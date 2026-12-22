@@ -70,10 +70,7 @@ struct LiveTwitchView: View {
   }
 
   private var spotlight: LiveTwitchSpotlight {
-    LiveTwitchSpotlight(
-      followed: followed.live,
-      followedAnswered: account == nil || followed.hasAnswered
-    )
+    LiveTwitchSpotlight(followed: followed.live)
   }
 
   private var home: some View {
