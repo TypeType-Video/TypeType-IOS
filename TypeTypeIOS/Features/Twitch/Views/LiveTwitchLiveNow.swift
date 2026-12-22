@@ -5,15 +5,11 @@ struct LiveTwitchLiveNow: View {
   @Environment(\.liveTwitchPlay) private var play
 
   var body: some View {
-    if spotlight.stream != nil || spotlight.isWaiting {
+    if let stream = spotlight.stream {
       VStack(alignment: .leading, spacing: 12) {
         Text("Live now").livePageSectionTitle()
-        if let stream = spotlight.stream {
-          Button { play(LiveTwitchPlayback.item(live: stream)) } label: { LiveTwitchSpotlightCard(stream: stream) }
-            .buttonStyle(.plain)
-        } else {
-          LiveTwitchSpotlightShape { TypeTypeSkeleton(cornerRadius: 20) }
-        }
+        Button { play(LiveTwitchPlayback.item(live: stream)) } label: { LiveTwitchSpotlightCard(stream: stream) }
+          .buttonStyle(.plain)
         if !spotlight.others.isEmpty {
           ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 14) {

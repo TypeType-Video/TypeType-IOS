@@ -40,6 +40,12 @@ struct LiveVideoMetadataContentView: View {
     showsFullscreenLayout || cinemaMode ? 0 : 16
   }
 
+  // The Twitch page keeps its own 16:9 placeholder, so only the video page follows the picture.
+  private var playerAspectRatio: CGFloat {
+    guard resolvedVideo.twitchLink == nil else { return LivePlayerPageAspect.standard }
+    return LivePlayerPageAspect.fitted(playerController.pageAspectRatio, wide: horizontalSizeClass == .regular)
+  }
+
   private var showsFullscreenLayout: Bool {
     playerController.showsFullscreenLayout(verticalSizeClass: verticalSizeClass)
   }
@@ -51,8 +57,10 @@ struct LiveVideoMetadataContentView: View {
     } else {
     VStack(spacing: 0) {
       Color.clear
-        .aspectRatio(16 / 9, contentMode: .fit)
+        .livePageAspectRatio(playerAspectRatio)
         .padding(.horizontal, playerInset)
+        // Without it the scroll view takes half the height and the player covers the title.
+        .layoutPriority(1)
 
       ScrollView {
       VStack(alignment: .leading, spacing: 18) {
@@ -94,13 +102,18 @@ struct LiveVideoMetadataContentView: View {
       )
     }
     .coordinateSpace(name: "watchScroll")
-    .background(LiveThemeBackground())
       .liveScrolledState { scrolled in
         isScrolled = scrolled
       }
     .navigationTitle("Video")
     .navigationBarTitleDisplayMode(.inline)
     .watchNavigation(self)
+    }
+    // Behind the player placeholder and the top of the scroll view alike.
+    .background(alignment: .top) {
+      if !showsFullscreenLayout, let posterURL {
+        LiveWatchAmbientLight(posterURL: posterURL, aspectRatio: playerAspectRatio)
+      }
     }
     }
     }
@@ -112,6 +125,7 @@ struct LiveVideoMetadataContentView: View {
         posterURL: posterURL,
         cinemaMode: $cinemaMode,
         isScrolled: isScrolled,
+        aspectRatio: playerAspectRatio,
         onOpenLink: routeLink
       )
       .padding(.horizontal, playerInset)

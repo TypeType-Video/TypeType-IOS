@@ -26,6 +26,7 @@ struct LivePlayerView: View {
   @Environment(\.verticalSizeClass) private var verticalSizeClass
   @Environment(\.accessibilityVoiceOverEnabled) var voiceOverEnabled
   var isScrolled = false
+  var aspectRatio: CGFloat = 16 / 9
   var onOpenLink: (URL) -> Void = { _ in }
 
   var accessibleControls: Bool {
@@ -108,7 +109,8 @@ struct LivePlayerView: View {
       LivePlayerSizing(
         isFullscreen: showsFullscreenLayout,
         cinemaMode: cinemaMode,
-        isScrolled: isScrolled
+        isScrolled: isScrolled,
+        aspectRatio: aspectRatio
       )
     )
     .overlay(alignment: .top) {

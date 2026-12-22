@@ -43,17 +43,21 @@ struct LiveWatchTabsView<UpNext: View>: View {
     }
   }
 
-  // Segments keep one size whatever the text size: a menu takes over when the text is very large.
+  // The chips grow with the text: a menu replaces them at the sizes where they would not fit.
   @ViewBuilder
   private func picker(_ shown: LiveWatchTab) -> some View {
-    let choice = Picker("Section", selection: Binding(get: { shown }, set: { selection = $0 })) {
-      ForEach(tabs) { Text($0.title).tag($0) }
-    }
-    .accessibilityIdentifier("live.video.tabs")
+    let binding = Binding(get: { shown }, set: { selection = $0 })
     if dynamicTypeSize.isAccessibilitySize {
-      choice.pickerStyle(.menu).labelsHidden().fontWeight(.bold)
+      Picker("Section", selection: binding) {
+        ForEach(tabs) { Text($0.title).tag($0) }
+      }
+      .pickerStyle(.menu).labelsHidden().fontWeight(.bold)
+      .accessibilityIdentifier("live.video.tabs")
     } else {
-      choice.pickerStyle(.segmented).controlSize(.large)
+      LiveChipPicker(values: tabs, selection: binding) { Text($0.title) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Section"))
+        .accessibilityIdentifier("live.video.tabs")
     }
   }
 

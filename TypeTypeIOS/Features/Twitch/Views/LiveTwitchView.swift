@@ -70,20 +70,15 @@ struct LiveTwitchView: View {
   }
 
   private var spotlight: LiveTwitchSpotlight {
-    LiveTwitchSpotlight(
-      followed: followed.live,
-      followedAnswered: account == nil || followed.hasAnswered,
-      popular: streams.items,
-      popularAnswered: streams.state != .idle && streams.state != .loading
-    )
+    LiveTwitchSpotlight(followed: followed.live)
   }
 
   private var home: some View {
     VStack(alignment: .leading, spacing: 28) {
       LiveTwitchFollowedChannels(model: followed)
       LiveTwitchLiveNow(spotlight: spotlight)
-      categories
       LiveTwitchFollowedVideos(videos: followed.videos)
+      categories
       VStack(alignment: .leading, spacing: 12) {
         Text("Popular lives").livePageSectionTitle()
         LiveTwitchStreamGrid(
