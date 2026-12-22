@@ -82,8 +82,8 @@ struct LiveTwitchView: View {
     VStack(alignment: .leading, spacing: 28) {
       LiveTwitchFollowedChannels(model: followed)
       LiveTwitchLiveNow(spotlight: spotlight)
-      categories
       LiveTwitchFollowedVideos(videos: followed.videos)
+      categories
       VStack(alignment: .leading, spacing: 12) {
         Text("Popular lives").livePageSectionTitle()
         LiveTwitchStreamGrid(
