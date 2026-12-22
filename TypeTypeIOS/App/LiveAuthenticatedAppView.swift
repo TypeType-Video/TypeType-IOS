@@ -22,7 +22,7 @@ struct LiveAuthenticatedAppView: View {
       }
     )
   }
-  @State var librarySection: LiveLibrarySection?
+  @State var librarySection = LiveLibrarySection.history
   @StateObject var libraryLayout: LiveLibraryLayoutStore
   @State var didApplyDefaultLandingPage = false
   @State var presentsExpandedPlayback = false
@@ -71,7 +71,11 @@ struct LiveAuthenticatedAppView: View {
         Text(serviceSelection.errorMessage ?? String(localized: "The default service could not be updated."))
       }
       .modifier(LiveSettingsPresentation(coordinator: coordinator))
-      .modifier(LiveLibraryLayoutSync(layout: libraryLayout, section: $librarySection))
+      .modifier(LiveLibraryLayoutSync(
+        layout: libraryLayout,
+        section: $librarySection,
+        showsLibrary: coordinator.selectedTab == .library
+      ))
       .accessibilityIdentifier("live.authenticated.shell")
   }
 }
