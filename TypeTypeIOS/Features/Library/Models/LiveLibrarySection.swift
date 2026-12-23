@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum LiveLibrarySection: String, CaseIterable, Identifiable {
+enum LiveLibrarySection: String, CaseIterable, Codable, Identifiable {
   case history, favorites, watchLater, playlists, downloads
 
   var id: String { rawValue }
@@ -15,7 +15,7 @@ enum LiveLibrarySection: String, CaseIterable, Identifiable {
     self = section
   }
 
-  var title: LocalizedStringKey {
+  var title: LocalizedStringResource {
     switch self {
     case .history: return "History"
     case .favorites: return "Liked videos"

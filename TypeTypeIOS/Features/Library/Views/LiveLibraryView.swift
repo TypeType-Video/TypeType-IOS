@@ -12,6 +12,9 @@ struct LiveLibraryView: View {
   @StateObject var favoritesModel: LiveCollectionViewModel
   @StateObject var watchLaterModel: LiveCollectionViewModel
   @StateObject var playlistsModel: LivePlaylistsViewModel
+  // Two ways to go through the library, until one is chosen.
+  @AppStorage("typetype.library.style") var style = LiveLibraryStyle.overview
+  @State var isPastHeading = false
   @State var historyConfirmsClear = false
   @State var createsPlaylist = false
   @State var editsSections = false
@@ -54,7 +57,10 @@ struct LiveLibraryView: View {
       if sizeClass == .regular {
         splitLayout
       } else {
-        stackLayout
+        switch style {
+        case .overview: stackLayout
+        case .strip: pagerLayout
+        }
       }
     }
     .sheet(isPresented: $editsSections) {
@@ -65,6 +71,7 @@ struct LiveLibraryView: View {
 
   var editButton: some View {
     Button { editsSections = true } label: { Image(systemName: "slider.horizontal.3") }
+      .tint(.primary)
       .accessibilityLabel("Edit Library sections")
       .accessibilityIdentifier("live.library.edit")
   }
@@ -80,36 +87,18 @@ struct LiveLibraryView: View {
   }
 
   @ViewBuilder
-  private func sectionContent(
-    _ section: LiveLibrarySection
-  ) -> some View {
+  func sectionContent(_ section: LiveLibrarySection) -> some View {
     switch section {
     case .history:
-      LiveHistoryView(
-        coordinator: coordinator,
-        viewModel: historyModel
-      )
+      LiveHistoryView(dependencies: coordinator.dependencies, viewModel: historyModel)
     case .favorites:
-      LiveCollectionView(
-        viewModel: favoritesModel,
-        dependencies: coordinator.dependencies
-      )
+      LiveCollectionView(viewModel: favoritesModel, dependencies: coordinator.dependencies)
     case .watchLater:
-      LiveCollectionView(
-        viewModel: watchLaterModel,
-        dependencies: coordinator.dependencies
-      )
+      LiveCollectionView(viewModel: watchLaterModel, dependencies: coordinator.dependencies)
     case .playlists:
-      LivePlaylistsView(
-        coordinator: coordinator,
-        viewModel: playlistsModel,
-        createsPlaylist: $createsPlaylist
-      )
+      LivePlaylistsView(dependencies: coordinator.dependencies, viewModel: playlistsModel, createsPlaylist: $createsPlaylist)
     case .downloads:
-      LiveDownloadsView(
-        dependencies: coordinator.dependencies,
-        center: downloadCenter
-      )
+      LiveDownloadsView(dependencies: coordinator.dependencies, center: downloadCenter)
     }
   }
 }

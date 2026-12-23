@@ -10,7 +10,7 @@ extension LiveLibraryView {
       } label: {
         Image(systemName: "trash")
       }
-      .foregroundStyle(.red)
+      .tint(.primary)
       .disabled(historyModel.items.isEmpty)
       .accessibilityLabel("Clear history")
       .popover(
@@ -44,6 +44,7 @@ extension LiveLibraryView {
       } label: {
         Image(systemName: "arrow.clockwise")
       }
+      .tint(.primary)
       .accessibilityLabel("Refresh downloads")
     }
   }
