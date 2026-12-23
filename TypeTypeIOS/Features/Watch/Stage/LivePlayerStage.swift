@@ -10,6 +10,7 @@ final class LivePlayerStage: ObservableObject {
   // With motion reduced nothing travels: the player fades in where it belongs.
   @Published private(set) var veil: CGFloat = 1
   let chrome = LiveStageChrome()
+  weak var scrub: LiveScrub?
   var geometry = LiveStageGeometry()
   // The pose on screen, spring included: a finger that lands mid-flight starts from there.
   var shown = LiveStagePose(dock: 1)

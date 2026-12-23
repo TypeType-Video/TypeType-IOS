@@ -9,7 +9,6 @@ struct LiveNativePlayerControls: View {
   var isFullscreen = false
   var sideInset: CGFloat = 0
   let actions: LivePlayerActions
-  @State var showsScenes = false
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   // A large picture is touched from further away.
@@ -20,7 +19,7 @@ struct LiveNativePlayerControls: View {
       if showsControls {
         Color.black.opacity(scrub.isActive ? 0 : 0.42).allowsHitTesting(false)
         Group {
-          if controller.state != .loading, !showsScenes {
+          if controller.state != .loading, !(isFullscreen && scrub.showsScenes) {
             LivePlayerTransport(
               controller: controller, playSize: isLarge ? 52 : 40, spacing: isLarge ? 72 : 36
             ) { controls.scheduleHide() }
@@ -30,7 +29,7 @@ struct LiveNativePlayerControls: View {
         .opacity(scrub.isActive ? 0 : 1)
         if isFullscreen {
           LiveFullscreenBar(
-            controller: controller, scrub: scrub, showsScenes: $showsScenes, onLiveRewind: actions.liveRewind,
+            controller: controller, scrub: scrub, onLiveRewind: actions.liveRewind,
             onHold: { $0 ? controls.keepVisible() : controls.scheduleHide() }
           )
           .padding(.horizontal, sideInset)
@@ -42,8 +41,6 @@ struct LiveNativePlayerControls: View {
     }
     .foregroundStyle(.white)
     .liveMotion(.quick, value: showsControls)
-    .onChange(of: showsScenes) { _, shown in controls.hold(shown) }
-    .onChange(of: isFullscreen) { _, _ in showsScenes = false }
     .onChange(of: controller.state) {
       switch controller.state {
       case .playing:

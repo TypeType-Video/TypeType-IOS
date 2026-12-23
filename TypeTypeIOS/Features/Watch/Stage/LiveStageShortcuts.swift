@@ -3,6 +3,7 @@ import UIKit
 
 struct LiveStageShortcuts: View {
   @ObservedObject var controller: LivePlayerController
+  let scrub: LiveScrub
   @EnvironmentObject private var preferences: LiveAppPreferencesStore
   let isFullscreen: Bool
   let onMinimize: () -> Void
@@ -42,6 +43,6 @@ struct LiveStageShortcuts: View {
   }
 
   private func leave() {
-    if isFullscreen { toggleFullscreen() } else { onMinimize() }
+    if scrub.showsScenes { scrub.showScenes(false) } else if isFullscreen { toggleFullscreen() } else { onMinimize() }
   }
 }

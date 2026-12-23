@@ -10,7 +10,6 @@ struct LiveTwitchWatchPage: View {
   let wide: Bool
   let videoSpace: CGFloat
   let scrub: LiveScrub
-  @Binding var showsScenes: Bool
   let onRewind: (LiveTwitchArchive, TimeInterval) -> Void
   let onChannel: () -> Void
   let onOpenURL: (URL) -> Void
@@ -77,12 +76,7 @@ struct LiveTwitchWatchPage: View {
   private var playerSpace: some View {
     VStack(spacing: 0) {
       Color.clear.frame(height: videoSpace + (hasFailed ? LiveSpace.small : 0))
-      if !hasFailed { LiveWatchBar(controller: controller, scrub: scrub, showsScenes: $showsScenes, onLiveRewind: onRewind) }
-      if showsScenes {
-        LiveScenesStrip(controller: controller)
-          .padding(.bottom, LiveSpace.small)
-          .transition(.opacity.combined(with: .offset(y: -LiveSpace.wide)))
-      }
+      LiveWatchFoot(controller: controller, scrub: scrub, showsBar: !hasFailed, onLiveRewind: onRewind)
     }
   }
 

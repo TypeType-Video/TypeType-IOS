@@ -10,6 +10,7 @@ final class LiveStageGesture: NSObject, UIGestureRecognizerDelegate {
     case lights
     case pull
     case drop
+    case scenes
   }
 
   let stage: LivePlayerStage
@@ -61,6 +62,7 @@ final class LiveStageGesture: NSObject, UIGestureRecognizerDelegate {
     case .lights: stage.follow { $0.lights = (start.lights - travel / LiveStageRules.lightsTravel).unit }
     case .pull: stage.follow { $0.pull = (travel / LiveStageRules.pullTravel).unit }
     case .drop: stage.drag(bar: travel)
+    case .scenes: if abs(travel) > LiveStageRules.scenesTravel { stage.scrub?.showScenes(false) }
     }
   }
 
@@ -81,6 +83,8 @@ final class LiveStageGesture: NSObject, UIGestureRecognizerDelegate {
       if leaves { coordinator.controller?.exitNativeFullscreen("swipe-down", byUser: true) } else { stage.dim(true, reduced: reduced) }
     case .drop:
       if travel > 36 || speed > 700 { coordinator.close() } else { stage.release(reduced: reduced) }
+    case .scenes:
+      if abs(speed) > 300 { stage.scrub?.showScenes(false) }
     }
   }
 
@@ -106,7 +110,8 @@ final class LiveStageGesture: NSObject, UIGestureRecognizerDelegate {
       geometry: stage.geometry,
       isMini: coordinator?.presentation == .mini,
       growsToFullscreen: controller.drawsOwnPlayer,
-      contentIsAtTop: Self.isAtTop(view.hitTest(location, with: nil), within: view)
+      contentIsAtTop: Self.isAtTop(view.hitTest(location, with: nil), within: view),
+      showsScenes: stage.scrub?.showsScenes == true
     )
     start = stage.shown
     return track != nil

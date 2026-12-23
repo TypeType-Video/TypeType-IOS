@@ -96,6 +96,29 @@ final class LiveStageRulesTests: XCTestCase {
     XCTAssertEqual(track(from: CGPoint(x: 200, y: 720), moved: CGPoint(x: 0, y: 12), isMini: true), .drop)
   }
 
+  private func scenes(from start: CGPoint, moved: CGPoint, full: Bool) -> LiveStageGesture.Track? {
+    var geometry = full ? LiveStageGeometry(size: CGSize(width: 844, height: 390)) : page
+    geometry.isFullscreen = full
+    return LiveStageRules.track(
+      from: start, moved: moved, geometry: geometry, isMini: false, growsToFullscreen: true, contentIsAtTop: true, showsScenes: true
+    )
+  }
+
+  func testOpenChaptersGoAwayBeforeFullScreenDoes() {
+    let down = CGPoint(x: 0, y: 12)
+    XCTAssertEqual(scenes(from: CGPoint(x: 422, y: 100), moved: down, full: true), .scenes)
+    XCTAssertEqual(scenes(from: CGPoint(x: 80, y: 320), moved: down, full: true), .scenes)
+    XCTAssertNil(scenes(from: CGPoint(x: 422, y: 200), moved: down, full: true))
+    XCTAssertNil(scenes(from: CGPoint(x: 80, y: 320), moved: CGPoint(x: 12, y: 2), full: true))
+  }
+
+  func testOnThePageChaptersFoldBackUpToTheBar() {
+    let strip = CGPoint(x: 200, y: page.pageVideo.maxY + 120)
+    XCTAssertEqual(scenes(from: strip, moved: CGPoint(x: 0, y: -12), full: false), .scenes)
+    XCTAssertEqual(scenes(from: strip, moved: CGPoint(x: 0, y: 12), full: false), .dock)
+    XCTAssertNil(track(from: strip, moved: CGPoint(x: 0, y: -12)))
+  }
+
   func testAFlickDecidesByItsSpeed() {
     XCTAssertTrue(LiveStageRules.lands(at: 0.1, velocity: 2))
     XCTAssertFalse(LiveStageRules.lands(at: 0.8, velocity: -2))

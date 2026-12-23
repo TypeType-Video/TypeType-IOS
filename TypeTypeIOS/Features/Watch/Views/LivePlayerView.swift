@@ -68,6 +68,8 @@ struct LivePlayerView: View {
     // A sheet under the picture when the phone is upright, a card by the button when the picture fills the screen.
     .popover(isPresented: $showsOptions, attachmentAnchor: .point(UnitPoint(x: 0.95, y: 0.14)), arrowEdge: .top) { options }
     .onChange(of: showsOptions) { _, shown in nativeControls.hold(shown) }
+    .onChange(of: scrub.showsScenes) { _, shown in nativeControls.hold(shown && showsFullscreenLayout) }
+    .onChange(of: showsFullscreenLayout) { scrub.showScenes(false) }
   }
 
   private var options: some View {

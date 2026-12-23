@@ -12,7 +12,6 @@ struct LiveWatchPage: View {
   @StateObject var channel: LiveVideoChannelMetadataViewModel
   @StateObject var comments: LiveCommentsSession
   @State var panel: LiveWatchPanel?
-  @State var showsScenes = false
   @Environment(\.dynamicTypeSize) var dynamicTypeSize
 
   init(
@@ -68,21 +67,13 @@ struct LiveWatchPage: View {
     }
     .safeAreaInset(edge: .top, spacing: 0) { foot }
     .padding(.top, geometry.pageVideo.maxY)
-    .onChange(of: controller.displayedChapters.isEmpty) { _, none in if none { showsScenes = false } }
   }
 
   // The bar stays with the picture; the page slides behind it.
-  @ViewBuilder private var foot: some View {
-    VStack(spacing: 0) {
-      if controller.drawsOwnPlayer, !hasFailed {
-        LiveWatchBar(controller: controller, scrub: scrub, showsScenes: $showsScenes, onLiveRewind: rewind)
-      }
-      if showsScenes {
-        LiveScenesStrip(controller: controller)
-          .padding(.bottom, LiveSpace.small)
-          .transition(.opacity.combined(with: .offset(y: -LiveSpace.wide)))
-      }
-    }
+  private var foot: some View {
+    LiveWatchFoot(
+      controller: controller, scrub: scrub, showsBar: controller.drawsOwnPlayer && !hasFailed, onLiveRewind: rewind
+    )
     .frame(maxWidth: .infinity, minHeight: LiveSpace.tight)
     .background(alignment: .top) { LiveRoomFoot(light: light, videoFrame: geometry.pageVideo, isSplit: geometry.sideColumn > 0) }
   }
@@ -133,7 +124,6 @@ struct LiveWatchPage: View {
       wide: geometry.sideColumn > 0,
       videoSpace: geometry.pageVideo.maxY,
       scrub: scrub,
-      showsScenes: $showsScenes,
       onRewind: rewind,
       onChannel: {
         guard let link = URL(string: item.uploaderURL).flatMap(LiveTwitchLink.target(for:)) ?? item.twitchLink else { return }
