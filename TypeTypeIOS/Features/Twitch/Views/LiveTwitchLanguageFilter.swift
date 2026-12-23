@@ -6,17 +6,17 @@ struct LiveTwitchLanguageButton: View {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
   var body: some View {
-    let chosen = LiveTwitchLanguages.chosen(stored)
     Button { picking = true } label: {
-      HStack(spacing: 4) {
-        Image(systemName: "globe")
-        if chosen.count == 1, let code = chosen.first {
-          Text(verbatim: code == "OTHER" ? "+" : code.replacingOccurrences(of: "_", with: "-")).font(.caption.weight(.bold))
-        } else if chosen.count > 1 {
-          Text(verbatim: "\(chosen.count)").font(.caption.weight(.bold))
-        }
+      HStack(spacing: LiveSpace.hair) {
+        Text(verbatim: LiveTwitchLanguages.summary(stored)).lineLimit(1)
+        Image(systemName: "chevron.down").imageScale(.small)
       }
+      .liveText(.strong)
+      .frame(minHeight: LiveTarget.minimum)
+      .contentShape(Rectangle())
     }
+    .buttonStyle(.plain)
+    .foregroundStyle(.secondary)
     .accessibilityLabel(Text("Live languages"))
     .accessibilityValue(Text(verbatim: LiveTwitchLanguages.summary(stored)))
     .accessibilityHint(Text("Chooses the languages of the lives shown."))
@@ -63,7 +63,7 @@ private struct LiveTwitchLanguageSheet: View {
       HStack {
         title.foregroundStyle(.primary)
         Spacer()
-        if checked { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.accentColor) }
+        if checked { Image(systemName: "checkmark").fontWeight(.semibold) }
       }
       .contentShape(Rectangle())
     }

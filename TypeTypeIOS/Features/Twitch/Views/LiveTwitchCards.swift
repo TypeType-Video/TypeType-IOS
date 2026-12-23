@@ -1,30 +1,35 @@
 import SwiftUI
 
+// The video card again, for a live: large leads, row fills, small stands in a shelf.
 struct LiveTwitchStreamCard: View {
   let stream: LiveTwitchStream
+  var format = LiveVideoCard.Format.large
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    layout {
       LiveTwitchThumbnail(url: stream.previewURL) {
-        LiveTwitchBadge(text: Text("LIVE"), tint: .red)
+        LiveTwitchOnAir(stream: stream, showsDuration: format == .large)
       } trailing: {
-        LiveTwitchBadge(text: Text("\(LiveTwitchFormat.count(stream.viewers)) watching"), tint: .black.opacity(0.75))
+        EmptyView()
       }
-      HStack(alignment: .top, spacing: 10) {
-        LiveTwitchAvatar(url: stream.user.avatarURL, size: 36)
-        VStack(alignment: .leading, spacing: 3) {
+      .livePlayerAnchor(LiveTwitchPlayback.item(live: stream).url)
+      .frame(width: isBeside ? LiveVideoCardMetrics.rowPicture : nil)
+      HStack(alignment: .top, spacing: LiveSpace.small) {
+        if format == .large { LiveTwitchAvatar(url: stream.user.avatarURL, size: LiveVideoCardMetrics.avatar) }
+        VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: stream.title)
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(2)
-          Text(verbatim: stream.user.name)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-          if let game = stream.game {
-            Text(verbatim: game.name)
-              .font(.caption)
-              .foregroundStyle(.secondary)
-              .lineLimit(1)
+            .liveText(format == .large ? .title : .strong)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+            .multilineTextAlignment(.leading)
+            .padding(.bottom, 2)
+          Group {
+            Text(verbatim: stream.user.name)
+            if let game = stream.game { Text(verbatim: game.name) }
           }
+          .liveText(.detail)
+          .foregroundStyle(.secondary)
+          .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
@@ -36,22 +41,30 @@ struct LiveTwitchStreamCard: View {
     .accessibilityHint(Text("Plays the live."))
     .accessibilityIdentifier("live.twitch.stream.\(stream.user.login)")
   }
+
+  private var isBeside: Bool { format == .row && !dynamicTypeSize.isAccessibilitySize }
+
+  private var layout: AnyLayout {
+    isBeside
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: LiveSpace.small))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: format == .large ? LiveSpace.small : LiveSpace.tight))
+  }
 }
 
 struct LiveTwitchGameCard: View {
   let game: LiveTwitchGame
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       LiveRemoteImage(url: LiveImageURLResolver.resolve(game.boxArtURL), contentMode: .fill)
         .frame(width: 112, height: 150)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
       Text(verbatim: game.name)
-        .font(.caption.weight(.semibold))
+        .liveText(.strong)
         .lineLimit(2, reservesSpace: true)
       if let viewers = game.viewers {
         Text("\(LiveTwitchFormat.count(viewers)) watching")
-          .font(.caption2)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
     }
@@ -68,6 +81,7 @@ struct LiveTwitchVideoCard: View {
   let previewURL: String
   let duration: Int
   let detail: String
+  var isLarge = false
   let action: (() -> Void)?
 
   var body: some View {
@@ -86,26 +100,33 @@ struct LiveTwitchVideoCard: View {
   }
 
   private var content: some View {
-    HStack(alignment: .top, spacing: 12) {
+    layout {
       LiveTwitchThumbnail(url: previewURL) {
         EmptyView()
       } trailing: {
         if duration > 0 {
-          LiveTwitchBadge(text: Text(verbatim: LiveVideoMetadataFormatter.duration(Int64(duration))), tint: .black.opacity(0.75))
+          LiveThumbnailBadge(text: Text(verbatim: LiveVideoMetadataFormatter.duration(Int64(duration))))
         }
       }
-      .frame(width: 168)
-      VStack(alignment: .leading, spacing: 4) {
+      .frame(width: isLarge ? nil : LiveVideoCardMetrics.rowPicture)
+      VStack(alignment: .leading, spacing: LiveSpace.hair) {
         Text(verbatim: title)
-          .font(.subheadline.weight(.semibold))
-          .lineLimit(3)
+          .liveText(isLarge ? .title : .strong)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
         Text(verbatim: detail)
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .contentShape(Rectangle())
+  }
+
+  private var layout: AnyLayout {
+    isLarge
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: LiveSpace.small))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: LiveSpace.small))
   }
 }
 
@@ -117,23 +138,9 @@ struct LiveTwitchThumbnail<Leading: View, Trailing: View>: View {
   var body: some View {
     LiveRemoteImage(url: LiveImageURLResolver.resolve(url), contentMode: .fill)
       .aspectRatio(16 / 9, contentMode: .fit)
-      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-      .overlay(alignment: .topLeading) { leading().padding(8) }
-      .overlay(alignment: .bottomTrailing) { trailing().padding(8) }
-  }
-}
-
-struct LiveTwitchBadge: View {
-  let text: Text
-  let tint: Color
-
-  var body: some View {
-    text
-      .font(.caption2.weight(.bold))
-      .foregroundStyle(.white)
-      .padding(.horizontal, 6)
-      .padding(.vertical, 3)
-      .background(tint, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
+      .overlay(alignment: .topLeading) { leading().padding(LiveSpace.tight) }
+      .overlay(alignment: .bottomTrailing) { trailing().padding(LiveSpace.tight) }
   }
 }
 

@@ -20,6 +20,14 @@ enum LiveTwitchFormat {
     ISO8601DateFormatter().date(from: iso)
   }
 
+  // Hours and minutes: seconds would only make the eye wait for the next one.
+  static func elapsed(since iso: String, now: Date = .now) -> String? {
+    guard let start = date(iso), now > start else { return nil }
+    let minutes = Int(now.timeIntervalSince(start) / 60)
+    let units: Set<Duration.UnitsFormatStyle.Unit> = minutes < 60 ? [.minutes] : [.hours, .minutes]
+    return Duration.seconds(minutes * 60).formatted(.units(allowed: units, width: .narrow))
+  }
+
   static func videoDetail(views: Int, created: String) -> String {
     let watched = String(localized: "\(count(views)) views")
     guard let date = date(created) else { return watched }

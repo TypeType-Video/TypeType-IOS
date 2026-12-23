@@ -44,7 +44,7 @@ enum LiveTwitchPlayback {
   }
 
   static func stream(live: LiveTwitchLive, origin: URL?) throws -> LivePlaybackStream {
-    guard let stream = live.channel.live else { throw LiveTwitchPlaybackError.offline }
+    guard let stream = live.channel.live else { throw LiveTwitchPlaybackError.ended }
     guard let url = absolute(live.hlsURL, origin: origin) else { throw LivePlaybackFailure.noPlayableSource }
     var playback = base(item(live: stream), description: live.channel.description, owner: stream.user, isLive: true,
                         category: stream.game?.name)
