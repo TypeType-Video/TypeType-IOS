@@ -9,6 +9,8 @@ struct LiveShortsView: View {
   @State private var channelURL: String?
   @State private var commented: LiveVideoItem?
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(feed: LiveShortsFeed, start: LiveVideoItem, dependencies: AppDependencies) {
     self.feed = feed
@@ -26,8 +28,10 @@ struct LiveShortsView: View {
     }
     .background(Color.black.ignoresSafeArea())
     .environment(\.colorScheme, .dark)
+    .liveRoutes()
     .navigationTitle("Shorts")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
     .toolbarBackground(.hidden, for: .navigationBar)
     .toolbarColorScheme(.dark, for: .navigationBar)
     .toolbar(.hidden, for: .tabBar)
@@ -74,6 +78,11 @@ struct LiveShortsView: View {
             onComments: feed.hidesComments ? nil : { commented = short }
           )
           .containerRelativeFrame([.horizontal, .vertical])
+          .scrollTransition(.interactive, axis: .vertical) { [reduceMotion] page, phase in
+            page
+              .scaleEffect(reduceMotion ? 1 : 1 - abs(phase.value) * 0.08)
+              .opacity(1 - abs(phase.value) * 0.5)
+          }
         }
       }
       .scrollTargetLayout()
@@ -90,18 +99,18 @@ struct LiveShortsView: View {
   }
 
   private func keyboardShortcuts(_ shorts: [LiveVideoItem]) -> some View {
-    Group {
-      Button("Next Short") { move(1, in: shorts) }.keyboardShortcut(.downArrow, modifiers: [])
-      Button("Previous Short") { move(-1, in: shorts) }.keyboardShortcut(.upArrow, modifiers: [])
-      Button("Play or pause") { playback.toggle() }.keyboardShortcut(.space, modifiers: [])
-    }
-    .opacity(0)
+    LiveKeyCommands(commands: [
+      LiveKeyCommand(key: UIKeyCommand.inputDownArrow, title: String(localized: "Next Short")) { move(1, in: shorts) },
+      LiveKeyCommand(key: UIKeyCommand.inputUpArrow, title: String(localized: "Previous Short")) { move(-1, in: shorts) },
+      LiveKeyCommand(key: " ", title: String(localized: "Play or pause")) { playback.toggle() },
+      LiveKeyCommand(key: UIKeyCommand.inputEscape, title: String(localized: "Close")) { dismiss() },
+    ])
     .accessibilityHidden(true)
   }
 
   private func move(_ step: Int, in shorts: [LiveVideoItem]) {
     guard let index = shorts.firstIndex(where: { $0.id == currentID }), shorts.indices.contains(index + step) else { return }
-    withAnimation(.smooth(duration: 0.3)) { currentID = shorts[index + step].id }
+    withAnimation(LiveMotion.natural.current) { currentID = shorts[index + step].id }
   }
 
   private func showCurrent() {

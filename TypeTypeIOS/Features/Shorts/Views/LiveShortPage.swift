@@ -11,6 +11,8 @@ struct LiveShortPage: View {
   let onChannel: () -> Void
   let onComments: (() -> Void)?
 
+  @StateObject private var scrub = LiveScrub()
+
   private static let railWidth: CGFloat = 76
 
   var body: some View {
@@ -18,30 +20,59 @@ struct LiveShortPage: View {
       let column = min(proxy.size.width, proxy.size.height * 9 / 16)
       // On a wide screen the buttons sit beside the picture instead of over it.
       let hasRoomBeside = proxy.size.width >= column + Self.railWidth * 2
-      ZStack {
-        Color.black
+      let spare = max(proxy.size.height - column * 16 / 9, 0)
+      ZStack(alignment: .top) {
+        light
         picture
-          .frame(width: column)
-          .overlay(alignment: .bottom) { caption(trailing: hasRoomBeside ? 16 : Self.railWidth) }
+          .frame(width: column, height: column * 16 / 9)
+          .overlay(alignment: .top) { shade.frame(height: insets.top + LiveSpace.wide) }
+          // From the very top of the screen: the room left under the picture is where the words are.
+          .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: corner(spare), bottomTrailingRadius: corner(spare), style: .continuous))
+      }
+      .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+      .overlay(alignment: .bottom) {
+        words(trailing: hasRoomBeside ? LiveSpace.regular : Self.railWidth)
           .overlay(alignment: .bottomTrailing) {
             LiveShortActions(short: short, isCurrent: isCurrent, dependencies: dependencies, onChannel: onChannel, onComments: onComments)
               .frame(width: Self.railWidth)
-              .padding(.bottom, insets.bottom + 28)
+              .padding(.bottom, insets.bottom + LiveShortProgress.height + LiveSpace.tight)
               .offset(x: hasRoomBeside ? Self.railWidth : 0)
+              .opacity(scrub.isActive ? 0 : 1)
           }
+          .frame(width: column)
       }
+      .liveMotion(.quick, value: scrub.isActive)
     }
+    .background(Color.black)
     .accessibilityHidden(!isCurrent)
+  }
+
+  private func corner(_ spare: CGFloat) -> CGFloat { spare > 0 ? LiveRadius.card : 0 }
+
+  // The hour and the way back stay readable over a bright picture.
+  private var shade: some View {
+    LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom).allowsHitTesting(false)
+  }
+
+  // The picture lights the room around it.
+  private var light: some View {
+    LiveRemoteImage(url: short.thumbnail)
+      .blur(radius: 60, opaque: true)
+      .overlay(Color.black.opacity(0.5))
+      .clipped()
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 
   private var picture: some View {
     ZStack {
       LiveRemoteImage(url: short.thumbnail)
-        .aspectRatio(9 / 16, contentMode: .fit)
         .allowsHitTesting(false)
-      if let controller { LiveShortSurface(controller: controller) }
+      if let controller {
+        LiveShortSurface(controller: controller)
+        LiveShortClock(controller: controller, scrub: scrub)
+      }
     }
-    .frame(maxHeight: .infinity)
     .contentShape(Rectangle())
     .onTapGesture(perform: onToggle)
     .accessibilityElement(children: .ignore)
@@ -54,35 +85,42 @@ struct LiveShortPage: View {
     .accessibilityIdentifier(isCurrent ? "live.shorts.current" : "live.shorts.page")
   }
 
-  private func caption(trailing: CGFloat) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Button(action: onChannel) {
-        HStack(spacing: 8) {
-          LiveRemoteImage(url: short.uploaderAvatar)
-            .frame(width: 32, height: 32)
-            .clipShape(Circle())
-          Text(verbatim: short.uploaderName).font(.subheadline.weight(.semibold)).lineLimit(1)
+  private func words(trailing: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      VStack(alignment: .leading, spacing: LiveSpace.hair) {
+        Button(action: onChannel) {
+          HStack(spacing: LiveSpace.tight) {
+            LiveRemoteImage(url: short.uploaderAvatar)
+              .frame(width: 32, height: 32)
+              .clipShape(Circle())
+            Text(verbatim: short.uploaderName).liveText(.strong).lineLimit(1)
+          }
+          .frame(minHeight: LiveTarget.minimum)
+          .contentShape(Rectangle())
         }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+        .disabled(short.uploaderURL.isEmpty)
+        .accessibilityLabel(Text(verbatim: short.uploaderName))
+        .accessibilityHint("Opens the channel.")
+        .accessibilityIdentifier("live.shorts.channel")
+        Text(verbatim: title)
+          .liveText(.text)
+          .lineLimit(3)
+          .accessibilityHidden(true)
       }
-      .disabled(short.uploaderURL.isEmpty)
-      .accessibilityLabel(Text(verbatim: short.uploaderName))
-      .accessibilityHint("Opens the channel.")
-      .accessibilityIdentifier("live.shorts.channel")
-      Text(verbatim: title)
-        .font(.subheadline)
-        .lineLimit(3)
-        .accessibilityHidden(true)
-      if let controller { LiveShortProgress(controller: controller) } else { Color.clear.frame(height: 24) }
+      .padding(.trailing, trailing - LiveSpace.regular)
+      .opacity(scrub.isActive ? 0 : 1)
+      if let controller {
+        LiveShortProgress(controller: controller, scrub: scrub)
+      } else {
+        Color.clear.frame(height: LiveShortProgress.height)
+      }
     }
     .buttonStyle(.plain)
     .foregroundStyle(.white)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.leading, 16)
-    .padding(.trailing, trailing)
+    .padding(.horizontal, LiveSpace.regular)
     .padding(.top, 60)
-    .padding(.bottom, insets.bottom + 4)
+    .padding(.bottom, insets.bottom)
     .background {
       LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
         .allowsHitTesting(false)
