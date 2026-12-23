@@ -2,13 +2,13 @@ import XCTest
 @testable import TypeTypeIOS
 
 @MainActor
-final class LiveReactionPillTests: XCTestCase {
+final class LiveReactionButtonsTests: XCTestCase {
   private let url = "https://www.youtube.com/watch?v=video-1"
 
   func testTheCountIsTheOneOfTheServiceOrNothing() {
-    XCTAssertEqual(LiveReactionPill.countText(150), "150")
-    XCTAssertNil(LiveReactionPill.countText(0))
-    XCTAssertNil(LiveReactionPill.countText(-1))
+    XCTAssertEqual(LiveReactionButtons.countText(150), "150")
+    XCTAssertNil(LiveReactionButtons.countText(0))
+    XCTAssertNil(LiveReactionButtons.countText(-1))
   }
 
   func testLikingThenRemovingTheLike() async {
