@@ -69,10 +69,11 @@ struct LiveSettingsSeekbarIconPage: View {
       }
     } label: {
       HStack {
-        Text(choice.title).foregroundStyle(.primary)
+        Text(choice.title).foregroundStyle(Color.primary)
         Spacer()
         if shown == choice {
           Image(systemName: "checkmark")
+            .foregroundStyle(Color.primary)
             .accessibilityHidden(true)
         }
       }

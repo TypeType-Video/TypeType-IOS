@@ -2,6 +2,7 @@ import SwiftUI
 
 private struct LiveProminentButton: ViewModifier {
   @Environment(\.themePalette) private var palette
+  @Environment(\.isEnabled) private var isEnabled
 
   func body(content: Content) -> some View {
     content
@@ -10,7 +11,7 @@ private struct LiveProminentButton: ViewModifier {
       .buttonBorderShape(.capsule)
       .controlSize(.large)
       .liveText(.strong)
-      .foregroundStyle(palette.onAccent)
+      .foregroundStyle(isEnabled ? palette.onAccent : Color.secondary)
   }
 }
 

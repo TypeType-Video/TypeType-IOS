@@ -63,6 +63,7 @@ struct LiveAccountIdentityView: View {
             }
           }
           .liveProminentButton()
+          .liveBareRow()
           .disabled(
             viewModel.managedByOIDC
               || viewModel.isSaving

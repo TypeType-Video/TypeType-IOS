@@ -5,7 +5,7 @@ extension Text {
     self
       .liveText(.strong)
       .textCase(nil)
-      .foregroundStyle(.secondary)
+      .foregroundStyle(Color.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.top, LiveSpace.hair)
       .padding(.bottom, LiveSpace.tight)

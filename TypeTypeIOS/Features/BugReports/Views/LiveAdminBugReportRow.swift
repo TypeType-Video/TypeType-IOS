@@ -7,13 +7,11 @@ struct LiveAdminBugReportRow: View {
     VStack(alignment: .leading, spacing: LiveSpace.hair) {
       Text(verbatim: report.description)
         .lineLimit(3)
-      HStack(spacing: LiveSpace.hair) {
-        Text(LiveBugReportWords.status(report.status))
-          .fontWeight(.semibold)
-          .foregroundStyle(isDone ? .secondary : .primary)
-        Text(verbatim: "·")
-        Text(LiveBugReportWords.category(report.category))
-      }
+      (Text(LiveBugReportWords.status(report.status))
+        .fontWeight(.semibold)
+        .foregroundStyle(isDone ? Color.secondary : Color.primary)
+        + Text(verbatim: " · ")
+        + Text(LiveBugReportWords.category(report.category)))
       .liveText(.detail)
       .foregroundStyle(.secondary)
       Text(verbatim: report.userEmail)

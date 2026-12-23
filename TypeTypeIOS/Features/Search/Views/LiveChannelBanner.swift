@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveChannelBanner: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.themePalette) private var palette
+  @Environment(\.colorScheme) private var colorScheme
   let url: URL?
 
   var body: some View {
@@ -15,8 +16,8 @@ struct LiveChannelBanner: View {
         .overlay {
           LinearGradient(
             stops: [
-              .init(color: .black.opacity(0.45), location: 0),
-              .init(color: .clear, location: 0.35),
+              .init(color: barScrim, location: 0),
+              .init(color: barScrim.opacity(0), location: 0.45),
               .init(color: .clear, location: 0.6),
               .init(color: palette.background, location: 1),
             ],
@@ -28,6 +29,11 @@ struct LiveChannelBanner: View {
     }
     .aspectRatio(sizeClass == .regular ? 5 : 16 / 6, contentMode: .fit)
     .accessibilityHidden(true)
+  }
+
+  // The clock and the back button follow the theme: dark on a light page, so the top has to lighten with them.
+  private var barScrim: Color {
+    colorScheme == .light ? palette.background.opacity(0.85) : .black.opacity(0.45)
   }
 }
 
