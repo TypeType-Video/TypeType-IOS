@@ -10,7 +10,7 @@ struct LiveDotsGlyph: View {
           .frame(width: 4, height: 4)
       }
     }
-    .frame(width: 24, height: 24)
+    .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
     .contentShape(Rectangle())
   }
 }
@@ -18,26 +18,39 @@ struct LiveDotsGlyph: View {
 struct LiveDotMenuRowStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
+      .labelStyle(LiveMenuRowLabelStyle())
       .foregroundStyle(
         configuration.role == .destructive ? Color.red : Color.primary
       )
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, 12)
-      .padding(.vertical, 10)
+      .frame(maxWidth: .infinity, minHeight: LiveTarget.minimum, alignment: .leading)
+      .padding(.horizontal, LiveSpace.regular)
+      .background(Color.primary.opacity(configuration.isPressed ? 0.08 : 0))
       .contentShape(Rectangle())
+  }
+}
+
+private struct LiveMenuRowLabelStyle: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: LiveSpace.small) {
+      configuration.icon.frame(width: 28)
+      configuration.title
+    }
+    .font(.body)
   }
 }
 
 // A button and a popover, not Menu: a Menu closed mid-scroll leaves its label frozen on screen.
 struct LiveDotMenu<Content: View>: View {
   @State private var ownPresentation = false
-  @State private var anchorFrame: CGRect?
   @State private var opensUpward = true
+  @State private var anchorFrame: CGRect?
   private let external: Binding<Bool>?
+  private let risesFromBottom: Bool
   private let content: Content
 
-  init(isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) {
+  init(isPresented: Binding<Bool>? = nil, risesFromBottom: Bool = true, @ViewBuilder content: () -> Content) {
     external = isPresented
+    self.risesFromBottom = risesFromBottom
     self.content = content()
   }
 
@@ -59,34 +72,48 @@ struct LiveDotMenu<Content: View>: View {
     } action: { frame in
       anchorFrame = frame
     }
-    .popover(
-      isPresented: isPresented,
-      attachmentAnchor: .point(.init(x: 0.5, y: 0.0)),
-      arrowEdge: opensUpward ? .bottom : .top
-    ) {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          content
-        }
+    .modifier(
+      LiveMenuPresentation(isPresented: isPresented, risesFromBottom: risesFromBottom, opensUpward: opensUpward) {
+        content
       }
-      .buttonStyle(LiveDotMenuRowStyle())
-      .padding(8)
-      .frame(width: 300, alignment: .leading)
-      .frame(maxHeight: 460)
-      .simultaneousGesture(TapGesture().onEnded { isPresented.wrappedValue = false })
-      .presentationCompactAdaptation(.popover)
-    }
+    )
   }
 }
 
-struct LiveQuickActionsDotMenu: View {
-  @Environment(\.liveQuickActionsMenu) private var menu
+// A long menu rises from the bottom on iPhone, under the thumb and never cut; a short one stays at its button.
+struct LiveMenuPresentation<Items: View>: ViewModifier {
   @Binding var isPresented: Bool
+  var risesFromBottom = true
+  var opensUpward = false
+  @ViewBuilder let items: Items
+  @State private var height: CGFloat = 420
 
-  var body: some View {
-    if let menu {
-      LiveDotMenu(isPresented: $isPresented) { menu }
+  func body(content: Content) -> some View {
+    content.popover(
+      isPresented: $isPresented,
+      attachmentAnchor: .point(.init(x: 0.5, y: 0.0)),
+      arrowEdge: opensUpward ? .bottom : .top
+    ) {
+      sheet
     }
+  }
+
+  private var sheet: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        items
+      }
+      .padding(.top, risesFromBottom ? LiveSpace.wide : LiveSpace.tight)
+      .padding(.bottom, LiveSpace.tight)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    .buttonStyle(LiveDotMenuRowStyle())
+    .simultaneousGesture(TapGesture().onEnded { isPresented = false })
+    .frame(minWidth: risesFromBottom ? 320 : 260, idealHeight: height)
+    .presentationDetents([.height(height)])
+    .presentationDragIndicator(.visible)
+    .presentationCompactAdaptation(risesFromBottom ? .sheet : .popover)
   }
 }
 

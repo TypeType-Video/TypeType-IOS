@@ -1,35 +1,21 @@
 import SwiftUI
 
 extension LiveVideoQuickActionsModifier {
+  // Often used first, rare ones below, and what removes something last.
   @ViewBuilder
   var quickActions: some View {
+    LiveVideoMenuHeader(video: viewModel.video, branding: branding)
+    LiveVideoMenuTiles(
+      isInWatchLater: viewModel.isInWatchLater,
+      onWatchLater: { Task { await viewModel.toggleWatchLater() } },
+      onPlaylist: { presentsPlaylists = true },
+      onDownload: { presentsDownload = true },
+      onShare: canShare ? { presentsShareChoice = true } : nil
+    )
+
     if playbackCoordinator.hasActivePlayback,
       playbackCoordinator.currentVideo?.url != viewModel.video.url {
       playbackQueueActions
-      Divider()
-    }
-
-    LiveReactionMenuButtons(reaction: viewModel.reaction, offersDislike: viewModel.offersDislike) { reaction in
-      Task { await viewModel.toggle(reaction) }
-    }
-
-    Button {
-      Task { await viewModel.toggleWatchLater() }
-    } label: {
-      Label(
-        viewModel.isInWatchLater
-          ? "Remove from Watch later"
-          : "Add to Watch later",
-        systemImage: viewModel.isInWatchLater
-          ? "clock.arrow.circlepath"
-          : "clock"
-      )
-    }
-
-    Button {
-      presentsPlaylists = true
-    } label: {
-      Label("Save to playlist", systemImage: "rectangle.stack.badge.plus")
     }
 
     LivePlayOnTVButton(video: viewModel.video) { presentsTVs = true }
@@ -45,44 +31,33 @@ extension LiveVideoQuickActionsModifier {
       )
     }
 
-    Button {
-      presentsDownload = true
-    } label: {
-      Label("Download", systemImage: "arrow.down.circle")
-    }
-
-    if let removal {
-      Button(role: removal.role, action: removal.action) {
-        Label(removal.title, systemImage: removal.systemImage)
-      }
-    }
-
-    if LiveShareURLBuilder.video(
-      serverURL: dependencies.serverStore.selectedServer()?.baseURL,
-      sourceURL: viewModel.video.url
-    ) != nil {
-      // The popover tears down its content on tap: the dialog and share sheet live on the modifier body.
-      Button {
-        presentsShareChoice = true
-      } label: {
-        Label("Share", systemImage: "square.and.arrow.up")
-      }
-    }
-
     if let onOpenChannel, !viewModel.video.uploaderURL.isEmpty {
       Button(action: onOpenChannel) {
         Label("Open channel", systemImage: "person.crop.circle")
       }
     }
 
-    Divider()
+    Divider().padding(.vertical, LiveSpace.hair)
     if let onNotInterested {
       Button(action: onNotInterested) {
         Label("Not interested", systemImage: "minus.circle")
       }
       .accessibilityHint("Removes this video from your recommendations")
     }
+    if let removal {
+      Button(role: removal.role, action: removal.action) {
+        Label(removal.title, systemImage: removal.systemImage)
+      }
+    }
     blockingActions
+  }
+
+  // The sheet tears down its content on tap: the dialog and share sheet live on the modifier body.
+  private var canShare: Bool {
+    LiveShareURLBuilder.video(
+      serverURL: dependencies.serverStore.selectedServer()?.baseURL,
+      sourceURL: viewModel.video.url
+    ) != nil
   }
 
   @ViewBuilder

@@ -1,20 +1,7 @@
 import SwiftUI
 
 extension LiveVideoQuickActionsModifier {
-  var preview: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      LiveRemoteImage(url: branding.thumbnailURL)
-        .aspectRatio(16 / 9, contentMode: .fit)
-      Text(branding.title)
-        .font(.headline)
-        .lineLimit(2)
-        .padding([.horizontal, .bottom], 12)
-    }
-    .frame(width: 320)
-    .background(LiveThemeBackground())
-  }
-
-  private var branding: LiveVideoBranding {
+  var branding: LiveVideoBranding {
     deArrowStore.branding(for: viewModel.video)
   }
 
