@@ -9,30 +9,30 @@ struct LiveSearchSuggestionView: View {
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 10) {
+      HStack(spacing: LiveSpace.small) {
         Image(systemName: "text.magnifyingglass")
         VStack(alignment: .leading, spacing: 2) {
           (isCorrected ? Text("Showing corrected results") : Text("Did you mean?"))
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
           Text(suggestion)
-            .font(.subheadline.weight(.semibold))
+            .liveText(.strong)
             .foregroundStyle(.primary)
           if isCorrected {
             Text("Search instead for “\(query)”")
-              .font(.caption2)
+              .liveText(.detail)
               .foregroundStyle(.secondary)
           }
         }
         Spacer()
         Image(systemName: "chevron.right")
-          .font(.caption.weight(.semibold))
+          .liveText(.detail).fontWeight(.semibold)
           .foregroundStyle(.tertiary)
       }
-      .padding(13)
+      .padding(LiveSpace.small)
       .background(
         palette.accent.opacity(0.12),
-        in: RoundedRectangle(cornerRadius: 14)
+        in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail)
       )
     }
     .buttonStyle(.plain)
