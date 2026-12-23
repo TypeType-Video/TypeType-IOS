@@ -38,7 +38,7 @@ extension LivePlayerView {
               .foregroundStyle(.yellow)
           }
         }
-        .padding(6)
+        .padding(LiveSpace.tight)
         Spacer()
       }
     }
@@ -54,39 +54,24 @@ extension LivePlayerView {
           .font(.callout.weight(.bold))
           .monospacedDigit()
           .foregroundStyle(.white)
-          .padding(.horizontal, 16)
-          .padding(.vertical, 8)
+          .padding(.horizontal, LiveSpace.regular)
+          .padding(.vertical, LiveSpace.tight)
           .background(.black.opacity(0.72), in: Capsule())
-          .padding(.top, 12)
+          .padding(.top, LiveSpace.small)
         Text(
           "\(LivePlaybackChapterNavigator.clockText(seconds: Int(controller.position)))"
             + " / \(LivePlaybackChapterNavigator.clockText(seconds: Int(controller.duration)))"
         )
-        .font(.caption.weight(.semibold))
+        .liveText(.detail).fontWeight(.semibold)
         .monospacedDigit()
         .foregroundStyle(.white)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.horizontal, LiveSpace.small)
+        .padding(.vertical, LiveSpace.hair)
         .background(.black.opacity(0.72), in: Capsule())
-        .padding(.top, 6)
+        .padding(.top, LiveSpace.tight)
         Spacer()
       }
       .frame(maxWidth: .infinity)
-      .transition(.opacity)
-    }
-  }
-
-  @ViewBuilder
-  var horizontalSeekOverlay: some View {
-    if let preview = horizontalSeekPreview {
-      LivePlayerSeekScrubOverlay(
-        position: preview.position,
-        isFine: preview.isFine,
-        duration: controller.duration,
-        storyboard: LivePlaybackPreviewFrames.best(controller.stream?.previewFrames ?? []),
-        windows: controller.visibleSponsorBlockWindows,
-        isFullscreen: showsFullscreenLayout
-      )
       .transition(.opacity)
     }
   }
@@ -127,20 +112,11 @@ extension LivePlayerView {
   var statusOverlay: some View {
     switch controller.state {
     case .idle, .loading:
-      ZStack {
-        if !controller.extrasReleased, let poster = posterURL {
-          LiveRemoteImage(url: poster)
-            .opacity(0.55)
-        }
-        VStack(spacing: 8) {
-          LiveReactionView(kind: .loading, height: controller.providerBlock == nil ? 96 : 64)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Preparing video")
-          if let notice = controller.providerBlock { LiveProviderBlockNoticeView(notice: notice) }
-        }
-      }
+      if !isMini { LivePlayerWaiting(posterURL: posterURL, notice: controller.providerBlock).transition(.opacity) }
     case let .failed(message):
-      LivePlayerFailureView(controller: controller, coordinator: coordinator, dependencies: dependencies, message: message)
+      if !isMini {
+        LivePlayerFailureView(controller: controller, coordinator: coordinator, dependencies: dependencies, posterURL: posterURL, message: message)
+      }
     case .ready, .playing, .paused:
       EmptyView()
     }

@@ -20,6 +20,8 @@ struct LiveDanmakuJumpPrompt: View {
             Label("Undo", systemImage: "arrow.uturn.backward")
           }
           .buttonStyle(.borderedProminent)
+          .tint(.white)
+          .foregroundStyle(.black)
           .controlSize(.mini)
         }
       } else if let offer {
@@ -31,9 +33,9 @@ struct LiveDanmakuJumpPrompt: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-    .padding(.leading, 12)
+    .padding(.leading, LiveSpace.small)
     .padding(.bottom, 64)
-    .animation(.easeOut(duration: 0.2), value: offer?.key)
+    .liveMotion(.quick, value: offer?.key)
     .onChange(of: controller.video.id) { used = [] }
   }
 
@@ -57,11 +59,11 @@ struct LiveDanmakuJumpPrompt: View {
   }
 
   private func pill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-    HStack(spacing: 8) { content() }
-      .font(.caption.weight(.medium))
+    HStack(spacing: LiveSpace.tight) { content() }
+      .liveText(.detail).fontWeight(.semibold)
       .foregroundStyle(.white)
-      .padding(.horizontal, 12)
-      .padding(.vertical, 6)
+      .padding(.horizontal, LiveSpace.small)
+      .padding(.vertical, LiveSpace.tight)
       .background(.black.opacity(0.75), in: Capsule())
       .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
   }
