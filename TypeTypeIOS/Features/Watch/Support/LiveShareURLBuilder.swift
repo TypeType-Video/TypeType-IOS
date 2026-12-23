@@ -22,10 +22,15 @@ enum LiveShareURLBuilder {
     if basePath.hasSuffix("/api") {
       basePath.removeLast(4)
     }
-    components.path = "\(basePath)/watch"
-    components.queryItems = [
-      URLQueryItem(name: "v", value: LivePluginLink.watchParameter(for: sourceURL) ?? sourceURL),
-    ]
+    if let twitch = LiveTwitchLink.target(for: source) {
+      components.path = "\(basePath)/twitch/watch"
+      components.queryItems = [twitch.watchParameter]
+    } else {
+      components.path = "\(basePath)/watch"
+      components.queryItems = [
+        URLQueryItem(name: "v", value: LivePluginLink.watchParameter(for: sourceURL) ?? sourceURL),
+      ]
+    }
     components.fragment = nil
     return components.url ?? source
   }
