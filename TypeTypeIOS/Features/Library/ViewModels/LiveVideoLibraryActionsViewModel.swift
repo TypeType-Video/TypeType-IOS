@@ -36,7 +36,8 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
     } catch is CancellationError {
       return
     } catch {
-      errorMessage = text(for: error)
+      // Nobody asked for this read: a message over the video would interrupt for nothing. The signs stay neutral.
+      isInWatchLater = false
     }
     isLoading = false
   }
@@ -82,6 +83,6 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The library could not be updated."
+      ?? String(localized: "The library could not be updated.")
   }
 }

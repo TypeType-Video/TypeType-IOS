@@ -23,4 +23,17 @@ final class LiveVideoLibraryActionsViewModelTests: XCTestCase {
     XCTAssertNil(viewModel.reaction)
     XCTAssertTrue(viewModel.isInWatchLater)
   }
+
+  func testAFailedFirstReadStaysQuiet() async {
+    let library = LiveLibraryServiceStub()
+    library.watchLaterError = URLError(.badServerResponse)
+    let viewModel = LiveVideoLibraryActionsViewModel(
+      video: LiveVideoItemFixture.make(), library: library, reactions: LiveVideoReactions(library: library, dislikes: nil)
+    )
+
+    await viewModel.prepare()
+
+    XCTAssertNil(viewModel.errorMessage)
+    XCTAssertFalse(viewModel.isLoading)
+  }
 }
