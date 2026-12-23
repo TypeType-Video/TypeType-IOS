@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LiveChannelBanner: View {
-  static let aspectRatio: CGFloat = 16 / 6
+  @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.themePalette) private var palette
   let url: URL?
 
@@ -9,7 +9,7 @@ struct LiveChannelBanner: View {
     GeometryReader { proxy in
       // At rest the banner starts below the bar: the gap above it is filled by stretching, so the picture runs
       // behind the bar and keeps growing when the page is pulled down.
-      let stretch = max(proxy.frame(in: .scrollView).minY, 0)
+      let stretch = max(proxy.frame(in: .global).minY, 0)
       LiveRemoteImage(url: url)
         .frame(width: proxy.size.width, height: proxy.size.height + stretch)
         .overlay {
@@ -26,7 +26,24 @@ struct LiveChannelBanner: View {
         }
         .offset(y: -stretch)
     }
-    .aspectRatio(Self.aspectRatio, contentMode: .fit)
+    .aspectRatio(sizeClass == .regular ? 5 : 16 / 6, contentMode: .fit)
     .accessibilityHidden(true)
+  }
+}
+
+// The colour of the channel goes on under its name and fades into the page.
+struct LiveChannelLight: View {
+  let url: URL?
+
+  var body: some View {
+    LiveRemoteImage(url: url)
+      .frame(height: 360)
+      .blur(radius: 60, opaque: true)
+      .opacity(0.4)
+      .mask { LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom) }
+      .padding(.horizontal, -LiveSpace.wide)
+      .padding(.top, -120)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 }
