@@ -48,16 +48,12 @@ struct LiveAdminUserView: View {
           Button("Save role") { Task { await viewModel.saveRole() } }
             .disabled(isCurrentUser || viewModel.isBusy)
         }
-        LabeledContent(
-          "Content access",
-          value: viewModel.user.accessMode == "allow_list"
-            ? "Allow list"
-            : "Unrestricted"
-        )
-        LabeledContent(
-          "Email",
-          value: viewModel.user.verified ? "Verified" : "Unverified"
-        )
+        LabeledContent("Content access") {
+          Text(viewModel.user.accessMode == "allow_list" ? "Allow list" : "Unrestricted")
+        }
+        LabeledContent("Email") {
+          Text(viewModel.user.verified ? "Verified" : "Unverified")
+        }
         NavigationLink("Configure allow list") {
           LiveAdminUserAccessView(
             userID: viewModel.user.id,

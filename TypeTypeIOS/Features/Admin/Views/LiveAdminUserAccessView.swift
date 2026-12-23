@@ -29,8 +29,8 @@ struct LiveAdminUserAccessView: View {
     .task { await viewModel.prepare() }
     .sheet(item: $editor) { item in
       LiveAdminAllowedItemEditor(
-        title: item == .channel ? "Add channel" : "Add playlist",
-        label: item == .channel ? "Channel" : "Playlist",
+        title: item == .channel ? String(localized: "Add channel") : String(localized: "Add playlist"),
+        label: item == .channel ? String(localized: "Channel") : String(localized: "Playlist"),
         onSave: item == .channel
           ? viewModel.addChannel
           : viewModel.addPlaylist

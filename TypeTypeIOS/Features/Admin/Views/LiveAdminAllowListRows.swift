@@ -5,7 +5,7 @@ struct LiveAdminAllowedChannelRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(item.name ?? "Channel")
+      Text(item.name ?? String(localized: "Channel"))
         .liveText(.title)
       Text(item.url)
         .liveText(.detail)
@@ -20,7 +20,7 @@ struct LiveAdminAllowedPlaylistRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(item.title ?? "Playlist")
+      Text(item.title ?? String(localized: "Playlist"))
         .liveText(.title)
       if let uploader = item.uploaderName {
         Text(uploader)

@@ -51,7 +51,7 @@ final class LiveAdminSettingsViewModel: ObservableObject {
       let updated = try await service.updateSettings(draft)
       saved = updated
       self.draft = updated
-      message = "Instance settings saved"
+      message = String(localized: "Instance settings saved")
     } catch {
       errorMessage = text(for: error)
     }

@@ -19,9 +19,9 @@ struct LiveAdminSessionRow: View {
           .accessibilityHidden(true)
       }
       VStack(alignment: .leading, spacing: 2) {
-        HStack(alignment: .firstTextBaseline) {
+        LiveValueRow {
           Text(session.username ?? String(localized: "Anonymous")).liveText(.strong)
-          Spacer(minLength: LiveSpace.tight)
+        } value: {
           Text(activityDate.formatted(.relative(presentation: .named)))
             .liveText(.detail)
             .foregroundStyle(.secondary)

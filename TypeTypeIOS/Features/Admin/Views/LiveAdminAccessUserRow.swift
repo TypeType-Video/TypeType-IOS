@@ -4,7 +4,7 @@ struct LiveAdminAccessUserRow: View {
   let user: LiveAdminAllowListUser
 
   var body: some View {
-    HStack(spacing: LiveSpace.small) {
+    LiveValueRow {
       VStack(alignment: .leading, spacing: 2) {
         Text(user.name)
           .liveText(.strong)
@@ -13,7 +13,7 @@ struct LiveAdminAccessUserRow: View {
           .liveText(.detail)
           .foregroundStyle(.secondary)
       }
-      Spacer()
+    } value: {
       Text(
         user.accessMode == "allow_list"
           ? "Restricted"
