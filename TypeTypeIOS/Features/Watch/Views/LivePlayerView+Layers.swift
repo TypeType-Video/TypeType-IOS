@@ -84,7 +84,8 @@ extension LivePlayerView {
       LivePlayerQualityMenu(controller: controller)
     }
     .padding(LiveSpace.tight)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    // The system controls keep their own buttons in both top corners.
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: controller.drawsOwnControls ? .topLeading : .top)
   }
 
   var pictureInPictureAction: (() -> Void)? {
