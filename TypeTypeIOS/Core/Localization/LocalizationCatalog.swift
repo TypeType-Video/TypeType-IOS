@@ -152,7 +152,6 @@ enum LocalizationCatalog {
     "Channels",
     "Group actions for %@",
     "Manage groups for %@",
-    "1 channel",
     "%lld channels",
     "Recommended",
     "Continue watching",

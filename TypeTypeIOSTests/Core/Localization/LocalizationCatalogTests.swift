@@ -39,4 +39,24 @@ final class LocalizationCatalogTests: XCTestCase {
     XCTAssertTrue(keys.contains("Comments"))
     XCTAssertTrue(keys.contains("%lld replies"))
   }
+
+  func testEveryEnglishKeyHasAFrenchTranslation() {
+    let english = Set(LocalizationCatalog.table(for: "en").keys)
+    let french = Set(LocalizationCatalog.table(for: "fr").keys)
+
+    XCTAssertEqual(english.symmetricDifference(french), [])
+  }
+
+  func testCountedKeysFollowTheSingularInFrench() throws {
+    let path = try XCTUnwrap(Bundle.main.path(forResource: "fr", ofType: "lproj"))
+    let french = try XCTUnwrap(Bundle(path: path))
+
+    for (key, one) in [
+      "%lld reports": "1 signalement", "%lld users": "1 utilisateur", "%lld history entries": "1 entrée d’historique",
+      "%lld already watched": "1 déjà vue", "%lld channels": "1 chaîne",
+    ] {
+      let format = french.localizedString(forKey: key, value: nil, table: nil)
+      XCTAssertEqual(String(format: format, locale: Locale(identifier: "fr_FR"), 1), one)
+    }
+  }
 }

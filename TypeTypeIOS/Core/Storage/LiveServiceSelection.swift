@@ -156,6 +156,6 @@ final class LiveServiceSelection: ObservableObject {
 
   private static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The default service could not be updated."
+      ?? String(localized: "The default service could not be updated.")
   }
 }
