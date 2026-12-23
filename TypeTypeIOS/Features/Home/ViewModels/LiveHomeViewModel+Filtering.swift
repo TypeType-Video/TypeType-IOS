@@ -32,6 +32,6 @@ extension LiveHomeViewModel {
 
   static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Recommendations could not be loaded."
+      ?? String(localized: "Recommendations could not be loaded.")
   }
 }
