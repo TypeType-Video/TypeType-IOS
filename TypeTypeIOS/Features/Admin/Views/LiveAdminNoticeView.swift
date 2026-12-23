@@ -15,16 +15,25 @@ struct LiveAdminNoticeView: View {
           Text("Maintenance").tag("maintenance")
           Text("Restarting").tag("restart")
         }
+        .tint(.secondary)
         TextField("Message (optional)", text: $message, axis: .vertical)
           .lineLimit(1...3)
-        Button("Send to everyone") { Task { await run { try await service.announce(request) } } }
-          .disabled(busy)
-        Button("Clear the notice", role: .destructive) { Task { await run { try await service.clearNotice() } } }
-          .disabled(busy)
       } footer: {
         Text(verbatim: result ?? String(localized: "Every open app shows the notice at once, and again when it connects."))
           .liveSettingsFooter()
       }
+      LiveSection {
+        Button { Task { await run { try await service.announce(request) } } } label: {
+          Text("Send to everyone").frame(maxWidth: .infinity)
+        }
+        .liveProminentButton()
+        .liveBareRow()
+        Button("Clear the notice") { Task { await run { try await service.clearNotice() } } }
+          .tint(.primary)
+          .frame(maxWidth: .infinity, minHeight: LiveTarget.minimum)
+          .liveBareRow()
+      }
+      .disabled(busy)
     }
     .liveGroupedList()
     .navigationTitle("Server notice")
@@ -78,13 +87,15 @@ struct LiveAdminRecommenderView: View {
             if let text = comment.comment {
               VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: text)
-                Text(verbatim: "\(name(comment.algorithmId)) · \(comment.verdict)").font(.footnote).foregroundStyle(.secondary)
+                Text(verbatim: "\(name(comment.algorithmId)) · \(comment.verdict)").liveText(.detail).foregroundStyle(.secondary)
               }
             }
           }
         } header: { Text("Opinions").liveSectionHeader() }
       }
-      if failed { Text("The algorithm could not be loaded.").foregroundStyle(.secondary) }
+      if failed {
+        LivePageNotice(.failure, title: "The algorithm could not be loaded.").listRowBackground(Color.clear)
+      }
     }
     .liveGroupedList()
     .navigationTitle("Algorithm")

@@ -67,6 +67,6 @@ final class LiveAdminSettingsViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Admin settings could not be updated."
+      ?? String(localized: "Admin settings could not be updated.")
   }
 }

@@ -6,9 +6,9 @@ struct LiveAdminAllowedChannelRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(item.name ?? "Channel")
-        .font(.headline)
+        .liveText(.title)
       Text(item.url)
-        .font(.caption)
+        .liveText(.detail)
         .foregroundStyle(.secondary)
         .lineLimit(2)
     }
@@ -21,14 +21,14 @@ struct LiveAdminAllowedPlaylistRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(item.title ?? "Playlist")
-        .font(.headline)
+        .liveText(.title)
       if let uploader = item.uploaderName {
         Text(uploader)
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
       Text(item.url)
-        .font(.caption2)
+        .liveText(.detail)
         .foregroundStyle(.tertiary)
         .lineLimit(2)
     }

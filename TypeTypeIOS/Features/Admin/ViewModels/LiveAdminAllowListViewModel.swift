@@ -191,6 +191,6 @@ final class LiveAdminAllowListViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The allow list could not be updated."
+      ?? String(localized: "The allow list could not be updated.")
   }
 }

@@ -11,7 +11,7 @@ struct LiveAdminSettingsView: View {
 
   var body: some View {
     content
-      .navigationTitle("Instance settings")
+      .navigationTitle("Server settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -38,15 +38,7 @@ struct LiveAdminSettingsView: View {
     case .idle, .loading:
       TypeTypeSkeletonList(layout: .settings, count: 8)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Settings unavailable", systemImage: "server.rack")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Settings unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       if let value = viewModel.draft {
         LiveAdminSettingsForm(
