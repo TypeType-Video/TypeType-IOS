@@ -1,133 +1,89 @@
 import SwiftUI
-import UIKit
 
 struct ServerSetupView: View {
-  @Environment(\.themePalette) var palette
   @ObservedObject var coordinator: RootCoordinator
   @StateObject private var viewModel = ServerSetupViewModel()
   @State var pendingRemoval: ServerProfile?
-  @Environment(\.colorScheme) private var colorScheme
+  @FocusState private var field: Field?
+
+  private enum Field { case address, name }
 
   var body: some View {
-    ZStack {
-      AuthBackdrop(isLight: colorScheme == .light)
-
-      ScrollView {
-        VStack(spacing: 22) {
-          header
-          connectCard
-          if !coordinator.servers.isEmpty {
-            savedServers
-          }
+    LiveWelcomeStage(
+      television: television, title: Text("Where is your TypeType?"),
+      subtitle: Text("Choose the instance that keeps your account and private data."), isTyping: field != nil
+    ) {
+      VStack(spacing: LiveSpace.small) {
+        LiveWelcomeField(prompt: "Server address", icon: "globe", text: $viewModel.url, contentType: .URL, keyboard: .URL)
+          .focused($field, equals: .address)
+          .submitLabel(.go)
+          .onSubmit(connect)
+          .accessibilityIdentifier("live.server.url")
+        answer
+        if isFound {
+          LiveWelcomeField(prompt: "Name (optional)", icon: "tag", text: $viewModel.name, contentType: .organizationName, capitalization: .words)
+            .focused($field, equals: .name)
+            .submitLabel(.go)
+            .onSubmit(connect)
+            .accessibilityIdentifier("live.server.name")
+            .transition(.opacity)
         }
-        .frame(maxWidth: 520)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 54)
-        .frame(maxWidth: .infinity)
+        LiveWelcomeButton(title: "Connect", isBusy: viewModel.isConnecting, action: connect)
+          .disabled(!viewModel.canConnect)
+          .accessibilityIdentifier("live.server.connect")
       }
-      .scrollDismissesKeyboard(.interactively)
+      if !coordinator.servers.isEmpty { savedServers }
     }
-    .tint(palette.accent)
-    .onChange(of: viewModel.url) {
-      viewModel.clearError()
-      coordinator.connectionError = nil
-    }
+    .liveMotion(.natural, value: viewModel.check)
+    .task(id: viewModel.url) { await viewModel.verify(using: coordinator) }
     .alert(item: $pendingRemoval) { server in
       Alert(
         title: Text("Remove \(server.name)?"),
-        message: Text(
-          "This removes the instance and its saved session from this device."
-        ),
-        primaryButton: .destructive(Text("Remove")) {
-          coordinator.deleteServer(server)
-        },
+        message: Text("This removes the instance and its saved session from this device."),
+        primaryButton: .destructive(Text("Remove")) { coordinator.deleteServer(server) },
         secondaryButton: .cancel()
       )
     }
   }
 
-  private var header: some View {
-    VStack(spacing: 12) {
-      Image("TypeTypeLogo")
-        .resizable()
-        .scaledToFit()
-        .frame(width: 82, height: 82)
-        .accessibilityHidden(true)
-      Text("Connect to TypeType")
-        .font(.largeTitle.bold())
-        .multilineTextAlignment(.center)
-      Text("Choose the instance that keeps your account and private data.")
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
+  private var isFound: Bool {
+    if case .found = viewModel.check { return true }
+    return false
+  }
+
+  private var television: LiveLittleTelevision.State {
+    if viewModel.errorMessage != nil { return .snow }
+    switch viewModel.check {
+    case .idle: return .testCard
+    case .checking: return .zapping
+    case let .found(metadata): return .tuned(metadata.logoURL)
+    case .silent: return .snow
     }
   }
 
-  private var connectCard: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text("TypeType instance")
-        .font(.headline)
-      serverField(
-        "Name (optional)",
-        text: $viewModel.name,
-        contentType: .organizationName,
-        identifier: "live.server.name"
-      )
-      serverField(
-        "Server address",
-        text: $viewModel.url,
-        contentType: .URL,
-        identifier: "live.server.url"
-      )
-      Text("You can enter a domain or a complete address. TypeType verifies the instance before saving it.")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-
-      if let message =
-        viewModel.errorMessage ?? coordinator.connectionError {
-        Label(message, systemImage: "exclamationmark.triangle.fill")
-          .font(.footnote)
-          .foregroundStyle(.red)
-      }
-
-      Button {
-        Task {
-          await viewModel.connect(using: coordinator)
+  @ViewBuilder private var answer: some View {
+    if let message = viewModel.errorMessage ?? coordinator.connectionError {
+      Text(message).liveText(.detail).foregroundStyle(.red).multilineTextAlignment(.center)
+    } else {
+      switch viewModel.check {
+      case .idle:
+        EmptyView()
+      case .checking:
+        Text("Checking instance…").liveText(.detail).foregroundStyle(.secondary)
+      case .silent:
+        Text("Nothing answers at this address yet.").liveText(.detail).foregroundStyle(.secondary)
+      case let .found(metadata):
+        VStack(spacing: 2) {
+          Text(verbatim: metadata.name).liveText(.title)
+          Text(metadata.guestAllowed ? "Open to guests" : "An account is needed").liveText(.detail).foregroundStyle(.secondary)
         }
-      } label: {
-        HStack {
-          if viewModel.isConnecting {
-            ProgressView()
-              .controlSize(.small)
-          }
-          (viewModel.isConnecting ? Text("Checking instance…") : Text("Connect"))
-            .fontWeight(.semibold)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 46)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("live.server.found")
       }
-      .liveProminentButton()
-      .disabled(!viewModel.canConnect)
-      .accessibilityIdentifier("live.server.connect")
     }
-    .liveCard()
   }
 
-  private func serverField(
-    _ title: String,
-    text: Binding<String>,
-    contentType: UITextContentType,
-    identifier: String
-  ) -> some View {
-    TextField(title, text: text)
-      .textContentType(contentType)
-      .textInputAutocapitalization(.never)
-      .autocorrectionDisabled()
-      .keyboardType(contentType == .URL ? .URL : .default)
-      .padding(.horizontal, 13)
-      .frame(minHeight: 48)
-      .background(.primary.opacity(0.055))
-      .clipShape(RoundedRectangle(cornerRadius: 10))
-      .accessibilityIdentifier(identifier)
+  private func connect() {
+    Task { await viewModel.connect(using: coordinator) }
   }
 }
