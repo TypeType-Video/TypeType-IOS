@@ -16,12 +16,12 @@ struct LiveWaitingTelevision<Picture: View>: View {
   var body: some View {
     ZStack(alignment: .topLeading) {
       screen
-      TelevisionAntenna()
+      LiveTelevisionAntenna()
         .stroke(.tint, style: StrokeStyle(lineWidth: unit * 13, lineCap: .round))
         .rotationEffect(.degrees(turn == 0 ? 0 : tilt), anchor: UnitPoint(x: 0.5, y: 72 / 256))
-      TelevisionCabinet().stroke(.tint, lineWidth: unit * 13)
-      knob(y: 116, degrees: Double(turn) * 45)
-      knob(y: 164, degrees: Double(turn) * -15)
+      LiveTelevisionCabinet().stroke(.tint, lineWidth: unit * 13)
+      LiveTelevisionKnob(unit: unit, angle: noSignal ? 0 : Double(turn) * 45).offset(x: unit * 174, y: unit * 102)
+      LiveTelevisionKnob(unit: unit, angle: noSignal ? 0 : Double(turn) * -15).offset(x: unit * 174, y: unit * 150)
     }
     .frame(width: size, height: size)
     .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.45), value: turn)
@@ -68,41 +68,5 @@ struct LiveWaitingTelevision<Picture: View>: View {
     .frame(width: unit * 111, height: unit * 127)
     .clipped()
     .id(channel.id)
-  }
-
-  private func knob(y: CGFloat, degrees: Double) -> some View {
-    Circle()
-      .fill(.tint)
-      .overlay(alignment: .top) {
-        Capsule().fill(.background).frame(width: unit * 5, height: unit * 11).padding(.top, unit * 2)
-      }
-      .frame(width: unit * 28, height: unit * 28)
-      .rotationEffect(.degrees(noSignal ? 0 : degrees))
-      .offset(x: unit * 174, y: unit * (y - 14))
-  }
-}
-
-private struct TelevisionAntenna: Shape {
-  func path(in rect: CGRect) -> Path {
-    let unit = rect.width / 256
-    return Path { path in
-      path.move(to: CGPoint(x: 80 * unit, y: 24 * unit))
-      path.addLine(to: CGPoint(x: 128 * unit, y: 72 * unit))
-      path.addLine(to: CGPoint(x: 176 * unit, y: 24 * unit))
-    }
-  }
-}
-
-private struct TelevisionCabinet: Shape {
-  func path(in rect: CGRect) -> Path {
-    let unit = rect.width / 256
-    return Path { path in
-      path.addRoundedRect(
-        in: CGRect(x: 32 * unit, y: 72 * unit, width: 192 * unit, height: 136 * unit),
-        cornerSize: CGSize(width: 8 * unit, height: 8 * unit)
-      )
-      path.move(to: CGPoint(x: 152 * unit, y: 72 * unit))
-      path.addLine(to: CGPoint(x: 152 * unit, y: 208 * unit))
-    }
   }
 }
