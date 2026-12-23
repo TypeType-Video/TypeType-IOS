@@ -14,6 +14,7 @@ final class LiveHistoryViewModel: ObservableObject {
   @Published private(set) var state = State.idle
   @Published private(set) var items: [LiveHistoryItem] = []
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
   @Published private(set) var canLoadMore = false
   @Published private(set) var errorMessage: String?
   // How many plays answer the search on screen, and how many the whole history holds, when the server says it.
@@ -79,6 +80,7 @@ final class LiveHistoryViewModel: ObservableObject {
       fetchedCount = page.count
       items = collapsedToLatest(page)
       canLoadMore = page.count >= pageSize
+      moreFailed = false
       state = .loaded
     } catch is CancellationError {
       return
@@ -87,9 +89,10 @@ final class LiveHistoryViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
-    guard canLoadMore, !isLoadingMore else { return }
+  func loadMore(retrying: Bool = false) async {
+    guard canLoadMore, !isLoadingMore, retrying || !moreFailed else { return }
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await request(offset: fetchedCount).items
@@ -100,7 +103,7 @@ final class LiveHistoryViewModel: ObservableObject {
     } catch is CancellationError {
       return
     } catch {
-      errorMessage = message(for: error)
+      moreFailed = true
     }
   }
 
@@ -165,7 +168,7 @@ final class LiveHistoryViewModel: ObservableObject {
 
   private func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "History could not be updated."
+      ?? String(localized: "History could not be updated.")
   }
 }
 
