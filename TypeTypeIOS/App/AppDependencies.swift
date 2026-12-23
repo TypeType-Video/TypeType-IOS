@@ -111,6 +111,12 @@ final class AppDependencies {
       startQuality: startQuality
     )
   }
+  @MainActor lazy var thumbnailAnchors = LiveThumbnailAnchors()
+  @MainActor lazy var linkRouter = LiveLinkRouter(
+    resolve: { [weak self] url in await self?.destination(of: url) },
+    play: { [weak self] in self?.playbackCoordinator.open($0) },
+    makeRoom: { [weak self] in self?.playbackCoordinator.minimize() }
+  )
   @MainActor
   lazy var playbackCoordinator: LivePlaybackCoordinator = {
     let coordinator = LivePlaybackCoordinator(

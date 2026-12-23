@@ -47,7 +47,7 @@ extension RootCoordinator {
         state = .authentication
       } else {
         connectionError =
-          "The instance is still unavailable. Downloads remain available offline."
+          String(localized: "The instance is still unavailable. Downloads remain available offline.")
       }
     }
   }
@@ -87,7 +87,7 @@ extension RootCoordinator {
     } catch {
       if restoresSession, restoreOfflineSession(for: server) {
         connectionError =
-          "The instance is unavailable. Downloads remain available offline."
+          String(localized: "The instance is unavailable. Downloads remain available offline.")
         return
       }
       connectionError = error.localizedDescription
@@ -125,7 +125,7 @@ extension RootCoordinator {
         state = .authentication
       } else if restoreOfflineSession(for: server) {
         connectionError =
-          "The instance is unavailable. Downloads remain available offline."
+          String(localized: "The instance is unavailable. Downloads remain available offline.")
       } else {
         currentUser = nil
         isUsingOfflineSession = false
@@ -196,7 +196,7 @@ extension RootCoordinator {
     var errorDescription: String? {
       switch self {
       case .unavailable:
-        return "Account profiles are unavailable on this instance."
+        return String(localized: "Account profiles are unavailable on this instance.")
       }
     }
   }

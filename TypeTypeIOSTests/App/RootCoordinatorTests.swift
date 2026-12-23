@@ -35,6 +35,20 @@ final class RootCoordinatorTests: XCTestCase {
     XCTAssertEqual(dependencies.serverStore.allServers().count, 2)
   }
 
+  func testATypedAddressIsCheckedBeforeConnecting() async throws {
+    let coordinator = RootCoordinator(dependencies: try makeDependencies())
+    let setup = ServerSetupViewModel(settling: .zero)
+    setup.url = "tv"
+    await setup.verify(using: coordinator)
+    XCTAssertEqual(setup.check, .idle)
+
+    setup.url = "beta.example.test"
+    await setup.verify(using: coordinator)
+    guard case let .found(metadata) = setup.check else { return XCTFail("The address answered.") }
+    XCTAssertEqual(metadata.name, "TypeType")
+    XCTAssertEqual(coordinator.state, .booting)
+  }
+
   func testConnectLoginRestoreAndLogoutLifecycle() async throws {
     let dependencies = try makeDependencies()
     let coordinator = RootCoordinator(dependencies: dependencies)
