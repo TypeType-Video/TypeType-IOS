@@ -42,15 +42,7 @@ struct LiveProfileView: View {
     case .idle, .loading:
       TypeTypeSkeletonList(layout: .settings, count: 8)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Profile unavailable", systemImage: "person.crop.circle.badge.xmark")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Profile unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       form
     }

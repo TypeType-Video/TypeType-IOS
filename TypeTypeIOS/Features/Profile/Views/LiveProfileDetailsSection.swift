@@ -18,7 +18,7 @@ struct LiveProfileDetailsSection: View {
       .accessibilityIdentifier("live.profile.bio")
       HStack {
         Text("Visible to people who open your public profile.")
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
         Spacer()
         Text("\(viewModel.bio.count)/500")
@@ -27,6 +27,8 @@ struct LiveProfileDetailsSection: View {
             viewModel.bio.count > 500 ? .red : .secondary
           )
       }
+    } header: { Text("Public profile").liveSectionHeader() }
+    Section {
       Button {
         Task { await viewModel.saveProfile() }
       } label: {
@@ -44,7 +46,8 @@ struct LiveProfileDetailsSection: View {
           || viewModel.publicUsername.count > 64
           || viewModel.bio.count > 500
       )
+      .liveBareRow()
       .accessibilityIdentifier("live.profile.save")
-    } header: { Text("Public profile").liveSectionHeader() }
+    }
   }
 }

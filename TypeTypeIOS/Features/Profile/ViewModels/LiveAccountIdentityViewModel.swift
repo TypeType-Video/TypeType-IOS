@@ -65,6 +65,6 @@ final class LiveAccountIdentityViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The account identity could not be updated."
+      ?? String(localized: "The account identity could not be updated.")
   }
 }

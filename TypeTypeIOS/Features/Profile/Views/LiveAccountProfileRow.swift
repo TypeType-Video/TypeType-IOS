@@ -9,31 +9,38 @@ struct LiveAccountProfileRow: View {
   let onDelete: () -> Void
 
   var body: some View {
-    HStack(spacing: 12) {
-      Image(systemName: profile.isActive ? "checkmark.circle.fill" : "person.crop.circle")
-        .font(.title3)
-        .foregroundStyle(profile.isActive ? Color.accentColor : Color.secondary)
-      VStack(alignment: .leading, spacing: 3) {
-        Text(profile.name)
-          .font(.body.weight(.semibold))
-        HStack(spacing: 6) {
-          if profile.isDefault {
-            tag("Default", fill: Color.secondary.opacity(0.2))
+    HStack(spacing: LiveSpace.small) {
+      Button(action: onSwitch) {
+        HStack(spacing: LiveSpace.small) {
+          LiveToolbarAvatar(user: picture, size: LiveTarget.minimum)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: profile.name).liveText(.strong)
+            if profile.isDefault {
+              Text("Opens first").liveText(.detail).foregroundStyle(.secondary)
+            }
           }
+          Spacer(minLength: 0)
           if profile.isActive {
-            tag("Active", fill: Color.accentColor.opacity(0.16))
+            Image(systemName: "checkmark").fontWeight(.semibold)
+          } else if isSwitching {
+            ProgressView()
           }
         }
+        .contentShape(Rectangle())
       }
-      Spacer()
-      if isSwitching && !profile.isActive {
-        ProgressView()
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .combine)
+      .accessibilityHint(profile.isActive ? Text("This profile is active.") : Text("Switch to profile"))
+      .accessibilityAddTraits(profile.isActive ? .isSelected : [])
+      Menu {
+        actions
+      } label: {
+        Image(systemName: "ellipsis")
+          .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
+          .contentShape(Rectangle())
       }
-    }
-    .padding(.vertical, 2)
-    .contentShape(Rectangle())
-    .onTapGesture {
-      onSwitch()
+      .tint(.primary)
+      .accessibilityLabel("More actions")
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       if !profile.isActive {
@@ -56,48 +63,32 @@ struct LiveAccountProfileRow: View {
       }
       .tint(.blue)
     }
-    .contextMenu {
-      if !profile.isActive {
-        Button {
-          onSwitch()
-        } label: {
-          Label("Switch to profile", systemImage: "arrow.left.arrow.right.circle")
-        }
-      }
-      Button {
-        onSetDefault()
-      } label: {
-        Label("Set as default", systemImage: "star")
-      }
-      Button {
-        onRename()
-      } label: {
-        Label("Rename", systemImage: "pencil")
-      }
-      if !profile.isActive {
-        Button(role: .destructive) {
-          onDelete()
-        } label: {
-          Label("Delete profile", systemImage: "trash")
-        }
-      }
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel(profile.name)
-    .accessibilityValue("Profile")
-    .accessibilityHint(
-      profile.isActive
-        ? LocalizedStringKey("This profile is active.")
-        : LocalizedStringKey("Switch to profile")
-    )
-    .accessibilityAddTraits(profile.isActive ? [] : .isButton)
+    .contextMenu { actions }
   }
 
-  private func tag(_ title: LocalizedStringKey, fill: Color) -> some View {
-    Text(title)
-      .font(.caption.weight(.semibold))
-      .padding(.horizontal, 6)
-      .padding(.vertical, 2)
-      .background(fill, in: Capsule())
+  @ViewBuilder private var actions: some View {
+    if !profile.isDefault {
+      Button(action: onSetDefault) {
+        Label("Set as default", systemImage: "star")
+      }
+    }
+    Button {
+      onRename()
+    } label: {
+      Label("Rename", systemImage: "pencil")
+    }
+    if !profile.isActive {
+      Button(role: .destructive) {
+        onDelete()
+      } label: {
+        Label("Delete profile", systemImage: "trash")
+      }
+    }
+  }
+
+  private var picture: AuthUser {
+    AuthUser(
+      id: profile.id, role: .user, publicUsername: profile.publicUsername,
+      avatarURL: profile.avatarURL, avatarType: profile.avatarType, avatarCode: profile.avatarCode)
   }
 }

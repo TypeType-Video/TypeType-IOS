@@ -8,24 +8,21 @@ struct LiveProfileAvatarSection: View {
   let isBusy: Bool
   let onEmoji: (String) -> Void
   let onClear: () -> Void
+  @State private var choosesPhoto = false
 
-  @ViewBuilder private var profileAvatar: some View {
-    if let glyph = emojiAvatarGlyph {
-      Text(glyph)
-        .font(.system(size: 34))
-        .frame(width: 72, height: 72)
-        .background(palette.groupedSurface, in: Circle())
-        .overlay {
-          Circle().stroke(.separator, lineWidth: 1)
-        }
-    } else {
-      LiveRemoteImage(url: user?.avatarURL)
-        .frame(width: 72, height: 72)
-        .clipShape(Circle())
-        .overlay {
-          Circle().stroke(.separator, lineWidth: 1)
-        }
+  private var profileAvatar: some View {
+    Group {
+      if let glyph = emojiAvatarGlyph {
+        Text(glyph)
+          .font(.system(size: 52))
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(palette.groupedSurface)
+      } else {
+        LiveRemoteImage(url: user?.avatarURL)
+      }
     }
+    .frame(width: 104, height: 104)
+    .clipShape(Circle())
   }
 
   private var emojiAvatarGlyph: String? {
@@ -48,45 +45,54 @@ struct LiveProfileAvatarSection: View {
   ]
 
   var body: some View {
-    LiveSection {
-      HStack(spacing: 16) {
-        profileAvatar
-        VStack(alignment: .leading, spacing: 8) {
-          Text(user?.publicUsername ?? "TypeType user")
-            .font(.headline)
-          PhotosPicker(
-            selection: $selectedPhoto,
-            matching: .images
-          ) {
-            Label("Choose image", systemImage: "photo")
+    Section {
+      VStack(spacing: LiveSpace.regular) {
+        Menu {
+          Button("Choose image", systemImage: "photo") { choosesPhoto = true }
+          if hasAvatar {
+            Button("Clear avatar", systemImage: "trash", role: .destructive, action: onClear)
           }
-          .disabled(isBusy)
-        }
-      }
-      .padding(.vertical, 4)
-
-      ScrollView(.horizontal) {
-        HStack(spacing: 10) {
-          ForEach(emojis, id: \.1) { emoji, code in
-            Button {
-              onEmoji(code)
-            } label: {
-              Text(emoji)
-                .font(.title2)
-                .frame(width: 44, height: 44)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+        } label: {
+          profileAvatar
+            .overlay(alignment: .bottomTrailing) {
+              Image(systemName: isBusy ? "ellipsis" : "pencil")
+                .liveText(.strong)
+                .foregroundStyle(palette.background)
+                .frame(width: 32, height: 32)
+                .background(.primary, in: Circle())
             }
-            .buttonStyle(.plain)
-            .disabled(isBusy)
-            .accessibilityLabel("Use \(emoji) avatar")
+        }
+        .tint(.primary)
+        .disabled(isBusy)
+        .accessibilityLabel(Text("Avatar"))
+        .accessibilityHint(Text("Changes or removes your picture."))
+        .accessibilityIdentifier("live.profile.avatar")
+
+        ScrollView(.horizontal) {
+          HStack(spacing: LiveSpace.tight) {
+            ForEach(emojis, id: \.1) { emoji, code in
+              Button {
+                onEmoji(code)
+              } label: {
+                Text(emoji)
+                  .font(.title2)
+                  .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
+                  .background(.primary.opacity(code == user?.avatarCode ? 0.2 : 0.08), in: Circle())
+              }
+              .buttonStyle(LivePressStyle())
+              .disabled(isBusy)
+              .accessibilityLabel("Use \(emoji) avatar")
+              .accessibilityAddTraits(code == user?.avatarCode ? .isSelected : [])
+            }
           }
         }
-        .padding(.vertical, 2)
+        .scrollIndicators(.hidden)
       }
-      .scrollIndicators(.hidden)
-
-      Button("Clear avatar", role: .destructive, action: onClear)
-        .disabled(isBusy)
-    } header: { Text("Avatar").liveSectionHeader() }
+      .frame(maxWidth: .infinity)
+      .liveBareRow()
+    }
+    .photosPicker(isPresented: $choosesPhoto, selection: $selectedPhoto, matching: .images)
   }
+
+  private var hasAvatar: Bool { user?.avatarURL != nil || emojiAvatarGlyph != nil }
 }

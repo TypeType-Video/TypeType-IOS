@@ -70,7 +70,7 @@ final class LiveProfileViewModel: ObservableObject {
 
   func uploadAvatar(data: Data, mediaType: String) async {
     guard data.count <= 10 * 1_024 * 1_024 else {
-      errorMessage = "Choose an image smaller than 10 MB."
+      errorMessage = String(localized: "Choose an image smaller than 10 MB.")
       return
     }
     await perform(success: "Avatar updated") {
@@ -88,7 +88,7 @@ final class LiveProfileViewModel: ObservableObject {
   }
 
   func photoCouldNotBeRead() {
-    errorMessage = "This photo could not be read. Choose another one."
+    errorMessage = String(localized: "This photo could not be read. Choose another one.")
   }
 
   func dismissError() {
@@ -114,7 +114,7 @@ final class LiveProfileViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The profile could not be updated."
+      ?? String(localized: "The profile could not be updated.")
   }
 }
 

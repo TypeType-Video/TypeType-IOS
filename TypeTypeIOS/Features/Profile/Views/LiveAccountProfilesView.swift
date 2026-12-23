@@ -4,6 +4,7 @@ struct LiveAccountProfilesView: View {
   @ObservedObject var coordinator: RootCoordinator
   @StateObject private var viewModel: LiveAccountProfilesViewModel
   @State private var renamingProfile: AccountProfileItem?
+  @State private var isCreating = false
   @State private var renameText = ""
   @State private var isSwitching = false
   @State private var switchError: String?
@@ -20,11 +21,7 @@ struct LiveAccountProfilesView: View {
   var body: some View {
     List {
       if viewModel.isUnavailable {
-        ContentUnavailableView(
-          "Profiles unavailable",
-          systemImage: "person.2.slash",
-          description: Text("This instance does not offer account profiles.")
-        )
+        LivePageNotice(.empty, title: "Profiles unavailable", message: Text("This server does not offer account profiles."))
         .listRowBackground(Color.clear)
       } else if let profiles = viewModel.profiles {
         LiveSection {
@@ -41,55 +38,41 @@ struct LiveAccountProfilesView: View {
               onDelete: { Task { await viewModel.delete(profile) } }
             )
           }
-        } header: { Text("Profiles").liveSectionHeader() }
-      } else if viewModel.errorMessage == nil {
-        HStack {
-          Spacer()
-          ProgressView()
-          Spacer()
+        } footer: {
+          if let error = viewModel.errorMessage ?? switchError {
+            Text(verbatim: error).foregroundStyle(.red).accessibilityIdentifier("account-profiles.error")
+          } else {
+            Text("Each profile keeps its own history, subscriptions and library.")
+          }
         }
-        .listRowBackground(Color.clear)
+      } else if let error = viewModel.errorMessage {
+        LivePageNotice.failure("Profiles unavailable", message: error) { Task { await viewModel.load() } }
+          .listRowBackground(Color.clear)
+      } else {
+        ProgressView()
+          .frame(maxWidth: .infinity)
+          .listRowBackground(Color.clear)
       }
 
-      if !viewModel.isUnavailable {
-        LiveSection {
-          TextField("Name", text: $viewModel.newName)
-            .textInputAutocapitalization(.words)
-            .submitLabel(.done)
-            .onSubmit {
-              Task { await viewModel.create() }
-            }
-          Button {
-            Task { await viewModel.create() }
-          } label: {
-            if viewModel.isBusy {
-              ProgressView()
-            } else {
-              Label("Create profile", systemImage: "plus")
-            }
-          }
-          .disabled(
-            viewModel.isBusy
-              || viewModel.newName.trimmingCharacters(
-                in: .whitespacesAndNewlines
-              ).isEmpty
-          )
-        } header: { Text("New profile").liveSectionHeader() }
-      }
     }
     .liveGroupedList()
-    .navigationTitle("Profiles")
-    .overlay(alignment: .bottom) {
-      if let error = viewModel.errorMessage ?? switchError {
-        Text(error)
-          .font(.footnote.weight(.medium))
-          .foregroundStyle(.white)
-          .padding(.horizontal, 14)
-          .padding(.vertical, 9)
-          .background(.red.opacity(0.92), in: Capsule())
-          .padding(.bottom, 18)
-          .accessibilityIdentifier("account-profiles.error")
+    .navigationTitle("People on this account")
+    .toolbar {
+      if viewModel.profiles != nil {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("New profile", systemImage: "plus") { isCreating = true }
+            .tint(.primary)
+            .disabled(viewModel.isBusy)
+        }
       }
+    }
+    .alert("New profile", isPresented: $isCreating) {
+      TextField("Name", text: $viewModel.newName)
+        .textInputAutocapitalization(.words)
+      Button("Cancel", role: .cancel) { viewModel.newName = "" }
+      Button("Create") { Task { await viewModel.create() } }
+    } message: {
+      Text("Each profile keeps its own history, subscriptions and library.")
     }
     .task {
       await viewModel.load()
