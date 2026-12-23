@@ -47,6 +47,7 @@ struct LiveHomeView: View {
         .livePageBar("Home", showsTitle: isPastHeading)
         .toolbar { accountsToolbar }
         .liveRoutes()
+        .liveClearsMiniPlayer()
         .navigationDestination(item: $destination) { destination in
           LiveHomeDestinationView(destination: destination, coordinator: coordinator)
         }

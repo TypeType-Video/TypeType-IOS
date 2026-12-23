@@ -13,6 +13,7 @@ extension LiveLibraryView {
         onOpen: { section = $0 }
       )
       .liveRoutes()
+      .liveClearsMiniPlayer()
       .livePageBar("Library", showsTitle: isPastHeading)
       .toolbar {
         ToolbarItem(placement: .primaryAction) { editButton }
@@ -33,6 +34,7 @@ extension LiveLibraryView {
         sectionContent(item).environment(\.liveRouting, nil)
       }
       .liveRoutes()
+      .liveClearsMiniPlayer()
       .liveThemedPage()
       .navigationTitle("Library")
       .navigationBarTitleDisplayMode(.inline)

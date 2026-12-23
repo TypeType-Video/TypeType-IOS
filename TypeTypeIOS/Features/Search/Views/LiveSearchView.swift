@@ -33,6 +33,7 @@ struct LiveSearchView: View {
       .background(LiveThemeBackground().ignoresSafeArea())
       .loadsWatchProgress(viewModel.results.compactMap { if case let .video(video) = $0 { video } else { nil } })
       .liveRoutes()
+      .liveClearsMiniPlayer()
       .navigationTitle("Search")
       .toolbar(.hidden, for: .navigationBar)
       .onChange(of: viewModel.query) { viewModel.queryDidChange() }

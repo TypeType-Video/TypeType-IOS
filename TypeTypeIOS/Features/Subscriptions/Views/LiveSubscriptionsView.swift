@@ -35,6 +35,7 @@ struct LiveSubscriptionsView: View {
       content
         .liveThemedPage()
         .liveRoutes()
+        .liveClearsMiniPlayer()
         .livePageBar("Subscriptions", showsTitle: isPastHeading)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { viewMenu } }
         .navigationDestination(item: $destination, destination: page)
