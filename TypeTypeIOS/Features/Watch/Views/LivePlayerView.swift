@@ -53,6 +53,7 @@ struct LivePlayerView: View {
         noticeLayers
       }
     }
+    .liveTouchCloses(showsOptions) { showsOptions = false }
     .liveMotion(.quick, value: isQuiet)
     .onAppear {
       controller.fullscreen.isPageActive = followsDeviceRotation
@@ -79,10 +80,13 @@ struct LivePlayerView: View {
     )
     .frame(minWidth: isPad ? 400 : 340, minHeight: isPad ? 730 : 320)
     .presentationCompactAdaptation(horizontal: .sheet, vertical: .popover)
+    // A card given this no longer closes when the page around it is touched.
+    .presentationBackgroundInteraction(isSheet ? .enabled(upThrough: .medium) : .automatic)
   }
 
   // A card takes its smallest size, and on an iPad everything has to be in sight.
   private var isPad: Bool { horizontalSizeClass == .regular && verticalSizeClass == .regular }
+  private var isSheet: Bool { horizontalSizeClass == .compact && verticalSizeClass == .regular }
 
   var showsFullscreenLayout: Bool {
     controller.showsFullscreenLayout(verticalSizeClass: verticalSizeClass)

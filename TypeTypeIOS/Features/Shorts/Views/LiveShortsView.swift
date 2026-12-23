@@ -26,6 +26,7 @@ struct LiveShortsView: View {
         pages(hidden.visible(feed.shorts), insets: proxy.safeAreaInsets)
       }
     }
+    .liveTouchCloses(commented != nil) { commented = nil }
     .background(Color.black.ignoresSafeArea())
     .environment(\.colorScheme, .dark)
     .liveRoutes()

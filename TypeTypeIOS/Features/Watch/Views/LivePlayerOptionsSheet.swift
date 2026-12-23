@@ -67,6 +67,5 @@ struct LivePlayerOptionsSheet: View {
       if editor.isAvailable { sponsorBlockEditor = editor }
     }
     .presentationDetents([.medium, .large], selection: $detent)
-    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
   }
 }
