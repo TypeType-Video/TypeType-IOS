@@ -8,23 +8,32 @@ struct LiveChannelFamilyButton: View {
   @State private var allowed = false
   @State private var busy = false
   @State private var failed = false
+  @Environment(\.themePalette) private var palette
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Button {
-        Task { await allow() }
-      } label: {
-        Label(
-          allowed ? "In the family list" : "Add to the family list",
-          systemImage: allowed ? "checkmark" : "figure.2.and.child.holdinghands"
-        )
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
+      if allowed {
+        Label("In the family list", systemImage: "checkmark")
+          .liveText(.detail)
+          .foregroundStyle(.secondary)
+          .accessibilityIdentifier("live.channel.family")
+      } else {
+        Button {
+          Task { await allow() }
+        } label: {
+          Label("Add to the family list", systemImage: "figure.2.and.child.holdinghands")
+            .liveText(.strong)
+            .frame(maxWidth: .infinity, minHeight: LiveTarget.minimum)
+            .background(palette.groupedSurface, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .accessibilityIdentifier("live.channel.family")
       }
-      .buttonStyle(.bordered)
-      .disabled(allowed || busy)
-      .accessibilityIdentifier("live.channel.family")
       if failed {
         Text("The channel could not be added. Try again.")
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.red)
       }
     }
