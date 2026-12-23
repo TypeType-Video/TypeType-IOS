@@ -6,6 +6,7 @@ struct LiveLibraryStrip: View {
   let position: LivePagerPosition
   let count: (LiveLibrarySection) -> Int?
   let onSelect: (LiveLibrarySection) -> Void
+  @State private var width: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -23,12 +24,11 @@ struct LiveLibraryStrip: View {
           }
         }
         .padding(.horizontal, LiveSpace.regular)
-        // The counts arrive after the names and push the last ones out of sight.
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
-          reader.scrollTo(section, anchor: .center)
-        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
       }
       .scrollIndicators(.hidden)
+      // The counts arrive after the names and push the last ones out of sight.
+      .onChange(of: width) { reader.scrollTo(section, anchor: .center) }
       .onChange(of: section) { _, new in
         withAnimation(LiveMotion.natural.animation(reduced: reduceMotion)) { reader.scrollTo(new, anchor: .center) }
       }
