@@ -16,28 +16,17 @@ struct LiveCommentRow: View {
   }
 
   var body: some View {
-    if comment.isPinned {
-      // Pinned comments sit on their own card so they read as the creator's note, not as one more row.
-      VStack(alignment: .leading, spacing: 10) {
-        Label("Pinned", systemImage: "pin.fill")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.secondary)
-        content
-      }
-      .padding(14)
-      .background(palette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    } else {
-      content
-    }
-  }
-
-  private var content: some View {
-    HStack(alignment: .top, spacing: 11) {
+    HStack(alignment: .top, spacing: LiveSpace.small) {
       LiveRemoteImage(url: comment.authorAvatar)
         .frame(width: 38, height: 38)
         .clipShape(Circle())
 
-      VStack(alignment: .leading, spacing: 7) {
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
+        if comment.isPinned {
+          Label("Pinned", systemImage: "pin.fill")
+            .liveText(.detail)
+            .foregroundStyle(.secondary)
+        }
         authorLine
 
         LiveCommentText(
@@ -62,7 +51,7 @@ struct LiveCommentRow: View {
 
         if let errorMessage = thread.errorMessage {
           Text(errorMessage)
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.red)
         }
       }
@@ -74,7 +63,7 @@ struct LiveCommentRow: View {
     Button {
       Task { await threads.toggle(comment) }
     } label: {
-      HStack(spacing: 7) {
+      HStack(spacing: LiveSpace.tight) {
         if thread.isLoading {
           ProgressView()
             .controlSize(.small)
@@ -87,13 +76,13 @@ struct LiveCommentRow: View {
           Text("\(comment.replyCount) replies")
         }
       }
-      .font(.subheadline.weight(.semibold))
+      .liveText(.strong)
     }
     .disabled(thread.isLoading || comment.repliesPage?.isEmpty != false)
   }
 
   private var repliesList: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
       ForEach(thread.replies) { reply in
         LiveCommentReplyRow(
           comment: reply,
@@ -112,7 +101,7 @@ struct LiveCommentRow: View {
         .disabled(thread.isLoading)
       }
     }
-    .padding(.leading, 4)
+    .padding(.leading, LiveSpace.hair)
     .padding(.top, 3)
   }
 }

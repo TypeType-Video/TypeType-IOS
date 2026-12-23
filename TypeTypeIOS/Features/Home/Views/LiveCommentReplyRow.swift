@@ -10,25 +10,25 @@ struct LiveCommentReplyRow: View {
   let onOpenURL: (URL) -> Void
 
   var body: some View {
-    HStack(alignment: .top, spacing: 9) {
+    HStack(alignment: .top, spacing: LiveSpace.tight) {
       LiveRemoteImage(url: comment.authorAvatar)
         .frame(width: 30, height: 30)
         .clipShape(Circle())
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 6) {
+      VStack(alignment: .leading, spacing: LiveSpace.hair) {
+        HStack(spacing: LiveSpace.tight) {
           Button {
             guard !comment.authorURL.isEmpty else { return }
             onChannel(comment.authorURL)
           } label: {
             Text(comment.author)
-              .font(.caption.weight(.semibold))
+              .liveText(.detail).fontWeight(.semibold)
               .foregroundStyle(.primary)
           }
           .buttonStyle(.plain)
           .disabled(comment.authorURL.isEmpty)
           if !comment.publishedDisplay.isEmpty {
             Text(comment.publishedDisplay)
-              .font(.caption2)
+              .liveText(.detail)
               .foregroundStyle(.secondary)
           }
         }
