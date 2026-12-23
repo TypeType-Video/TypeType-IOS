@@ -3,6 +3,7 @@ import SwiftUI
 struct LivePlaybackQueueView: View {
   @Environment(\.themePalette) private var palette
   @ObservedObject var coordinator: LivePlaybackCoordinator
+  let deArrowStore: LiveDeArrowStore
   @State private var presentsQueue = false
 
   var body: some View {
@@ -10,39 +11,38 @@ struct LivePlaybackQueueView: View {
       Button {
         presentsQueue = true
       } label: {
-        HStack(spacing: 13) {
+        HStack(spacing: LiveSpace.small) {
           Image(systemName: "text.line.first.and.arrowtriangle.forward")
             .font(.title3)
-            .foregroundStyle(.tint)
-            .frame(width: 42, height: 42)
-            .background(.tint.opacity(0.14), in: Circle())
+            .foregroundStyle(.secondary)
+            .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
           VStack(alignment: .leading, spacing: 3) {
             Text(
               coordinator.queue.title.isEmpty
                 ? "Playback queue"
                 : coordinator.queue.title
             )
-            .font(.headline)
+            .liveText(.title)
             .lineLimit(1)
             Text("\(coordinator.queue.currentIndex + 1) of \(coordinator.queue.videos.count)")
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
           }
           Spacer()
           Image(systemName: "chevron.right")
-            .font(.footnote.weight(.semibold))
+            .liveText(.detail).fontWeight(.semibold)
             .foregroundStyle(.secondary)
         }
         .foregroundStyle(.primary)
-        .padding(14)
+        .padding(LiveSpace.small)
         .background(
           palette.surface,
-          in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+          in: RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous)
         )
       }
       .buttonStyle(.plain)
       .sheet(isPresented: $presentsQueue) {
-        LivePlaybackQueueSheet(coordinator: coordinator)
+        LivePlaybackQueueSheet(coordinator: coordinator, deArrowStore: deArrowStore)
       }
       .accessibilityIdentifier("live.playback.queue")
     }
