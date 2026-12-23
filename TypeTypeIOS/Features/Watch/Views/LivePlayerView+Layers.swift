@@ -71,9 +71,9 @@ extension LivePlayerView {
   // The controls bring their own way down; without them it stays on the picture.
   var showsPageButtons: Bool {
     guard !isQuiet else { return false }
-    guard controller.drawsOwnControls else { return !showsFullscreenLayout }
+    guard controller.drawsOwnPlayer else { return !showsFullscreenLayout }
     switch controller.state {
-    case .idle, .loading: return !controller.hasStartedPlaying
+    case .idle, .loading: return !controller.hasStartedPlaying || !controller.drawsOwnControls
     case .failed: return true
     case .ready, .playing, .paused: return false
     }
@@ -94,7 +94,7 @@ extension LivePlayerView {
     .padding(LiveSpace.tight)
     .padding(.horizontal, showsFullscreenLayout ? sideInset : 0)
     // The system controls keep their own buttons in both top corners.
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: controller.drawsOwnControls ? .topLeading : .top)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: controller.drawsOwnPlayer ? .topLeading : .top)
   }
 
   var pictureInPictureAction: (() -> Void)? {

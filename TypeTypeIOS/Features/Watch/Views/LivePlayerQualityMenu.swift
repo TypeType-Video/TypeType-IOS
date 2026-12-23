@@ -23,7 +23,7 @@ struct LivePlayerQualityMenu: View {
   @ObservedObject var controller: LivePlayerController
 
   var body: some View {
-    if !controller.drawsOwnControls, !controller.isLiveStream, !controller.audioOnly,
+    if !controller.drawsOwnPlayer, !controller.isLiveStream, !controller.audioOnly,
       controller.availableVideoSources.count > 1 {
       Menu {
         LivePlayerQualityPicker(controller: controller)
