@@ -8,7 +8,7 @@ struct LiveSubscriptionsWaiting: View {
   var body: some View {
     GeometryReader { proxy in
       ScrollView {
-        VStack(spacing: 8) {
+        VStack(spacing: LiveSpace.tight) {
           LiveWaitingTelevision(channels: channels, noSignal: wait.held, size: min(televisionSize, 280)) { channel in
             LiveRemoteImage(url: URL(string: channel.avatarURL))
           }
@@ -16,13 +16,13 @@ struct LiveSubscriptionsWaiting: View {
             .font(.title2.weight(.semibold))
             .accessibilityAddTraits(.isHeader)
           Text(verbatim: wait.detail)
-            .font(.subheadline)
+            .liveText(.text)
             .foregroundStyle(.secondary)
             .contentTransition(.numericText())
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 480)
-        .padding(24)
+        .padding(LiveSpace.wide)
         .frame(maxWidth: .infinity, minHeight: proxy.size.height)
       }
     }
