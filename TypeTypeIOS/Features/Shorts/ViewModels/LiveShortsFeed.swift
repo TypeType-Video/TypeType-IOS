@@ -20,6 +20,7 @@ final class LiveShortsFeed: ObservableObject {
   private let settingsService: LiveSettingsServiceProtocol
   private let source: Source
   private var isLoading = false
+  private var retryDate: ContinuousClock.Instant?
   private var generation = 0
 
   init(
@@ -51,12 +52,14 @@ final class LiveShortsFeed: ObservableObject {
   }
 
   func loadMoreIfNeeded(after short: LiveVideoItem) async {
-    guard let next, !isLoading, let index = shorts.firstIndex(where: { $0.id == short.id }),
+    guard let next, !isLoading, mayAskAgain, let index = shorts.firstIndex(where: { $0.id == short.id }),
       index >= shorts.count - Self.lead
     else { return }
     isLoading = true
     await read(next, generation: generation)
   }
+
+  private var mayAskAgain: Bool { retryDate.map { .now >= $0 } ?? true }
 
   private func read(_ cursor: Cursor?, generation current: Int) async {
     do {
@@ -65,9 +68,13 @@ final class LiveShortsFeed: ObservableObject {
       let known = cursor == nil ? [] : shorts
       shorts = known + Self.arranged(page.shorts, after: known)
       next = page.next
+      retryDate = nil
     } catch {
       guard current == generation else { return }
-      if !(error is CancellationError) { AppLogger.network.failure("Loading Shorts", error) }
+      if !(error is CancellationError) {
+        retryDate = .now + Self.pauseAfterFailure
+        AppLogger.network.failure("Loading Shorts", error)
+      }
     }
     if current == generation { isLoading = false }
   }
@@ -95,4 +102,5 @@ final class LiveShortsFeed: ObservableObject {
   }
 
   private static let lead = 3
+  private static let pauseAfterFailure = Duration.seconds(30)
 }

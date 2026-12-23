@@ -14,6 +14,7 @@ final class LivePublicPlaylistViewModel: ObservableObject {
   @Published private(set) var videos: [LiveVideoItem] = []
   @Published private(set) var savedID: String?
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
   @Published private(set) var isPreparingPlayback = false
   @Published private(set) var errorMessage: String?
 
@@ -49,6 +50,7 @@ final class LivePublicPlaylistViewModel: ObservableObject {
       playlist = page.playlist
       videos = uniqueVisible(page.videos)
       nextPage = page.nextPage
+      moreFailed = false
       savedID = saved.first {
         Self.normalizedURL($0.url) == Self.normalizedURL(playlist.url)
       }?.id
@@ -60,11 +62,12 @@ final class LivePublicPlaylistViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
-    guard !isLoadingMore, let nextPage, !nextPage.isEmpty else {
+  func loadMore(retrying: Bool = false) async {
+    guard !isLoadingMore, retrying || !moreFailed, let nextPage, !nextPage.isEmpty else {
       return
     }
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await service.publicPlaylist(
@@ -77,7 +80,7 @@ final class LivePublicPlaylistViewModel: ObservableObject {
       })
       self.nextPage = page.nextPage
     } catch {
-      errorMessage = message(for: error)
+      moreFailed = !(error is CancellationError)
     }
   }
 
@@ -162,6 +165,6 @@ final class LivePublicPlaylistViewModel: ObservableObject {
 
   private func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The public playlist could not be updated."
+      ?? String(localized: "The public playlist could not be updated.")
   }
 }

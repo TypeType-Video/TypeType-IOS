@@ -13,6 +13,7 @@ final class LiveNotificationsViewModel: ObservableObject {
   @Published private(set) var items: [LiveNotification] = []
   @Published private(set) var unreadCount = 0
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
   @Published private(set) var isMarkingRead = false
   @Published private(set) var markingReadIDs: Set<String> = []
   @Published private(set) var errorMessage: String?
@@ -46,15 +47,17 @@ final class LiveNotificationsViewModel: ObservableObject {
       unreadCount = page.unreadCount
       notificationCenter.synchronize(unreadCount: page.unreadCount)
       nextPage = page.nextPage
+      moreFailed = false
       state = .loaded
     } catch {
       state = .failed(text(for: error))
     }
   }
 
-  func loadMore() async {
-    guard !isLoadingMore, let nextPage else { return }
+  func loadMore(retrying: Bool = false) async {
+    guard !isLoadingMore, retrying || !moreFailed, let nextPage else { return }
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await service.notifications(
@@ -69,7 +72,7 @@ final class LiveNotificationsViewModel: ObservableObject {
       notificationCenter.synchronize(unreadCount: page.unreadCount)
       self.nextPage = page.nextPage
     } catch {
-      errorMessage = text(for: error)
+      moreFailed = !(error is CancellationError)
     }
   }
 
@@ -145,6 +148,6 @@ final class LiveNotificationsViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Notifications could not be loaded."
+      ?? String(localized: "Notifications could not be loaded.")
   }
 }

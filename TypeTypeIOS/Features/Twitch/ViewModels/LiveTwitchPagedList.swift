@@ -68,10 +68,11 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
     isReloading = false
   }
 
-  func loadMore() async {
-    guard canLoadMore, !isLoadingMore else { return }
+  func loadMore(retrying: Bool = false) async {
+    guard canLoadMore, !isLoadingMore, retrying || !moreFailed else { return }
     let current = generation
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await load(cursor)
@@ -79,7 +80,6 @@ final class LiveTwitchPagedList<Item: Identifiable & Decodable>: ObservableObjec
       items += Self.unique(page.items, after: items)
       cursor = page.cursor
       hasMore = page.hasMore && !page.items.isEmpty
-      moreFailed = false
     } catch {
       guard current == generation else { return }
       moreFailed = !(error is CancellationError)

@@ -14,6 +14,7 @@ final class LiveCommentsViewModel: ObservableObject {
   @Published private(set) var state = State.idle
   @Published private(set) var comments: [LiveCommentItem] = []
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
 
   let translations = LiveCommentTranslations()
 
@@ -76,6 +77,7 @@ final class LiveCommentsViewModel: ObservableObject {
       }
       comments = Self.unique(page.comments)
       nextPage = page.nextPage
+      moreFailed = false
       state = .loaded
     } catch is CancellationError {
       return
@@ -84,11 +86,12 @@ final class LiveCommentsViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
-    guard !isLoadingMore, let nextPage, !nextPage.isEmpty else {
+  func loadMore(retrying: Bool = false) async {
+    guard !isLoadingMore, retrying || !moreFailed, let nextPage, !nextPage.isEmpty else {
       return
     }
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await commentsService.comments(
@@ -103,7 +106,7 @@ final class LiveCommentsViewModel: ObservableObject {
     } catch is CancellationError {
       return
     } catch {
-      state = .failed(Self.message(for: error))
+      moreFailed = true
     }
   }
 
@@ -116,6 +119,6 @@ final class LiveCommentsViewModel: ObservableObject {
 
   private static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Comments could not be loaded."
+      ?? String(localized: "Comments could not be loaded.")
   }
 }

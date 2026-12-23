@@ -5,6 +5,8 @@ extension LiveChannelViewModel {
     requestID = UUID()
     state = .loading
     canLoadMore = false
+    isLoadingMore = false
+    moreFailed = false
     nextPage = nil
     do {
       let page = try await channelService.playlists(
@@ -21,22 +23,28 @@ extension LiveChannelViewModel {
     }
   }
 
-  func loadMorePlaylists() async {
-    guard canLoadMore, !isLoadingMore else { return }
+  func loadMorePlaylists(retrying: Bool) async {
+    guard canLoadMore, !isLoadingMore, retrying || !moreFailed else { return }
     guard let nextPage, !nextPage.isEmpty else { return }
+    let currentRequest = requestID
     isLoadingMore = true
-    defer { isLoadingMore = false }
+    moreFailed = false
+    defer {
+      if requestID == currentRequest { isLoadingMore = false }
+    }
     do {
       let page = try await channelService.playlists(
         url: channelURL,
         nextPage: nextPage,
         tab: playlistTab
       )
+      guard requestID == currentRequest else { return }
       playlists = Self.uniquePlaylists(playlists + page.playlists)
       self.nextPage = page.nextPage
       canLoadMore = page.nextPage?.isEmpty == false
     } catch {
-      canLoadMore = true
+      guard requestID == currentRequest else { return }
+      moreFailed = true
     }
   }
 
@@ -50,6 +58,7 @@ extension LiveChannelViewModel {
       return
     }
     isLoadingPodcasts = true
+    morePodcastsFailed = false
     defer { isLoadingPodcasts = false }
     do {
       let page = try await channelService.podcasts(
@@ -65,12 +74,13 @@ extension LiveChannelViewModel {
     }
   }
 
-  func loadMorePodcasts() async {
-    guard canLoadMorePodcasts, !isLoadingPodcasts else { return }
+  func loadMorePodcasts(retrying: Bool = false) async {
+    guard canLoadMorePodcasts, !isLoadingPodcasts, retrying || !morePodcastsFailed else { return }
     guard let podcastNextPage, !podcastNextPage.isEmpty else {
       return
     }
     isLoadingPodcasts = true
+    morePodcastsFailed = false
     defer { isLoadingPodcasts = false }
     do {
       let page = try await channelService.podcasts(
@@ -81,7 +91,7 @@ extension LiveChannelViewModel {
       self.podcastNextPage = page.nextPage
       canLoadMorePodcasts = page.nextPage?.isEmpty == false
     } catch {
-      canLoadMorePodcasts = true
+      morePodcastsFailed = true
     }
   }
 
@@ -138,7 +148,7 @@ extension LiveChannelViewModel {
       isNotificationsEnabled = newValue
     } catch {
       subscriptionError = (error as? LocalizedError)?
-        .errorDescription ?? "Channel notifications could not be updated."
+        .errorDescription ?? String(localized: "Channel notifications could not be updated.")
     }
     isChangingNotifications = false
   }
@@ -167,7 +177,7 @@ extension LiveChannelViewModel {
       }
     } catch {
       subscriptionError = (error as? LocalizedError)?
-        .errorDescription ?? "Subscription could not be updated."
+        .errorDescription ?? String(localized: "Subscription could not be updated.")
     }
   }
 
