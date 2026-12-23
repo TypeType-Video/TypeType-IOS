@@ -1,19 +1,11 @@
 import SwiftUI
 
 extension LivePlayerView {
-  func videoSurface(
-    width: CGFloat,
-    surface: LiveNativeVideoView.Surface = .page
-  ) -> some View {
-    surfaceContent(surface: surface)
+  func videoSurface(width: CGFloat) -> some View {
+    surfaceContent
       .accessibilityIdentifier("live.player.surface")
       .overlay {
         LivePictureInPictureNotice(pictureInPicture: controller.pictureInPicture)
-      }
-      .onGeometryChange(for: CGRect.self) { proxy in
-        proxy.frame(in: .global)
-      } action: { frame in
-        evaluateAutoPictureInPicture(frame)
       }
       .onAppear {
         controller.pictureInPicture.markControlsRefresh()
@@ -66,42 +58,30 @@ extension LivePlayerView {
     }
   }
 
+  // On the page a vertical swipe moves the player; the levels wait for full screen, where nothing moves.
+  private var swipeAdjustmentAction: ((PlayerSwipeAdjustmentEvent) -> Void)? {
+    showsFullscreenLayout ? { handleSwipeAdjustment($0) } : nil
+  }
+
   private var ownTapGestures: GestureMask {
     controller.drawsOwnControls ? .all : .subviews
   }
 
-  private var fullscreenExitAction: (() -> Void)? {
-    guard showsFullscreenLayout || controller.isPresentingFullscreen else { return nil }
-    // Down from full screen hands the video to PiP and the mini player; the button is the way back to the page.
-    return {
-      if coordinator.keepsPlayingOnLeave {
-        coordinator.minimize()
-      } else {
-        controller.exitNativeFullscreen("swipe-down")
-      }
-    }
-  }
-
   @ViewBuilder
-  private func surfaceContent(
-    surface: LiveNativeVideoView.Surface
-  ) -> some View {
+  private var surfaceContent: some View {
     if let playback = controller.nativePlayback {
       LiveNativeVideoView(
         playback: playback,
         controller: controller,
-        surface: surface,
-        onSwipeAdjustment: { handleSwipeAdjustment($0) },
-        onHorizontalSeek: { handleHorizontalSeek($0) },
-        onFullscreenExit: fullscreenExitAction
+        onSwipeAdjustment: swipeAdjustmentAction,
+        onHorizontalSeek: { handleHorizontalSeek($0) }
       )
     } else {
       LivePlayerLayerView(
         player: controller.player,
         controller: controller,
-        onSwipeAdjustment: { handleSwipeAdjustment($0) },
+        onSwipeAdjustment: swipeAdjustmentAction,
         onHorizontalSeek: { handleHorizontalSeek($0) },
-        onFullscreenExit: fullscreenExitAction,
         onPictureInPictureUIRestore: { completion in
           PictureInPictureRestore.restore(
             canRestore: coordinator.hasActivePlayback,
@@ -110,7 +90,7 @@ extension LivePlayerView {
             completion: completion
           )
         },
-        showsSystemControls: !controller.drawsOwnControls
+        showsSystemControls: !controller.drawsOwnControls && !isMini
       )
     }
   }

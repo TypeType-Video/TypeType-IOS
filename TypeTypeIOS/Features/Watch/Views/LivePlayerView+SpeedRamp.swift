@@ -12,7 +12,7 @@ extension LivePlayerView {
 
   func beginSpeedRamp() {
     guard !accessibleControls, !controller.isLiveStream, preferences.preferences.playerLongPressSpeedEnabled,
-      longPressBaseRate == nil, swipeAdjustment == nil, horizontalSeekPreview == nil
+      longPressBaseRate == nil, swipeAdjustment == nil, !scrub.isActive
     else { return }
     LivePlayerView.logGesture("speedRamp ON")
     longPressBaseRate = controller.playbackRate
