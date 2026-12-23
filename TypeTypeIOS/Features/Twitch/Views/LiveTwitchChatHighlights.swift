@@ -6,15 +6,15 @@ struct LiveTwitchPinnedCard: View {
   @State private var expanded = false
 
   var body: some View {
-    HStack(alignment: .top, spacing: 8) {
-      Image(systemName: "pin.fill").font(.caption).foregroundStyle(.purple).accessibilityHidden(true)
+    HStack(alignment: .top, spacing: LiveSpace.tight) {
+      Image(systemName: "pin.fill").liveText(.detail).foregroundStyle(.secondary).accessibilityHidden(true)
       Button { expanded.toggle() } label: {
         VStack(alignment: .leading, spacing: 2) {
           if let by = pinned.pinnedBy {
-            Text("Pinned by \(by)").font(.caption2).foregroundStyle(.secondary)
+            Text("Pinned by \(by)").liveText(.detail).foregroundStyle(.secondary)
           }
           Text(verbatim: "\(pinned.author): \(pinned.text)")
-            .font(.footnote)
+            .liveText(.detail)
             .lineLimit(expanded ? nil : 2)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -23,13 +23,13 @@ struct LiveTwitchPinnedCard: View {
       .accessibilityLabel(Text("Pinned message"))
       .accessibilityValue(Text(verbatim: "\(pinned.author): \(pinned.text)"))
       .accessibilityHint(expanded ? Text("Shows less of the message.") : Text("Shows the whole message."))
-      Button(action: onHide) { Image(systemName: "xmark").font(.caption) }
+      Button(action: onHide) { Image(systemName: "xmark").liveText(.detail) }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
         .accessibilityLabel(Text("Hide"))
     }
-    .padding(10)
-    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+    .padding(LiveSpace.small)
+    .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
   }
 }
 
@@ -41,44 +41,44 @@ struct LiveTwitchPollCard: View {
   let onHide: () -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       HStack {
         Label(poll.isActive ? "Poll" : "Poll ended", systemImage: "chart.bar.fill")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.purple)
+          .liveText(.detail).fontWeight(.semibold)
+          .foregroundStyle(.secondary)
         Spacer()
-        Text("\(poll.votes) votes").font(.caption2).foregroundStyle(.secondary)
-        Button(action: onHide) { Image(systemName: "xmark").font(.caption) }
+        Text("\(poll.votes) votes").liveText(.detail).foregroundStyle(.secondary)
+        Button(action: onHide) { Image(systemName: "xmark").liveText(.detail) }
           .buttonStyle(.plain)
           .foregroundStyle(.secondary)
           .accessibilityLabel(Text("Hide"))
       }
-      Text(verbatim: poll.title).font(.subheadline.weight(.semibold))
+      Text(verbatim: poll.title).liveText(.strong)
       ForEach(poll.choices) { choice in
         let percent = LiveTwitchChatText.percent(choice, in: poll)
         Button { onVote(choice) } label: {
           ZStack(alignment: .leading) {
             GeometryReader { proxy in
-              RoundedRectangle(cornerRadius: 6).fill(Color.purple.opacity(0.25))
+              RoundedRectangle(cornerRadius: LiveSpace.tight, style: .continuous).fill(Color.primary.opacity(0.16))
                 .frame(width: proxy.size.width * CGFloat(percent) / 100)
             }
             HStack {
-              Text(verbatim: choice.title).font(.footnote)
+              Text(verbatim: choice.title).liveText(.detail)
               Spacer()
-              Text(verbatim: "\(percent)%").font(.footnote.monospacedDigit())
+              Text(verbatim: "\(percent)%").liveText(.detail).monospacedDigit()
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, LiveSpace.tight)
           }
-          .frame(height: 30)
-          .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 6))
+          .frame(minHeight: LiveTarget.minimum)
+          .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: LiveSpace.tight, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!canVote || voted || !poll.isActive)
         .accessibilityLabel(Text("Vote for \(choice.title) (\(percent)%)"))
       }
     }
-    .padding(10)
-    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+    .padding(LiveSpace.small)
+    .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
   }
 }
 
@@ -89,7 +89,7 @@ struct LiveTwitchChatModes: View {
     let modes = LiveTwitchChatText.modes(room)
     if !modes.isEmpty {
       Text(verbatim: modes.joined(separator: " · "))
-        .font(.caption2.weight(.semibold))
+        .liveText(.detail).fontWeight(.semibold)
         .foregroundStyle(.secondary)
     }
   }

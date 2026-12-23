@@ -8,6 +8,10 @@ struct LiveTwitchWatchPage: View {
   let dependencies: AppDependencies
   let signedIn: Bool
   let wide: Bool
+  let videoSpace: CGFloat
+  let scrub: LiveScrub
+  @Binding var showsScenes: Bool
+  let onRewind: (LiveTwitchArchive, TimeInterval) -> Void
   let onChannel: () -> Void
   let onOpenURL: (URL) -> Void
   @State private var linksAccount = false
@@ -26,7 +30,7 @@ struct LiveTwitchWatchPage: View {
                   controller: controller, video: video, dependencies: dependencies, linkVisits: linkVisits,
                   onChannel: onChannel, onLink: link
                 )
-                LiveTwitchWatchInfos(controller: controller, video: video, dependencies: dependencies)
+                infos
               }
             }
           }
@@ -43,12 +47,9 @@ struct LiveTwitchWatchPage: View {
             linkVisits: linkVisits, onChannel: onChannel, onLink: link
           )
           if hasChat {
-            Divider()
             chat
           } else {
-            ScrollView {
-              LiveTwitchWatchInfos(controller: controller, video: video, dependencies: dependencies)
-            }
+            ScrollView { infos }
           }
         }
       }
@@ -64,12 +65,34 @@ struct LiveTwitchWatchPage: View {
     }
   }
 
+  @ViewBuilder private var infos: some View {
+    if hasFailed, let login = video.twitchOwnerLogin, let service = dependencies.twitchService {
+      LiveTwitchOffAir(login: login, service: service)
+        .environment(\.liveTwitchPlay) { dependencies.playbackCoordinator.open($0) }
+        .id(login)
+    }
+    LiveTwitchWatchInfos(controller: controller, video: video, dependencies: dependencies)
+  }
+
   private var playerSpace: some View {
-    Color.clear.aspectRatio(16 / 9, contentMode: .fit)
+    VStack(spacing: 0) {
+      Color.clear.frame(height: videoSpace + (hasFailed ? LiveSpace.small : 0))
+      if !hasFailed { LiveWatchBar(controller: controller, scrub: scrub, showsScenes: $showsScenes, onLiveRewind: onRewind) }
+      if showsScenes {
+        LiveScenesStrip(controller: controller)
+          .padding(.bottom, LiveSpace.small)
+          .transition(.opacity.combined(with: .offset(y: -LiveSpace.wide)))
+      }
+    }
   }
 
   private var link: (() -> Void)? {
     signedIn ? { linksAccount = true } : nil
+  }
+
+  private var hasFailed: Bool {
+    guard case .failed = controller.state else { return false }
+    return controller.stream == nil
   }
 
   private var isLive: Bool { controller.stream?.isLive == true }

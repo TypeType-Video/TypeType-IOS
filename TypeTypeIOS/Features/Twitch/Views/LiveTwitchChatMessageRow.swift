@@ -19,7 +19,7 @@ struct LiveTwitchChatMessageRow: View {
           .accessibilityLabel(Text(verbatim: badge.title))
       }
       Text(verbatim: author + (isAction ? "" : ":"))
-        .font(.subheadline.weight(.bold))
+        .liveText(.strong)
         .foregroundStyle(LiveTwitchChatText.nameColor(color, login: login, dark: colorScheme == .dark))
       if deleted {
         Text("Message deleted by a moderator")
@@ -56,7 +56,7 @@ struct LiveTwitchChatMessageRow: View {
   private func view(for token: Token) -> some View {
     switch token {
     case let .word(word):
-      Text(verbatim: word).font(.subheadline).italic(isAction)
+      Text(verbatim: word).liveText(.text).italic(isAction)
     case let .emote(image, overlays):
       ZStack {
         LiveRemoteImage(url: image.url, contentMode: .fit)
@@ -68,16 +68,16 @@ struct LiveTwitchChatMessageRow: View {
       .accessibilityLabel(Text(verbatim: ([image] + overlays).map(\.name).joined(separator: " ")))
     case let .link(text, url):
       Button { onOpenURL(url) } label: {
-        Text(verbatim: text).font(.subheadline).underline()
+        Text(verbatim: text).liveText(.text).underline()
       }
       .buttonStyle(.plain)
-      .foregroundStyle(.tint)
+      .foregroundStyle(.secondary)
       .accessibilityLabel(Text("External link: \(url.absoluteString)"))
     case let .mention(text, isSelf):
       Text(verbatim: text)
-        .font(.subheadline.weight(.semibold))
+        .liveText(.strong)
         .padding(.horizontal, isSelf ? 3 : 0)
-        .background(isSelf ? Color.accentColor.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 4))
+        .background(isSelf ? Color.primary.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: LiveSpace.hair))
     }
   }
 }
