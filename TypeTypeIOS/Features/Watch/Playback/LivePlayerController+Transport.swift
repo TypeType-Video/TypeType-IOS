@@ -179,8 +179,10 @@ extension LivePlayerController {
     let bounded = min(max(seconds, 0), max(duration, 0))
     if let nativePlayback {
       let wasPlaying = state == .playing
-      position = bounded
-      nativePlayback.seek(to: bounded)
+      // Nothing is served past the last second: asked for the very end, the player would wait for ever.
+      let target = min(bounded, max(duration - 1, 0))
+      position = target
+      nativePlayback.seek(to: target)
       if wasPlaying {
         nativePlayback.player.play()
         state = .playing

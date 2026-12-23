@@ -225,7 +225,7 @@ extension LivePlayerController {
   private func failProviderRecovery() {
     providerRecoveryInProgress = false
     let failure = State.failed(
-      "The selected instance could not provide a stable media source."
+      String(localized: "The selected instance could not provide a stable media source.")
     )
     if state != failure {
       state = failure

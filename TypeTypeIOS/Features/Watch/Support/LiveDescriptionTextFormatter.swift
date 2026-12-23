@@ -72,12 +72,18 @@ enum LiveDescriptionTextFormatter {
         with: "",
         options: .regularExpression
       )
-      let replacement = label.contains(destination)
-        ? label
-        : "\(label) (\(destination))"
-      result.replaceSubrange(matchRange, with: replacement)
+      result.replaceSubrange(matchRange, with: readable(label, destination: destination))
     }
     return result
+  }
+
+  // A hashtag, a name or a time says enough. A shortened address gives way to the whole one.
+  private static func readable(_ label: String, destination: String) -> String {
+    if label.contains(destination) || label.range(of: #"^([#@]\S+|[\d:]+)$"#, options: .regularExpression) != nil {
+      return label
+    }
+    let isShortened = label.hasPrefix("http") && (label.hasSuffix("...") || label.hasSuffix("…"))
+    return isShortened ? destination : "\(label) (\(destination))"
   }
 
   private static let namedEntities: [String: String] = [

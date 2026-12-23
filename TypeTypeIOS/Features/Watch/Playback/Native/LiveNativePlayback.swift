@@ -8,7 +8,6 @@ final class LiveNativePlayback {
   let preparation: LivePlaybackPreparation
   let pictureInPictureSource: LiveNativePictureInPictureSource
   let nowPlaying = LiveNowPlaying()
-  let layerOwner: LiveNativeLayerOwner
   var hasStarted = false
   var stalls = 0
   private var lastSeek: ContinuousClock.Instant?
@@ -24,7 +23,6 @@ final class LiveNativePlayback {
     self.session = session
     self.preparation = preparation
     self.pictureInPictureSource = pictureInPictureSource
-    layerOwner = LiveNativeLayerOwner(layer: player.videoLayer)
     screenObservations = [
       observe(UIApplication.didEnterBackgroundNotification) { $0.enteredBackground() },
       observe(UIApplication.willEnterForegroundNotification) { $0.enteredForeground() },

@@ -3,7 +3,7 @@ import Foundation
 enum PlaybackErrorFormatter {
   static func message(for error: Error?) -> String {
     guard let playbackError = error as NSError? else {
-      return "The video could not be loaded."
+      return String(localized: "The video could not be loaded.")
     }
     let underlying =
       playbackError.userInfo[NSUnderlyingErrorKey] as? NSError
