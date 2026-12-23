@@ -22,6 +22,16 @@ final class LiveNotificationCenterPollingTests: XCTestCase {
     XCTAssertEqual(center.unreadCount, 7)
   }
 
+  func testWhatWasWaitingAtLaunchIsNotNews() {
+    let center = LiveNotificationCenter(service: UnreadCountServiceStub(values: [4]))
+    XCTAssertNil(center.firstCount)
+    center.synchronize(unreadCount: 4)
+    center.synchronize(unreadCount: 6)
+    XCTAssertEqual(center.firstCount, 4)
+    center.clear()
+    XCTAssertNil(center.firstCount)
+  }
+
   func testPollingDoesNotRunTwiceConcurrently() async throws {
     let service = UnreadCountServiceStub(values: [2, 5])
     let center = LiveNotificationCenter(service: service)

@@ -15,7 +15,7 @@ struct LiveHomeView: View {
   @State var selectedChannelURL: String?
   @State var selectedShort: LiveVideoItem?
   @State var isPastHeading = false
-  @State var knownUnreadCount = 0
+  @State var knownUnreadCount: Int?
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -62,7 +62,6 @@ struct LiveHomeView: View {
         }
     }
     .task {
-      knownUnreadCount = max(knownUnreadCount, notificationCenter.unreadCount)
       await viewModel.loadIfNeeded()
     }
     .task(id: viewModel.selectedServiceID) { await shortsFeed.reload() }

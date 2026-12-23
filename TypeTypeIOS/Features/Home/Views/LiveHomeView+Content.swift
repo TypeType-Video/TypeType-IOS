@@ -52,7 +52,10 @@ extension LiveHomeView {
   static let top = "live.home.top"
 
   // The unread count is already polled for the bell: one more unread video means there is something new to load.
-  private var hasNewVideos: Bool { notificationCenter.unreadCount > knownUnreadCount }
+  private var hasNewVideos: Bool {
+    let unread = notificationCenter.unreadCount
+    return unread > (knownUnreadCount ?? notificationCenter.firstCount ?? unread)
+  }
 
   func reload() {
     Task { await refresh() }
