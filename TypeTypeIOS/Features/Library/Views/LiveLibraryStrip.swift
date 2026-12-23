@@ -31,9 +31,12 @@ struct LiveLibraryStrip: View {
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
       // The counts arrive after the names and push the last ones out of sight, sometimes while this already moves.
       .task(id: Place(section: section, names: names, room: room)) {
-        await Task.yield()
-        guard !Task.isCancelled else { return }
-        withAnimation(LiveMotion.natural.animation(reduced: reduceMotion)) { reader.scrollTo(section, anchor: .center) }
+        // Asked while the strip still moves, a scroll is sometimes dropped: the second one is for that.
+        for wait in [Duration.zero, .milliseconds(450)] {
+          try? await Task.sleep(for: wait)
+          guard !Task.isCancelled else { return }
+          withAnimation(LiveMotion.natural.animation(reduced: reduceMotion)) { reader.scrollTo(section, anchor: .center) }
+        }
       }
     }
     .padding(.vertical, LiveSpace.hair)
