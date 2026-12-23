@@ -27,6 +27,6 @@ enum LiveSearchResultMapper {
 
   static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Search could not be completed."
+      ?? String(localized: "Search could not be completed.")
   }
 }
