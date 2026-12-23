@@ -18,14 +18,13 @@ struct LiveAboutView: View {
   var body: some View {
     List {
       header
-      applicationSection
       licensesSection
       versionsSection
       if coordinator.selectedServer != nil {
         serverSection
       }
     }
-      .liveGroupedList()
+    .liveGroupedList()
     .navigationTitle("About")
     .navigationBarTitleDisplayMode(.inline)
     .externalLinkAlert(pendingURL: $pendingURL)
@@ -38,7 +37,7 @@ struct LiveAboutView: View {
 
   private var header: some View {
     Section {
-      VStack(spacing: 14) {
+      VStack(spacing: LiveSpace.small) {
         Image("TypeTypeLogo")
           .resizable()
           .scaledToFit()
@@ -46,20 +45,13 @@ struct LiveAboutView: View {
         Text("TypeType")
           .font(.title.weight(.bold))
         Text(appVersion)
-          .font(.subheadline)
+          .liveText(.text)
           .foregroundStyle(.secondary)
+        LiveReactionView(kind: .loading)
       }
       .frame(maxWidth: .infinity)
-      .padding(.vertical, 18)
+      .liveBareRow()
     }
-  }
-
-  private var applicationSection: some View {
-    LiveSection {
-      LabeledContent("Name", value: "TypeType")
-      LabeledContent("Version", value: appVersion)
-      LabeledContent("License", value: "MPL 2.0")
-    } header: { Text("Application").liveSectionHeader() }
   }
 
   private var licensesSection: some View {
@@ -74,6 +66,7 @@ struct LiveAboutView: View {
         symbol: "play.rectangle",
         urlString: "https://github.com/InfinityLoop1308/PipePipe"
       )
+      LabeledContent("License", value: "MPL 2.0")
       LabeledContent("Tyme and Piko", value: String(localized: "By Situla, MIT license"))
       externalLink(
         "Support TypeType",
@@ -146,8 +139,9 @@ struct LiveAboutView: View {
     Button {
       pendingURL = URL(string: urlString)
     } label: {
-      Label(title, systemImage: symbol)
+      Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(.secondary) }
     }
+    .tint(.primary)
   }
 
   private var appVersion: String {

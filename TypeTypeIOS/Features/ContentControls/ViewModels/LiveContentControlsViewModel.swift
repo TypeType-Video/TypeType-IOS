@@ -85,6 +85,6 @@ final class LiveContentControlsViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Content controls could not be updated."
+      ?? String(localized: "Content controls could not be updated.")
   }
 }

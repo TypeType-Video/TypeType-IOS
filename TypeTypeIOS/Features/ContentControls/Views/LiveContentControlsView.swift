@@ -80,23 +80,12 @@ struct LiveContentControlListView: View {
     case .idle, .loading:
       TypeTypeSkeletonGroupedList(leading: skeletonLeading)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Content controls unavailable", systemImage: "hand.raised.slash")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") { Task { await viewModel.reload() } }
-      }
-      .liveThemedEmptyState()
+      LivePageNotice.failure("Content controls unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded where viewModel.items.isEmpty:
-      ContentUnavailableView {
-        Label(kind.emptyTitle, systemImage: kind.icon)
-      } description: {
-        Text(LocalizedStringKey(kind.summary))
-      } actions: {
-        Button(kind.addTitle) { addsItem = true }
-      }
-      .liveThemedEmptyState()
+      LivePageNotice(
+        .empty, title: LocalizedStringKey(kind.emptyTitle), message: Text(LocalizedStringKey(kind.summary)),
+        actionTitle: LocalizedStringKey(kind.addTitle)
+      ) { addsItem = true }
     case .loaded:
       List {
         LiveSection {
@@ -120,18 +109,18 @@ struct LiveContentControlListView: View {
   }
 
   private func row(_ item: LiveContentControlItem) -> some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       LiveRemoteImage(url: item.thumbnailURL.flatMap(URL.init(string:)))
         .frame(width: kind == .blockedVideos ? 72 : 44, height: 44)
         .clipShape(kind == .blockedVideos
-          ? AnyShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+          ? AnyShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
           : AnyShape(Circle()))
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         Text(item.name ?? item.serviceName)
-          .font(.headline)
+          .liveText(.title)
           .lineLimit(2)
-        HStack(spacing: 6) {
+        HStack(spacing: LiveSpace.tight) {
           Text(item.serviceName)
           if item.global == true {
             Text("Global")
@@ -139,11 +128,11 @@ struct LiveContentControlListView: View {
               .foregroundStyle(palette.accent)
           }
         }
-        .font(.subheadline)
+        .liveText(.text)
         .foregroundStyle(.secondary)
       }
     }
-    .padding(.vertical, 4)
+    .padding(.vertical, LiveSpace.hair)
     .accessibilityElement(children: .combine)
   }
 

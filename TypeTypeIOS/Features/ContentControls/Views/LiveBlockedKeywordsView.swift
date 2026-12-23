@@ -18,15 +18,7 @@ struct LiveBlockedKeywordsView: View {
       case .idle, .loading:
         TypeTypeSkeletonGroupedList()
       case let .failed(message):
-        ContentUnavailableView {
-          Label("Blocked keywords unavailable", systemImage: "text.badge.xmark")
-        } description: {
-          Text(message)
-        } actions: {
-          Button("Try again") {
-            Task { await viewModel.reload() }
-          }
-        }
+        LivePageNotice.failure("Blocked keywords unavailable", message: message) { Task { await viewModel.reload() } }
       case .loaded:
         list
       }
@@ -78,7 +70,7 @@ struct LiveBlockedKeywordsView: View {
                 Text(item.keyword)
                 if item.global == true {
                   Text("Global")
-                    .font(.caption2.weight(.semibold))
+                    .liveText(.detail).fontWeight(.semibold)
                     .foregroundStyle(palette.accent)
                 }
               }

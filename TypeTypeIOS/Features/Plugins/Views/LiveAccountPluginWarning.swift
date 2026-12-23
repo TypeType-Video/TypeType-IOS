@@ -47,6 +47,6 @@ struct LiveAccountPluginWarning: View {
   }
 
   private func point(_ systemImage: String, _ text: LocalizedStringKey) -> some View {
-    Label { Text(text).font(.subheadline) } icon: { Image(systemName: systemImage).foregroundStyle(.secondary) }
+    Label { Text(text).liveText(.text) } icon: { Image(systemName: systemImage).foregroundStyle(.secondary) }
   }
 }

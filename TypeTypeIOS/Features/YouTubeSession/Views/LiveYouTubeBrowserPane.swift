@@ -9,9 +9,9 @@ struct LiveYouTubeBrowserPane: View {
   @FocusState private var typing: Bool
 
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: LiveSpace.small) {
       Text(phaseText)
-        .font(.footnote.weight(.semibold))
+        .liveText(.detail).fontWeight(.semibold)
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity, alignment: .leading)
       GeometryReader { proxy in
@@ -34,7 +34,7 @@ struct LiveYouTubeBrowserPane: View {
         .accessibilityHint(Text("Tap a field, then type with the keyboard below."))
       }
       .aspectRatio(9 / 16, contentMode: .fit)
-      .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
       TextField("Type here to fill the selected field", text: $typed)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
@@ -44,8 +44,8 @@ struct LiveYouTubeBrowserPane: View {
         .onChange(of: typed) { old, new in
           LiveYouTubeBrowserInput.edit(from: old, to: new).forEach(browser.send)
         }
-        .padding(12)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(LiveSpace.small)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
       Button("Cancel sign-in", role: .cancel, action: onCancel)
     }
     .onChange(of: browser.phase) { _, phase in
