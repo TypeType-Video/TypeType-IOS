@@ -45,17 +45,25 @@ final class LiveToastCenter: ObservableObject {
 
   func show(_ toast: LiveToast) {
     installWindowIfNeeded()
-    current = toast
-    window?.actionFrame = .zero
-    window?.isUserInteractionEnabled = toast.action != nil
-    AccessibilityNotification.Announcement([toast.title, toast.detail].compactMap { $0 }.joined(separator: ". "))
-      .post()
+    if !isShowing(toast) {
+      current = toast
+      window?.actionFrame = .zero
+      window?.isUserInteractionEnabled = toast.action != nil
+      AccessibilityNotification.Announcement([toast.title, toast.detail].compactMap { $0 }.joined(separator: ". "))
+        .post()
+    }
     dismissTask?.cancel()
     dismissTask = Task { [weak self] in
       try? await Task.sleep(for: .seconds(toast.duration))
       guard !Task.isCancelled else { return }
       self?.dismiss()
     }
+  }
+
+  // The same words again stay in place instead of leaving and coming back.
+  private func isShowing(_ toast: LiveToast) -> Bool {
+    guard let current, current.action == nil, toast.action == nil else { return false }
+    return current.title == toast.title && current.detail == toast.detail && current.tone == toast.tone
   }
 
   func performAction() {
