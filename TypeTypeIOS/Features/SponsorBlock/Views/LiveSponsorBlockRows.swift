@@ -6,7 +6,7 @@ struct LiveSponsorBlockTimeRow: View {
   let now: () -> String
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       Text(title).accessibilityHidden(true)
       TextField("0:00", text: $text)
         .multilineTextAlignment(.trailing)
@@ -37,7 +37,7 @@ struct LiveSponsorBlockSegmentRow: View {
       : AnyLayout(HStackLayout(spacing: 12))
     layout {
       Button(action: onSeek) {
-        HStack(spacing: 12) {
+        HStack(spacing: LiveSpace.small) {
           Circle()
             .fill(LiveSponsorBlockPalette.color(for: segment.category))
             .frame(width: 10, height: 10)
@@ -53,7 +53,7 @@ struct LiveSponsorBlockSegmentRow: View {
       .accessibilityElement(children: .combine)
       .accessibilityHint("Plays the video from this segment.")
       if canVote {
-        HStack(spacing: 4) {
+        HStack(spacing: LiveSpace.hair) {
           voteButton(.up, "This segment is right", "hand.thumbsup")
           voteButton(.down, "This segment is wrong", "hand.thumbsdown")
         }

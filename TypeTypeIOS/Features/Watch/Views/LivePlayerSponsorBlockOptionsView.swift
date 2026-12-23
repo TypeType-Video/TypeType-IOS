@@ -2,9 +2,22 @@ import SwiftUI
 
 struct LivePlayerSponsorBlockOptionsView: View {
   @ObservedObject var controller: LivePlayerController
+  let editor: LiveSponsorBlockEditorViewModel?
+  // The video has to stay in sight while its segments are placed.
+  let onEditing: () -> Void
 
   var body: some View {
     Form {
+      if let editor {
+        LiveSection {
+          NavigationLink {
+            LiveSponsorBlockEditorView(editor: editor, controller: controller).onAppear(perform: onEditing)
+          } label: {
+            LivePlayerOptionLabel("Segments in this video", icon: "scissors", detail: "Send one, or say whether the known ones are right.")
+          }
+          .accessibilityIdentifier("live.player.options.segments")
+        }
+      }
       LiveSection {
         Picker("Global behavior", selection: modeBinding) {
           ForEach(LiveSponsorBlockMode.allCases) { mode in
@@ -15,31 +28,31 @@ struct LivePlayerSponsorBlockOptionsView: View {
           "Minimum duration: \(controller.sponsorBlockMinimumDuration)s",
           value: minimumDurationBinding,
           in: 0...600
-        ).liveRowFill()
+        )
         Toggle(
           "Mute segments instead of skipping",
           isOn: muteInsteadOfSkipBinding
-        ).liveRowFill()
+        )
         Toggle(
           "Show current segment",
           isOn: showCurrentBinding
-        ).liveRowFill()
+        )
         Toggle(
           "Show SponsorBlock chapters",
           isOn: showChaptersBinding
-        ).liveRowFill()
+        )
         Toggle(
           "Show full-video labels",
           isOn: showFullVideoBinding
-        ).liveRowFill()
+        )
         Toggle(
           "Manual skip for full-video labels",
           isOn: manualFullVideoBinding
-        ).liveRowFill()
+        )
         Toggle(
           "Non-music only on music videos",
           isOn: musicOnlyBinding
-        ).liveRowFill()
+        )
       } header: { Text("Behavior").liveSectionHeader() }
 
       LiveSection {

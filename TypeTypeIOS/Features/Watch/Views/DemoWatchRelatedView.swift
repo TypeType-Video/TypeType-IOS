@@ -14,7 +14,7 @@ struct DemoWatchRelatedView: View {
         Text("Up next")
           .font(.title3.weight(.semibold))
         Spacer()
-        Toggle("Autoplay", isOn: $autoplay).liveRowFill()
+        Toggle("Autoplay", isOn: $autoplay)
           .labelsHidden()
         Text("Autoplay")
           .font(.caption)

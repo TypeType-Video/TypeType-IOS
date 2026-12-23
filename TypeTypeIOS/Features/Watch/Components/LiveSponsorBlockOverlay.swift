@@ -28,8 +28,9 @@ struct LiveSponsorBlockOverlay: View {
         paused: controller.state != .playing && controller.state != .paused
       )
     ) { _ in
-      VStack(alignment: .trailing, spacing: 8) {
-        if controller.sponsorBlockShowCurrentSegment,
+      VStack(alignment: .trailing, spacing: LiveSpace.tight) {
+        // The notice already names the segment it left.
+        if controller.sponsorBlockShowCurrentSegment, controller.sponsorBlockNotice == nil,
           let window = controller.activeSponsorBlockWindow(
             at: controller.precisePosition
           ) {
@@ -39,28 +40,28 @@ struct LiveSponsorBlockOverlay: View {
           automaticNotice(notice)
         }
       }
-      .animation(.easeOut(duration: 0.2), value: controller.sponsorBlockNotice)
+      .liveMotion(.quick, value: controller.sponsorBlockNotice)
     }
   }
 
   // Same notice as the Android player: shown for 2.6 s after every automatic skip or mute.
   private func automaticNotice(_ notice: LiveSponsorBlockNotice) -> some View {
-    HStack(spacing: 8) {
+    HStack(spacing: LiveSpace.tight) {
       Circle()
         .fill(LiveSponsorBlockPalette.color(for: notice.category))
         .frame(width: 8, height: 8)
       VStack(alignment: .leading, spacing: 1) {
         (notice.muted ? Text("Muted automatically") : Text("Skipped automatically"))
-          .font(.subheadline.weight(.medium))
+          .liveText(.strong)
         Text(LiveSponsorBlockPolicy.title(for: notice.category))
-          .font(.caption2)
+          .liveText(.detail)
           .foregroundStyle(.white.opacity(0.68))
       }
     }
     .foregroundStyle(.white)
-    .padding(.horizontal, 12)
-    .padding(.vertical, 9)
-    .background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .padding(.horizontal, LiveSpace.small)
+    .padding(.vertical, LiveSpace.tight)
+    .background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
     .fixedSize()
     .transition(.opacity)
     .task(id: notice.id) {
@@ -74,7 +75,7 @@ struct LiveSponsorBlockOverlay: View {
   private func banner(
     for window: LiveSponsorBlockWindow
   ) -> some View {
-    HStack(spacing: 9) {
+    HStack(spacing: LiveSpace.tight) {
       Image(systemName: "flag.fill")
         .foregroundStyle(.green)
       VStack(alignment: .leading, spacing: 1) {
@@ -83,10 +84,10 @@ struct LiveSponsorBlockOverlay: View {
             for: window.segment.category
           )
         )
-        .font(.caption.weight(.semibold))
+        .liveText(.detail).fontWeight(.semibold)
         .lineLimit(1)
         Text("SponsorBlock")
-          .font(.caption2)
+          .liveText(.detail)
           .foregroundStyle(.white.opacity(0.65))
       }
       .layoutPriority(1)
@@ -95,7 +96,7 @@ struct LiveSponsorBlockOverlay: View {
           controller.seek(to: window.end)
         } label: {
           Label("Skip", systemImage: "forward.end.fill")
-            .font(.caption.weight(.semibold))
+            .liveText(.detail).fontWeight(.semibold)
         }
         .buttonStyle(.borderedProminent)
         .buttonBorderShape(.capsule)
@@ -105,8 +106,8 @@ struct LiveSponsorBlockOverlay: View {
       }
     }
     .foregroundStyle(.white)
-    .padding(.horizontal, 11)
-    .padding(.vertical, 8)
+    .padding(.horizontal, LiveSpace.small)
+    .padding(.vertical, LiveSpace.tight)
     .background(.black.opacity(0.76), in: Capsule())
     .overlay {
       Capsule().stroke(.white.opacity(0.16), lineWidth: 0.5)
