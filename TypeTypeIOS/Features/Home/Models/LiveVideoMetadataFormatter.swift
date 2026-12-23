@@ -50,7 +50,8 @@ enum LiveVideoMetadataFormatter {
     }
     let formatter = RelativeDateTimeFormatter()
     formatter.unitsStyle = .full
-    return formatter.localizedString(for: date, relativeTo: .now)
+    // Kept in one piece: a line never ends between the number and its unit.
+    return formatter.localizedString(for: date, relativeTo: .now).replacingOccurrences(of: " ", with: "\u{00A0}")
   }
 
   static func fullPublication(_ video: LiveVideoItem) -> String {
