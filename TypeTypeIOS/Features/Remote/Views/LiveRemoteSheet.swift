@@ -55,12 +55,13 @@ struct LiveRemoteSheet: View {
                     Text(LiveRemoteControllerView.screenTitle(device.screen))
                   }
                 }
-                .font(.caption)
+                .liveText(.detail)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
               }
             } icon: {
               Image(systemName: device.deviceID.hasPrefix("appletv-") ? "appletv" : "tv")
+                .foregroundStyle(.secondary)
             }
           }
         }
@@ -71,13 +72,10 @@ struct LiveRemoteSheet: View {
     .liveGroupedList()
     .overlay {
       if model.devices.isEmpty {
-        ContentUnavailableView {
-          Label("No TV online", systemImage: "tv.slash")
-        } description: {
-          Text("Open TypeType on a TV signed in to this account, then come back here.")
-        } actions: {
-          Button("Refresh") { Task { await model.refresh() } }
-        }
+        LivePageNotice(
+          .empty, title: "No TV online", message: Text("Open TypeType on a TV signed in to this account, then come back here."),
+          actionTitle: "Refresh"
+        ) { Task { await model.refresh() } }
       }
     }
     .refreshable { await model.refresh() }

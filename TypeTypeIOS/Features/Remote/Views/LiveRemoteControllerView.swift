@@ -14,7 +14,7 @@ struct LiveRemoteControllerView: View {
 
   var body: some View {
     ScrollView {
-      VStack(spacing: 22) {
+      VStack(spacing: LiveSpace.wide) {
         if let problem = model.problem { LiveRemoteProblemBanner(problem: problem) { model.dismissProblem() } }
         screenLine
         if model.state.screen == .player, let video = model.state.video {
@@ -25,8 +25,8 @@ struct LiveRemoteControllerView: View {
         searchField
         volumeRow
       }
-      .padding(.horizontal, 20)
-      .padding(.vertical, 16)
+      .padding(.horizontal, LiveSpace.regular)
+      .padding(.vertical, LiveSpace.regular)
       .frame(maxWidth: 520)
       .frame(maxWidth: .infinity)
     }
@@ -56,7 +56,7 @@ struct LiveRemoteControllerView: View {
     Label { Text(Self.screenTitle(model.state.screen)) } icon: {
       Image(systemName: model.isAppleTV ? "appletv" : "tv")
     }
-    .font(.subheadline.weight(.semibold))
+    .liveText(.strong)
     .foregroundStyle(.secondary)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -64,7 +64,7 @@ struct LiveRemoteControllerView: View {
   @ViewBuilder
   private var pad: some View {
     if model.takesArrows {
-      VStack(spacing: 14) {
+      VStack(spacing: LiveSpace.small) {
         Picker("Pad", selection: $padStyle) {
           Text("Buttons").tag(LiveRemotePadStyle.buttons.rawValue)
           Text("Touch").tag(LiveRemotePadStyle.touch.rawValue)
@@ -79,24 +79,24 @@ struct LiveRemoteControllerView: View {
       } icon: {
         Image(systemName: "appletv.fill")
       }
-      .font(.footnote)
+      .liveText(.detail)
       .foregroundStyle(.secondary)
-      .padding(16)
+      .padding(LiveSpace.regular)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(palette.rowBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+      .background(palette.rowBackground, in: RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
       .accessibilityIdentifier("live.remote.appletv-note")
     }
   }
 
   private var navigationRow: some View {
-    HStack(spacing: 14) {
+    HStack(spacing: LiveSpace.small) {
       wideButton("chevron.backward", Text("Back"), key: .back)
       wideButton("house", Text("Home"), key: .home)
     }
   }
 
   private var searchField: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: LiveSpace.small) {
       Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
       TextField("Search or paste a link", text: $search)
         .submitLabel(.search)
@@ -108,12 +108,12 @@ struct LiveRemoteControllerView: View {
         }
         .accessibilityIdentifier("live.remote.search")
     }
-    .padding(14)
-    .background(palette.rowBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .padding(LiveSpace.small)
+    .background(palette.rowBackground, in: RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
   }
 
   private var volumeRow: some View {
-    HStack(spacing: 14) {
+    HStack(spacing: LiveSpace.small) {
       wideButton("speaker.minus", Text("Volume down"), key: .volumeDown, compact: true)
       wideButton("speaker.slash", Text("Mute"), key: .mute, compact: true)
       wideButton("speaker.plus", Text("Volume up"), key: .volumeUp, compact: true)
@@ -128,9 +128,9 @@ struct LiveRemoteControllerView: View {
         } else {
           ViewThatFits(in: .horizontal) {
             Label { label } icon: { Image(systemName: symbol) }
-            VStack(spacing: 4) {
+            VStack(spacing: LiveSpace.hair) {
               Image(systemName: symbol)
-              label.font(.footnote.weight(.semibold))
+              label.liveText(.detail).fontWeight(.semibold)
             }
           }
         }
@@ -138,10 +138,10 @@ struct LiveRemoteControllerView: View {
       .font(.body.weight(.semibold))
       .lineLimit(1)
       .minimumScaleFactor(0.6)
-      .padding(.horizontal, 8)
-      .padding(.vertical, 6)
+      .padding(.horizontal, LiveSpace.tight)
+      .padding(.vertical, LiveSpace.tight)
       .frame(maxWidth: .infinity, minHeight: 50)
-      .background(palette.rowBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+      .background(palette.rowBackground, in: RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

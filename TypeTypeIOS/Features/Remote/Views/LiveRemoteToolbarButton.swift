@@ -15,7 +15,7 @@ private struct LiveRemoteToolbarContent: View {
 
   var body: some View {
     if !model.devices.isEmpty {
-      Button { presents = true } label: { Image(systemName: "tv") }
+      Button { presents = true } label: { Image(systemName: "tv").foregroundStyle(Color.primary) }
         .accessibilityLabel(Text("TV remote"))
         .accessibilityIdentifier("live.home.remote")
         .sheet(isPresented: $presents) { LiveRemoteSheet(model: model) }
