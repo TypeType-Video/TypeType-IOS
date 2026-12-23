@@ -17,12 +17,12 @@ struct LivePlayerOptionLabel: View {
         Text(title)
         if let detail {
           Text(detail)
-            .font(.footnote)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
         }
       }
     } icon: {
-      LiveSettingsIconTile(icon: icon)
+      Image(systemName: icon).foregroundStyle(.secondary)
     }
   }
 }

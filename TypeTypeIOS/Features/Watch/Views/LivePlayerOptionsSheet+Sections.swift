@@ -1,62 +1,14 @@
 import SwiftUI
 
 extension LivePlayerOptionsSheet {
-  var playbackSection: some View {
-    LiveSection {
-      // A live plays at its own pace and never ends: speed and loop have nothing to act on.
-      if !controller.isLiveStream {
-        Picker(selection: binding(\.playbackRate, setter: controller.setPlaybackRate)) {
-          ForEach(Self.playbackRates, id: \.value) { rate in
-            Text(LocalizedStringKey(rate.title)).tag(rate.value)
-          }
-        } label: {
-          LivePlayerOptionLabel("Speed", icon: "gauge.with.dots.needle.67percent")
-        }
-      }
-      Toggle(isOn: binding(\.audioOnly, setter: controller.setAudioOnly)) {
-        LivePlayerOptionLabel("Audio only", icon: "headphones")
-      }
-      if !controller.isLiveStream {
-        Toggle(isOn: binding(\.loopsPlayback, setter: controller.setLooping)) {
-          LivePlayerOptionLabel("Loop video", icon: "repeat")
-        }
-      }
-      Toggle(isOn: binding(\.muted, setter: controller.setMuted)) {
-        LivePlayerOptionLabel("Muted", icon: "speaker.slash")
-      }
-      Toggle(isOn: controller.appPreferences.binding(\.playerSwipeBrightnessVolumeEnabled)) {
-        LivePlayerOptionLabel(
-          "Brightness and volume swipe",
-          icon: "hand.draw",
-          detail: "Swipe up or down on each side of the video."
-        )
-      }
-    } header: { Text("Playback").liveSectionHeader() }
-  }
-
-  @ViewBuilder var qualitySection: some View {
-    if !controller.availableVideoSources.isEmpty {
-      LiveSection {
-        HStack {
-          LivePlayerOptionLabel("Video quality", icon: "sparkles.tv")
-          Spacer(minLength: 8)
-          Menu {
-            LivePlayerQualityPicker(controller: controller)
-          } label: {
-            HStack(spacing: 4) {
-              Text(verbatim: controller.videoQualityLabel)
-              Image(systemName: "chevron.up.chevron.down")
-                .font(.footnote.weight(.semibold))
-            }
-            .fixedSize()
-          }
-          .accessibilityLabel(Text("Video quality"))
-        }
-      } header: { Text("Quality").liveSectionHeader() }
+  var tilesSection: some View {
+    Section {
+      LivePlayerTiles(controller: controller, coordinator: coordinator, cinemaMode: $cinemaMode, onPictureInPicture: pictureInPicture)
+        .liveBareRow()
     }
   }
 
-  var tracksSection: some View {
+  @ViewBuilder var videoSection: some View {
     LiveSection {
       if controller.availableAudioSources.count > 1 {
         Picker(selection: binding(\.selectedAudioSourceID, setter: controller.selectAudioSource)) {
@@ -67,27 +19,18 @@ extension LivePlayerOptionsSheet {
         } label: {
           LivePlayerOptionLabel("Audio track", icon: "waveform")
         }
+        .tint(.secondary)
       }
-      Toggle(isOn: binding(\.subtitlesEnabled, setter: controller.setSubtitlesEnabled)) {
-        LivePlayerOptionLabel("Subtitles", icon: "captions.bubble")
-      }
-      if controller.subtitlesEnabled, !controller.availableSubtitles.isEmpty {
-        Picker(selection: binding(\.selectedSubtitleLanguage, setter: controller.selectSubtitleLanguage)) {
-          Text("Automatic").tag("")
-          ForEach(controller.availableSubtitles) { subtitle in
-            Text(subtitle.displayName).tag(subtitle.languageTag)
-          }
-        } label: {
-          LivePlayerOptionLabel("Subtitle language", icon: "globe")
+      Picker(selection: binding(\.imageMode, setter: controller.setImageMode)) {
+        ForEach(LivePlayerImageMode.allCases) { mode in
+          Text(LocalizedStringKey(mode.title)).tag(mode)
         }
+      } label: {
+        LivePlayerOptionLabel("Image mode", icon: "aspectratio")
       }
-    } header: { Text("Audio and subtitles").liveSectionHeader() }
-  }
-
-  var communitySection: some View {
-    LiveSection {
+      .tint(.secondary)
       NavigationLink {
-        LivePlayerSponsorBlockOptionsView(controller: controller)
+        LivePlayerSponsorBlockOptionsView(controller: controller, editor: sponsorBlockEditor) { detent = .medium }
       } label: {
         LabeledContent {
           Text(LocalizedStringKey(LiveSponsorBlockMode(rawValue: controller.sponsorBlockMode)?.title ?? "Off"))
@@ -95,18 +38,16 @@ extension LivePlayerOptionsSheet {
           LivePlayerOptionLabel("SponsorBlock", icon: "forward.end")
         }
       }
-      if let sponsorBlockEditor {
-        NavigationLink {
-          sponsorBlockEditorPage(sponsorBlockEditor)
-        } label: {
-          LivePlayerOptionLabel("Segments in this video", icon: "scissors", detail: "Send one, or say whether the known ones are right.")
-        }
-        .accessibilityIdentifier("live.player.options.segments")
+      .accessibilityIdentifier("live.player.options.sponsorblock")
+      NavigationLink {
+        Form { streamInformation }.liveGroupedList().navigationTitle("Stream information")
+      } label: {
+        LivePlayerOptionLabel("Stream information", icon: "info.circle")
       }
     }
   }
 
-  var streamInformationSection: some View {
+  private var streamInformation: some View {
     LiveSection {
       LabeledContent {
         Text(controller.transportLabel)
@@ -127,18 +68,6 @@ extension LivePlayerOptionsSheet {
           LivePlayerOptionLabel("Audio", icon: "speaker.wave.2")
         }
       }
-    } header: { Text("Stream information").liveSectionHeader() }
-  }
-
-  var reportSection: some View {
-    LiveSection {
-      Button {
-        presentsReport = true
-      } label: {
-        LivePlayerOptionLabel("Report video", icon: "exclamationmark.bubble")
-          .foregroundStyle(.primary)
-      }
-      .accessibilityIdentifier("live.player.options.report")
     }
   }
 
@@ -148,16 +77,4 @@ extension LivePlayerOptionsSheet {
   ) -> Binding<Value> {
     Binding(get: { controller[keyPath: keyPath] }, set: setter)
   }
-
-  private static let playbackRates: [(title: String, value: Float)] = [
-    ("0.25×", 0.25),
-    ("0.5×", 0.5),
-    ("0.75×", 0.75),
-    ("Normal", 1),
-    ("1.25×", 1.25),
-    ("1.5×", 1.5),
-    ("2×", 2),
-    ("3×", 3),
-    ("4×", 4),
-  ]
 }
