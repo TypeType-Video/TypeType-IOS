@@ -61,13 +61,13 @@ enum LiveOfflineMediaValidationError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .emptyFile:
-      return "The downloaded file is empty."
+      return String(localized: "The downloaded file is empty.")
     case .unplayableMedia:
-      return "The downloaded media is not playable on this device."
+      return String(localized: "The downloaded media is not playable on this device.")
     case .missingAudioTrack:
-      return "The downloaded file does not contain an audio track."
+      return String(localized: "The downloaded file does not contain an audio track.")
     case .missingVideoTrack:
-      return "The downloaded file does not contain a video track."
+      return String(localized: "The downloaded file does not contain a video track.")
     }
   }
 }

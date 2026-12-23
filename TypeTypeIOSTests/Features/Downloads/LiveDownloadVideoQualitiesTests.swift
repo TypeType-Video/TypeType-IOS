@@ -50,13 +50,20 @@ final class LiveDownloadVideoQualitiesTests: XCTestCase {
     XCTAssertEqual(LiveDownloadSizeEstimate.bytes(for: stream, mode: .video, quality: "2160p"), 1_080)
   }
 
-  private static func video(height: Int, codec: String?, mimeType: String = "video/mp4") -> LivePlaybackVideoSource {
+  private static func video(height: Int, codec: String?, mimeType: String = "video/mp4", resolution: String? = nil) -> LivePlaybackVideoSource {
     LivePlaybackVideoSource(
-      url: "https://media.example.com/\(height)-\(codec ?? "none")", mimeType: mimeType, resolution: "\(height)p",
+      url: "https://media.example.com/\(height)-\(codec ?? "none")", mimeType: mimeType, resolution: resolution ?? "\(height)p",
       bitrate: height * 1_000, codec: codec, isVideoOnly: true, itag: height, width: height * 16 / 9,
       height: height, fps: 30, contentLength: Int64(height), initStart: 0, initEnd: 0, indexStart: 0, indexEnd: 0,
       deliveryMethod: "url", manifestURL: nil
     )
+  }
+
+  func testAWidePictureKeepsTheNameOfThePlayer() {
+    let wide = Self.stream(videos: [Self.video(height: 804, codec: "avc1.640028", resolution: "1080p")])
+    let option = LiveDownloadVideoQualities(stream: wide) { _ in false }.options.first
+    XCTAssertEqual(option?.name, "1080p")
+    XCTAssertEqual(option?.value, "804p")
   }
 
   private static func stream(videos: [LivePlaybackVideoSource]) -> LivePlaybackStream {

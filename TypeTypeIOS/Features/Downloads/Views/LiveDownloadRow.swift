@@ -12,16 +12,16 @@ struct LiveDownloadRow: View {
   let onRemove: () -> Void
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
-      HStack(alignment: .top, spacing: 12) {
+    HStack(alignment: .top, spacing: LiveSpace.small) {
+      HStack(alignment: .top, spacing: LiveSpace.small) {
         thumbnail
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: LiveSpace.hair) {
           Text(record.title)
-            .font(.subheadline.weight(.semibold))
+            .liveText(.strong)
             .lineLimit(2)
           if let channel = record.metadata?.uploaderName, !channel.isEmpty {
             Text(channel)
-              .font(.footnote)
+              .liveText(.detail)
               .foregroundStyle(.secondary)
               .lineLimit(1)
           }
@@ -38,7 +38,6 @@ struct LiveDownloadRow: View {
 
       actionsMenu
     }
-    .padding(.vertical, 4)
     .swipeActions(edge: .trailing) {
       if record.state.canCancel {
         Button("Cancel", systemImage: "xmark", role: .destructive, action: onCancel)
@@ -50,28 +49,26 @@ struct LiveDownloadRow: View {
   }
 
   private var thumbnail: some View {
-    LiveRemoteImage(url: record.metadata.flatMap { URL(string: $0.thumbnailURL) })
-      .frame(width: 112, height: 63)
-      .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-      .overlay(alignment: .bottomTrailing) {
-        if let duration = LiveDownloadTexts.duration(record.metadata?.duration) {
-          Text(duration)
-            .font(.caption2.weight(.semibold).monospacedDigit())
-            .foregroundStyle(.white)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 5))
-            .padding(4)
-        }
-      }
+    Color.clear
+      .aspectRatio(16 / 9, contentMode: .fit)
+      .overlay { LiveRemoteImage(url: record.metadata.flatMap { URL(string: $0.thumbnailURL) }) }
+      .overlay { if canPlay { Color.black.opacity(0.25) } }
       .overlay {
         if canPlay {
           Image(systemName: isAudio ? "headphones" : "play.fill")
-            .font(.title3)
-            .foregroundStyle(.white)
-            .shadow(radius: 3)
+            .liveText(.title)
+            .foregroundStyle(.black)
+            .frame(width: 36, height: 36)
+            .background(.white, in: Circle())
         }
       }
+      .overlay(alignment: .bottomTrailing) {
+        if let duration = LiveDownloadTexts.duration(record.metadata?.duration) {
+          LiveThumbnailBadge(text: Text(verbatim: duration)).padding(LiveSpace.tight)
+        }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
+      .frame(width: LiveVideoCardMetrics.rowPicture)
       .accessibilityHidden(true)
   }
 
@@ -79,26 +76,27 @@ struct LiveDownloadRow: View {
     switch record.state {
     case .ready:
       Text(LiveDownloadTexts.summary(record))
-        .font(.caption)
+        .liveText(.detail)
         .foregroundStyle(.secondary)
     case .failed, .cancelled:
       Label(record.failureMessage ?? record.state.title, systemImage: record.state.systemImage)
-        .font(.caption)
+        .liveText(.detail)
         .foregroundStyle(record.state == .failed ? Color.red : .secondary)
         .lineLimit(2)
     default:
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: LiveSpace.hair) {
         if let progress {
           ProgressView(value: progress).tint(palette.accent)
         } else {
           ProgressView().controlSize(.small)
         }
         Text(LiveDownloadTexts.transfer(record, saved: saved))
-          .font(.caption.monospacedDigit())
+          .liveText(.detail)
+          .monospacedDigit()
           .foregroundStyle(.secondary)
         if let waiting = record.failureMessage, !waiting.isEmpty {
           Label(waiting, systemImage: "wifi.exclamationmark")
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.orange)
             .lineLimit(2)
         }
@@ -127,7 +125,7 @@ struct LiveDownloadRow: View {
       Image(systemName: "ellipsis")
         .font(.body.weight(.semibold))
         .foregroundStyle(.secondary)
-        .frame(width: 32, height: 44)
+        .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
         .contentShape(Rectangle())
     }
     .accessibilityLabel(Text("More actions for \(record.title)"))

@@ -5,6 +5,7 @@ extension LiveDownloadCenter {
   func start(
     video: LiveVideoItem,
     options: LiveDownloadOptions,
+    qualityName: String? = nil,
     likeCount: Int64 = -1,
     dislikeCount: Int64 = -1
   ) async throws -> LiveManagedDownload {
@@ -42,7 +43,8 @@ extension LiveDownloadCenter {
         likeCount: likeCount,
         dislikeCount: dislikeCount,
         localAvatarFileName: avatarName
-      )
+      ),
+      qualityName: qualityName
     )
     records.append(record)
     persist()
@@ -134,7 +136,8 @@ extension LiveDownloadCenter {
 
   func retry(
     id: String,
-    options: LiveDownloadOptions? = nil
+    options: LiveDownloadOptions? = nil,
+    qualityName: String? = nil
   ) async throws {
     guard var record = record(id: id), record.state.canRetry else {
       return
@@ -153,6 +156,7 @@ extension LiveDownloadCenter {
       options: selection
     )
     record.options = selection
+    if options != nil { record.qualityName = qualityName }
     record.job = job
     record.state = state(for: job)
     record.failureMessage = nil

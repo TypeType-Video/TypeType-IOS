@@ -25,6 +25,6 @@ enum LiveDownloadChecksumError: LocalizedError {
   case missingFile
 
   var errorDescription: String? {
-    "The downloaded file is no longer available."
+    String(localized: "The downloaded file is no longer available.")
   }
 }

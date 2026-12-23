@@ -16,12 +16,12 @@ extension LiveDownloadCenter {
       if let expected = candidate.expected {
         guard checksum != expected else { continue }
         records[index].state = .failed
-        records[index].failureMessage = "The downloaded file no longer matches its integrity checksum."
+        records[index].failureMessage = String(localized: "The downloaded file no longer matches its integrity checksum.")
       } else if let checksum {
         records[index].artifactChecksum = checksum
       } else {
         records[index].state = .failed
-        records[index].failureMessage = "The downloaded file could not be checked for integrity."
+        records[index].failureMessage = String(localized: "The downloaded file could not be checked for integrity.")
       }
       changed = true
     }

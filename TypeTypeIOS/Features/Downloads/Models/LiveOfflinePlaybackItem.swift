@@ -90,7 +90,7 @@ extension LivePlayerController {
       pendingSeek = LivePlaybackPreparation.startTime(requested: saved, duration: TimeInterval(stream.duration))
       installPlayerItem(at: fileURL, autoplay: true)
     } catch {
-      state = .failed("The audio session could not be configured.")
+      state = .failed(String(localized: "The audio session could not be configured."))
     }
   }
 }
