@@ -71,15 +71,15 @@ struct LivePrivacyDataView: View {
     count: Int,
     action: Action
   ) -> some View {
-    HStack {
+    LiveValueRow {
       VStack(alignment: .leading) {
         Text(title)
         Text("^[\(count) item](inflect: true)")
           .liveText(.detail)
           .foregroundStyle(.secondary)
       }
-      Spacer()
-      Button(action.button, role: .destructive) {
+    } value: {
+      Button(LocalizedStringKey(action.button), role: .destructive) {
         confirmation = action
       }
       .disabled(count == 0 || viewModel.isBusy)

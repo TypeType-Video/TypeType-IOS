@@ -13,6 +13,7 @@ enum LiveOptionIcon {
 }
 
 struct LiveOptionMenu<Option: Hashable>: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let title: String
   @Binding var selection: Option
   let options: [(value: Option, label: String, icon: LiveOptionIcon?)]
@@ -61,18 +62,16 @@ struct LiveOptionMenu<Option: Hashable>: View {
       NavigationLink {
         LiveOptionListPage(title: title, selection: $selection, options: options)
       } label: {
-        HStack(spacing: LiveSpace.small) {
+        LiveValueRow {
           LiveSettingText(title: LocalizedStringKey(title), detail: disabledReason ?? help)
-          Spacer(minLength: 8)
-          Text(currentLabel)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+        } value: {
+          Text(currentLabel).foregroundStyle(.secondary)
         }
       }
     } else {
-      HStack(spacing: LiveSpace.small) {
+      LiveValueRow {
         LiveSettingText(title: LocalizedStringKey(title), detail: disabledReason ?? help)
-        Spacer(minLength: 8)
+      } value: {
         Menu {
           Picker(selection: $selection) {
             ForEach(options.indices, id: \.self) { index in
@@ -83,19 +82,7 @@ struct LiveOptionMenu<Option: Hashable>: View {
           }
           .pickerStyle(.inline)
         } label: {
-          HStack(spacing: LiveSpace.hair) {
-            if let icon = currentIcon {
-              icon.image
-                .resizable()
-                .scaledToFit()
-                .frame(width: 20, height: 20)
-            }
-            Text(currentLabel)
-            Image(systemName: "chevron.up.chevron.down")
-              .liveText(.detail).fontWeight(.semibold)
-          }
-          .lineLimit(1)
-          .fixedSize()
+          currentValue
         }
         .tint(.secondary)
         .accessibilityLabel(Text(LocalizedStringKey(title)))
@@ -104,8 +91,19 @@ struct LiveOptionMenu<Option: Hashable>: View {
     }
   }
 
-  private var currentIcon: LiveOptionIcon? {
-    options.first { $0.value == selection }?.icon
+  private var currentValue: some View {
+    HStack(spacing: LiveSpace.hair) {
+      switch options.first(where: { $0.value == selection })?.icon {
+      case let .system(name): Image(systemName: name)
+      case let .service(service): LiveServiceLogo(service: service, size: 20)
+      case nil: EmptyView()
+      }
+      Text(currentLabel)
+      Image(systemName: "chevron.up.chevron.down")
+        .liveText(.detail).fontWeight(.semibold)
+    }
+    .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+    .multilineTextAlignment(.leading)
   }
 
   @ViewBuilder
@@ -159,7 +157,7 @@ struct LiveOptionListPage<Option: Hashable>: View {
           } label: {
             HStack {
               LiveOptionMenu<Option>.label(options[index])
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
               Spacer()
               if options[index].value == selection {
                 Image(systemName: "checkmark")

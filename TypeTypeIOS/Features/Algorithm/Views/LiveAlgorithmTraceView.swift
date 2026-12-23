@@ -62,12 +62,12 @@ struct LiveAlgorithmOpinionsView: View {
       LiveSection {
         if model.opinions.isEmpty { Text("Nothing here yet").foregroundStyle(.secondary) }
         ForEach(model.opinions) { opinion in
-          HStack {
+          LiveValueRow {
             VStack(alignment: .leading, spacing: 2) {
               Text(verbatim: LiveAlgorithmLabels.opinion(opinion))
               Text(verbatim: detail(opinion)).liveText(.detail).foregroundStyle(.secondary)
             }
-            Spacer()
+          } value: {
             Button("Take back") { Task { await model.remove(opinion) } }
               .buttonStyle(.borderless)
           }

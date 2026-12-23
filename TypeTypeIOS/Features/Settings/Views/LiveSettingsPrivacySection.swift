@@ -26,15 +26,16 @@ struct LiveSettingsPrivacySection: View {
 
 struct LiveSettingsSessionSection: View {
   let service: LiveSessionActivityServiceProtocol
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var name = ""
 
   var body: some View {
     LiveSection {
-      HStack(spacing: LiveSpace.small) {
+      LiveValueRow {
         Text("Device name")
-          .layoutPriority(1)
+      } value: {
         TextField("Device name", text: $name)
-          .multilineTextAlignment(.trailing)
+          .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
           .foregroundStyle(.secondary)
           .submitLabel(.done)
           .onSubmit { save() }

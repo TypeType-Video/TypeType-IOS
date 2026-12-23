@@ -9,13 +9,13 @@ struct LiveAlgorithmDataView: View {
         if model.categories.isEmpty { ProgressView().frame(maxWidth: .infinity) }
         ForEach(model.categories) { category in
           NavigationLink { LiveAlgorithmCategoryView(model: model, category: category) } label: {
-            HStack {
+            LiveValueRow {
               VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: LiveAlgorithmLabels.data(category.id))
                 Text(category.count == 1 ? "\(category.count) item" : "\(category.count) items")
                   .liveText(.detail).foregroundStyle(.secondary)
               }
-              Spacer()
+            } value: {
               Text(model.uses(category) ? "On" : "Off").liveText(.detail).foregroundStyle(.secondary)
             }
           }
@@ -51,6 +51,7 @@ struct LiveAlgorithmCategoryView: View {
           } label: {
             LiveSettingText(title: "Read back", detail: "The algorithm does not read older items. Nothing is deleted.")
           }
+          .tint(.secondary)
         }
       }
       LiveSection {

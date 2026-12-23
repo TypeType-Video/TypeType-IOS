@@ -39,12 +39,12 @@ struct LivePresenceKeysView: View {
         if model.loaded, model.keys.isEmpty { Text("No API keys yet.").foregroundStyle(.secondary) }
         if !model.loaded { ProgressView().frame(maxWidth: .infinity) }
         ForEach(model.keys) { key in
-          HStack {
+          LiveValueRow {
             VStack(alignment: .leading, spacing: 2) {
               Text(verbatim: key.name)
               Text(verbatim: detail(key)).font(.footnote.monospaced()).foregroundStyle(.secondary)
             }
-            Spacer()
+          } value: {
             Button("Revoke", role: .destructive) { Task { await model.revoke(key) } }
               .buttonStyle(.borderless)
           }
