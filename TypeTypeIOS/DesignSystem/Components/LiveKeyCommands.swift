@@ -20,7 +20,11 @@ final class LiveKeyCommandView: UIView {
   var commands: [LiveKeyCommand] = []
   private var observers: [NSObjectProtocol] = []
 
+  // Without an empty input view, a system menu opened over a first responder brings up the on-screen keyboard.
+  private let noKeyboard = UIView()
+
   override var canBecomeFirstResponder: Bool { true }
+  override var inputView: UIView? { noKeyboard }
 
   override var keyCommands: [UIKeyCommand]? {
     commands.enumerated().map { place, command in
