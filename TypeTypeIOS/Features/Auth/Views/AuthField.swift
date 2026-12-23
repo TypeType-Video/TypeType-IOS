@@ -15,7 +15,7 @@ struct AuthField: View {
   @State private var revealsPassword = false
 
   var body: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: LiveSpace.small) {
       field
 
       if kind == .password {
@@ -35,12 +35,12 @@ struct AuthField: View {
         )
       }
     }
-    .padding(.horizontal, 13)
+    .padding(.horizontal, LiveSpace.small)
     .frame(minHeight: 48)
     .background(palette.fieldSurface)
-    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: 10, style: .continuous)
+      RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous)
         .strokeBorder(palette.border, lineWidth: 1)
     }
   }
