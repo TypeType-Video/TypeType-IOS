@@ -7,7 +7,6 @@ struct LiveImportView: View {
   @State var importsYouTube = false
   @State var importsTypeTypeBackup = false
   @State var timeMode = "normalized"
-  @State var showsTakeoutGuide = false
 
   init(service: LiveImportServiceProtocol) {
     _viewModel = StateObject(
@@ -17,12 +16,12 @@ struct LiveImportView: View {
 
   var body: some View {
     List {
-      pipePipeSection
       youTubeSection
+      pipePipeSection
       typeTypeBackupSection
     }
       .liveGroupedList()
-    .navigationTitle("Import")
+    .navigationTitle("From another app")
     .navigationBarTitleDisplayMode(.inline)
     .fileImporter(
       isPresented: $importsPipePipe,

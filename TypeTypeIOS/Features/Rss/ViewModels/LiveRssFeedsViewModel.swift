@@ -86,12 +86,12 @@ final class LiveRssFeedsViewModel: ObservableObject {
   func save() async {
     let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !name.isEmpty else {
-      errorMessage = "Enter a feed name."
+      errorMessage = String(localized: "Enter a feed name.")
       return
     }
     let channelURLs = draftSelectedChannels.sorted { $0 < $1 }
     guard !draftIncludesChannels || !channelURLs.isEmpty else {
-      errorMessage = "Select at least one subscribed channel."
+      errorMessage = String(localized: "Select at least one subscribed channel.")
       return
     }
 
@@ -186,6 +186,6 @@ final class LiveRssFeedsViewModel: ObservableObject {
 
   private static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "RSS feeds could not be updated."
+      ?? String(localized: "RSS feeds could not be updated.")
   }
 }

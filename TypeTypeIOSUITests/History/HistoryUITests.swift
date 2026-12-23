@@ -16,7 +16,7 @@ final class HistoryUITests: XCTestCase {
       app.staticTexts["Big Buck Bunny — Blender Open Movie"].exists
     )
 
-    let search = app.searchField("Search history")
+    let search = app.searchField("Search your history")
     search.tap()
     search.typeText("SABR")
 

@@ -22,14 +22,14 @@ struct TypeTypeSkeletonRows: View {
   }
 
   private func row(_ index: Int) -> some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       leadingShape
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
         bar(Self.titleWidths[index % Self.titleWidths.count], height: 13)
         bar(0.34, height: 10)
       }
     }
-    .padding(.vertical, 4)
+    .padding(.vertical, LiveSpace.hair)
   }
 
   @ViewBuilder

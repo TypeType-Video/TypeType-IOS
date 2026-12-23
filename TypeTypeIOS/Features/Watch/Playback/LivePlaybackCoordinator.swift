@@ -23,7 +23,6 @@ final class LivePlaybackCoordinator: ObservableObject {
   }
   @Published var sleepTimer = LivePlaybackSleepTimerState()
   @Published var autoplayCountdownRemaining: Int?
-  @Published private(set) var pictureInPictureRestores = 0
 
   let settingsService: LiveSettingsServiceProtocol
   let appPreferences: LiveAppPreferencesStore
@@ -59,6 +58,15 @@ final class LivePlaybackCoordinator: ObservableObject {
 
   var hasActivePlayback: Bool {
     currentVideo != nil && controller != nil
+  }
+
+  // What plays when the countdown ends.
+  var upcoming: LiveVideoItem? {
+    switch pendingAutoplay {
+    case let .queue(index): return queue.videos.indices.contains(index) ? queue.videos[index] : nil
+    case let .related(video): return video
+    case nil: return nil
+    }
   }
 
   var showsMiniPlayer: Bool {
@@ -147,10 +155,5 @@ final class LivePlaybackCoordinator: ObservableObject {
       touchAndPersist()
     }
     return result
-  }
-
-  func restoreFromPictureInPicture() {
-    pictureInPictureRestores += 1
-    expand()
   }
 }

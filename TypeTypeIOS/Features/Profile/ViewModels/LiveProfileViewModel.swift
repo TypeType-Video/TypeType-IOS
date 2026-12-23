@@ -54,7 +54,7 @@ final class LiveProfileViewModel: ObservableObject {
   }
 
   func saveProfile() async {
-    await perform(success: "Profile updated") {
+    await perform(success: String(localized: "Profile updated")) {
       try await service.updateProfile(
         publicUsername: publicUsername.trimmed.nilIfEmpty,
         bio: bio.trimmed.nilIfEmpty
@@ -63,17 +63,17 @@ final class LiveProfileViewModel: ObservableObject {
   }
 
   func setEmoji(code: String) async {
-    await perform(success: "Avatar updated") {
+    await perform(success: String(localized: "Avatar updated")) {
       try await service.setEmojiAvatar(code: code)
     }
   }
 
   func uploadAvatar(data: Data, mediaType: String) async {
     guard data.count <= 10 * 1_024 * 1_024 else {
-      errorMessage = "Choose an image smaller than 10 MB."
+      errorMessage = String(localized: "Choose an image smaller than 10 MB.")
       return
     }
-    await perform(success: "Avatar updated") {
+    await perform(success: String(localized: "Avatar updated")) {
       _ = try await service.uploadAvatar(
         data: data,
         mediaType: mediaType
@@ -82,13 +82,13 @@ final class LiveProfileViewModel: ObservableObject {
   }
 
   func clearAvatar() async {
-    await perform(success: "Avatar cleared") {
+    await perform(success: String(localized: "Avatar cleared")) {
       try await service.clearAvatar()
     }
   }
 
   func photoCouldNotBeRead() {
-    errorMessage = "This photo could not be read. Choose another one."
+    errorMessage = String(localized: "This photo could not be read. Choose another one.")
   }
 
   func dismissError() {
@@ -114,7 +114,7 @@ final class LiveProfileViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The profile could not be updated."
+      ?? String(localized: "The profile could not be updated.")
   }
 }
 

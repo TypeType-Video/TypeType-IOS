@@ -7,6 +7,7 @@ extension LiveSABRPlaybackSession {
     stopMaintenance()
     cancelWindowLoad()
     renewalTask?.cancel()
+    startTask?.cancel()
     guard let sessionID = control?.sessionID else { return }
     await service.releaseSABRPlayback(sessionID: sessionID)
   }

@@ -41,11 +41,11 @@ struct LiveDownloadSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Close") { dismiss() }
+          Button("Close", systemImage: "xmark") { dismiss() }
         }
       }
     }
-    .presentationDetents([.large])
+    .presentationDetents([.fraction(0.75), .large])
     .presentationDragIndicator(.visible)
     .accessibilityIdentifier("live.download.sheet")
     .task { await deArrowStore.prepare(viewModel.video) }
@@ -74,17 +74,17 @@ struct LiveDownloadSheet: View {
   }
 
   private var header: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       LiveRemoteImage(url: branding.thumbnailURL)
         .frame(width: 96, height: 54)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         Text(branding.title)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
           .lineLimit(2)
         Text(viewModel.video.uploaderName)
-          .font(.footnote)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
           .lineLimit(1)
       }
@@ -97,14 +97,11 @@ struct LiveDownloadSheet: View {
       Task { await viewModel.start() }
     } label: {
       Label(viewModel.state == .idle ? "Start download" : "Download again", systemImage: "arrow.down")
-        .font(.headline)
         .frame(maxWidth: .infinity)
-        .frame(height: 50)
     }
     .liveProminentButton()
-    .buttonBorderShape(.roundedRectangle(radius: 14))
     .disabled(!viewModel.canStart)
-    .padding(.top, 4)
+    .padding(.top, LiveSpace.hair)
     .accessibilityIdentifier("live.download.start")
   }
 

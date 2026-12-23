@@ -13,7 +13,7 @@ struct LiveHomeServicesSection: View {
             get: { shown },
             set: { selection.setShownOnHome($0, service) }
           )) {
-            HStack(spacing: 12) {
+            HStack(spacing: LiveSpace.small) {
               LiveServiceLogo(service: service)
               Text(verbatim: service.name)
             }

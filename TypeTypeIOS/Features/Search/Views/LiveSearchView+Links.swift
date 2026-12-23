@@ -4,7 +4,7 @@ extension LiveSearchView {
   func submitSearch(_ value: String? = nil) {
     let input = value ?? viewModel.query
     if let destination = destination(for: input) { return open(destination) }
-    guard let link = LiveSearchLink.shortLink(in: input), let service = coordinator.dependencies.shortLinkService else {
+    guard let link = LiveSearchLink.shortLink(in: input), let service = dependencies.shortLinkService else {
       Task { await viewModel.submit(value) }
       return
     }
@@ -20,21 +20,12 @@ extension LiveSearchView {
   }
 
   private func destination(for input: String) -> LiveMediaLinkDestination? {
-    let serverURL = coordinator.dependencies.serverStore.selectedServer()?.baseURL
+    let serverURL = dependencies.serverStore.selectedServer()?.baseURL
     return LiveSearchLink.destination(for: input, serverURL: serverURL, plugins: viewModel.services)
   }
 
   private func open(_ destination: LiveMediaLinkDestination) {
     viewModel.query = ""
-    switch destination {
-    case let .video(video):
-      coordinator.dependencies.playbackCoordinator.open(video)
-    case let .channel(channelURL):
-      selectedVideoChannelURL = channelURL
-    case let .playlist(playlist):
-      selectedPlaylist = playlist
-    case let .twitch(link):
-      selectedTwitchLink = link
-    }
+    dependencies.linkRouter.open(destination)
   }
 }

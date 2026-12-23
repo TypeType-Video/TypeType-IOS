@@ -81,7 +81,7 @@ struct LivePlaybackQueueSnapshot: Codable, Equatable {
     }
     if !isActive {
       self = LivePlaybackQueueSnapshot(
-        title: "Playback queue",
+        title: String(localized: "Playback queue"),
         videos: [currentVideo],
         currentIndex: 0,
         repeatMode: .off,

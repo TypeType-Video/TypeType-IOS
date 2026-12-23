@@ -20,15 +20,13 @@ struct LiveSponsorBlockEditorView: View {
     .scrollDismissesKeyboard(.interactively)
     .navigationTitle("Segments in this video")
     .navigationBarTitleDisplayMode(.inline)
-    .sensoryFeedback(.success, trigger: editor.sending) { $1 == .sent }
-    .sensoryFeedback(.selection, trigger: editor.votes)
     .accessibilityIdentifier("live.sponsorblock.editor")
   }
 
   private var noticeSection: some View {
     LiveSection {
       Text("Segments and votes go straight from this device to SponsorBlock, a public project. It sees your IP address and the video. Everything you send is signed with one private ID for your account.")
-        .font(.subheadline)
+        .liveText(.text)
       Button("Understood, continue") { withAnimation { editor.acceptNotice() } }
         .accessibilityIdentifier("live.sponsorblock.accept")
     } header: { Text("Before you send").liveSectionHeader() }
@@ -81,7 +79,7 @@ struct LiveSponsorBlockEditorView: View {
         Text("Write the times like 1:23, with an end after the start and inside the video.").liveSettingsFooter()
       } else if let guidelines = Self.guidelines {
         Link("SponsorBlock guidelines", destination: guidelines)
-          .font(.footnote)
+          .liveText(.detail)
           .frame(maxWidth: .infinity, alignment: .leading)
       }
     }

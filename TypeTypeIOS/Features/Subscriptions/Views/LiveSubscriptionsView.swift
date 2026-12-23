@@ -1,15 +1,23 @@
 import SwiftUI
 
 struct LiveSubscriptionsView: View {
+  enum Destination: Hashable, Identifiable {
+    case channels
+    case groups
+    case short(LiveVideoItem)
+
+    var id: Self { self }
+  }
+
   @ObservedObject var coordinator: RootCoordinator
   @StateObject var viewModel: LiveSubscriptionsViewModel
-  @State var selectedVideo: LiveVideoItem?
-  @State var selectedVideoChannelURL: String?
-  @State var selectedChannel: LiveSubscription?
-  @State var isShowingGroups = false
-  @State var channelQuery = ""
-  @State var selectedShort: LiveVideoItem?
+  @AppStorage("typetype.subscriptions.compact") var isCompact = false
+  @Environment(\.liveOpenTab) var openTab
+  @State var destination: Destination?
   @State var shortsFeed: LiveShortsFeed?
+  @State var isPastHeading = false
+
+  var dependencies: AppDependencies { coordinator.dependencies }
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -26,119 +34,69 @@ struct LiveSubscriptionsView: View {
     NavigationStack {
       content
         .liveThemedPage()
-        .navigationTitle("Subscriptions")
-        .navigationBarTitleDisplayMode(.large)
-        .safeAreaInset(edge: .top, spacing: 0) {
-          LiveChipPicker(values: LiveSubscriptionsViewModel.Section.allCases, selection: $viewModel.section) {
-            Text(verbatim: $0.title)
-          }
-          .accessibilityElement(children: .contain)
-          .accessibilityLabel(Text("Subscriptions"))
-          .accessibilityIdentifier("live.subscriptions.section")
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.horizontal, 16)
-          .padding(.vertical, 8)
-          .background(LiveThemeBackground())
-        }
-        .toolbar {
-          ToolbarItem(placement: .topBarTrailing) {
-            LiveSubscriptionFilterMenu(viewModel: viewModel) { isShowingGroups = true }
-          }
-        ToolbarItem(placement: .topBarTrailing) {
-          watchedToggle
-        }
-      }
-        .onChange(of: selectedVideo) { _, video in
-          guard let video else { return }
-          selectedVideo = nil
-          open(video)
-        }
-        .navigationDestination(
-          item: $selectedVideoChannelURL
-        ) { channelURL in
-          LiveChannelView(
-            channelURL: channelURL,
-            dependencies: coordinator.dependencies
-          )
-        }
-        .navigationDestination(item: $selectedShort) { short in
-          if let shortsFeed {
-            LiveShortsView(feed: shortsFeed, start: short, dependencies: coordinator.dependencies)
-          }
-        }
-        .navigationDestination(item: $selectedChannel) { channel in
-          LiveChannelView(
-            channelURL: channel.channelURL,
-            dependencies: coordinator.dependencies
-          )
-        }
-        .navigationDestination(isPresented: $isShowingGroups) {
-          LiveSubscriptionGroupsView(viewModel: viewModel)
-        }
+        .liveRoutes()
+        .livePageBar("Subscriptions", showsTitle: isPastHeading)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { viewMenu } }
+        .navigationDestination(item: $destination, destination: page)
     }
     .task { await viewModel.prepare() }
     .accessibilityIdentifier("live.subscriptions.screen")
   }
 
-  private func open(_ video: LiveVideoItem) {
-    let dependencies = coordinator.dependencies
+  func open(_ video: LiveVideoItem) {
     guard viewModel.filter == .shorts else { return dependencies.playbackCoordinator.open(video) }
     shortsFeed = .subscribed(dependencies, shorts: viewModel.visibleVideos, nextPage: viewModel.nextPage)
-    selectedShort = video
+    destination = .short(video)
   }
 
-  @ViewBuilder
-  private var content: some View {
+  @ViewBuilder private func page(_ destination: Destination) -> some View {
+    switch destination {
+    case .channels: LiveSubscribedChannelsView(viewModel: viewModel, dependencies: dependencies)
+    case .groups: LiveSubscriptionGroupsView(viewModel: viewModel)
+    case let .short(video):
+      if let shortsFeed { LiveShortsView(feed: shortsFeed, start: video, dependencies: dependencies) }
+    }
+  }
+
+  @ViewBuilder private var content: some View {
     switch viewModel.state {
     case .idle, .loading:
       if let wait = viewModel.feedWait {
-        waiting(wait)
+        LiveSubscriptionsWaiting(wait: wait, channels: viewModel.channels)
       } else {
-        TypeTypeSkeletonList(layout: .cards)
+        TypeTypeSkeletonList(layout: isCompact ? .rows : .cards) { Task { await viewModel.reload() } }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     case let .failed(message):
-      ContentUnavailableView {
-        LiveReactionLabel("Subscriptions unavailable")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Subscriptions unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
-      loadedContent
+      feed
     }
   }
 
-  @ViewBuilder
-  private var loadedContent: some View {
-    switch viewModel.section {
-    case .videos:
-      videoFeed
-    case .channels:
-      channelList
+  private var viewMenu: some View {
+    Menu {
+      Picker("Layout", selection: $isCompact.animation(LiveMotion.natural.current)) {
+        Label("Large cards", systemImage: "rectangle.grid.1x2").tag(false)
+        Label("Compact list", systemImage: "list.bullet").tag(true)
+      }
+      if let hides = viewModel.hidesWatched {
+        Toggle("Hide watched videos", systemImage: "eye.slash", isOn: Binding(get: { hides }, set: { value in
+          Task { await viewModel.setHidesWatched(value) }
+        }))
+        .accessibilityIdentifier("live.subscriptions.watched")
+      }
+      Section {
+        Button("All channels", systemImage: "person.2") { destination = .channels }
+        Button("Manage subscription groups", systemImage: "square.stack.3d.up") { destination = .groups }
+          .accessibilityIdentifier("live.subscriptions.groups")
+      }
+    } label: {
+      Image(systemName: isCompact ? "list.bullet" : "rectangle.grid.1x2")
     }
-  }
-
-  @ViewBuilder
-  private func waiting(_ wait: LiveFeedWait) -> some View {
-    switch viewModel.section {
-    case .videos:
-      LiveSubscriptionsWaiting(wait: wait, channels: viewModel.channels)
-    case .channels:
-      channelList
-    }
-  }
-
-  var columns: [GridItem] {
-    [
-      GridItem(
-        .adaptive(minimum: 330, maximum: 520),
-        spacing: 22,
-        alignment: .top
-      ),
-    ]
+    .foregroundStyle(.primary)
+    .disabled(!viewModel.isUsable)
+    .accessibilityLabel("View options")
+    .accessibilityIdentifier("live.subscriptions.options")
   }
 }

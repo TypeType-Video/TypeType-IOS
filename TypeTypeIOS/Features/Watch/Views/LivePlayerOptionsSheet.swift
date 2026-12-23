@@ -6,63 +6,58 @@ struct LivePlayerOptionsSheet: View {
   let dependencies: AppDependencies
   @ObservedObject var bulletCommentStore: LiveBulletCommentStore
   @Binding var cinemaMode: Bool
+  let onPictureInPicture: (() -> Void)?
   @Environment(\.dismiss) private var dismiss
-  @State var presentsReport = false
   @State var sponsorBlockEditor: LiveSponsorBlockEditorViewModel?
-  @State private var detent = PresentationDetent.large
+  @State var detent = PresentationDetent.medium
 
   init(
     controller: LivePlayerController,
     coordinator: LivePlaybackCoordinator,
     dependencies: AppDependencies,
-    cinemaMode: Binding<Bool>
+    cinemaMode: Binding<Bool>,
+    onPictureInPicture: (() -> Void)? = nil
   ) {
     self.controller = controller
     self.coordinator = coordinator
     self.dependencies = dependencies
     bulletCommentStore = controller.bulletCommentStore
     _cinemaMode = cinemaMode
+    self.onPictureInPicture = onPictureInPicture
   }
 
-  // The video has to stay in sight while its segments are placed.
-  func sponsorBlockEditorPage(_ editor: LiveSponsorBlockEditorViewModel) -> some View {
-    LiveSponsorBlockEditorView(editor: editor, controller: controller)
-      .onAppear { detent = .medium }
-      .onDisappear { detent = .large }
+  var pictureInPicture: (() -> Void)? {
+    onPictureInPicture.map { start in
+      { dismiss(); start() }
+    }
   }
 
   var body: some View {
     NavigationStack {
       Form {
-        playbackSection
-        qualitySection
-        tracksSection
-        presentationSection
+        Section {
+          qualitySection
+          speedSection
+          subtitlesSection
+        }
+        tilesSection
         danmakuSection
-        communitySection
-        streamInformationSection
-        reportSection
+        videoSection
       }
       .liveGroupedList()
+      .listSectionSpacing(LiveSpace.regular)
+      .contentMargins(.top, LiveSpace.tight, for: .scrollContent)
       .accessibilityIdentifier("live.player.options-sheet")
-      .navigationTitle("Player options")
+      .navigationTitle("Settings")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { dismiss() }
-        }
-      }
-    }
-    .sheet(isPresented: $presentsReport) {
-      NavigationStack {
-        LiveReportIssueView(
-          service: dependencies.bugReportsService,
-          videoURL: coordinator.currentVideo?.url ?? ""
-        )
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
-            Button("Close") { presentsReport = false }
+          Button { dismiss() } label: {
+            Image(systemName: "xmark").liveText(.strong)
           }
+          .tint(.primary)
+          .accessibilityLabel("Close")
+          .accessibilityIdentifier("live.player.options.close")
         }
       }
     }

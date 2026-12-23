@@ -22,7 +22,7 @@ final class LiveAdminUserViewModel: ObservableObject {
   }
 
   func saveIdentity() async {
-    await perform(message: "Identity updated") {
+    await perform(message: String(localized: "Identity updated")) {
       try await service.updateIdentity(
         id: user.id,
         email: email,
@@ -32,21 +32,21 @@ final class LiveAdminUserViewModel: ObservableObject {
   }
 
   func saveRole() async {
-    await perform(message: "Role updated") {
+    await perform(message: String(localized: "Role updated")) {
       try await service.updateRole(id: user.id, role: role)
     }
   }
 
   func toggleSuspended() async {
     let next = !user.suspended
-    await perform(message: next ? "User suspended" : "User restored") {
+    await perform(message: next ? String(localized: "User suspended") : String(localized: "User restored")) {
       try await service.setSuspended(id: user.id, suspended: next)
       user = replacingSuspended(next)
     }
   }
 
   func generateResetToken() async {
-    await perform(message: "Reset token created") {
+    await perform(message: String(localized: "Reset token created")) {
       resetToken = try await service.createResetToken(id: user.id)
     }
   }
@@ -67,7 +67,7 @@ final class LiveAdminUserViewModel: ObservableObject {
       self.message = message
     } catch {
       errorMessage = (error as? LocalizedError)?.errorDescription
-        ?? "The user could not be updated."
+        ?? String(localized: "The user could not be updated.")
     }
   }
 

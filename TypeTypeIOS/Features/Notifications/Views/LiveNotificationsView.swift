@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct LiveNotificationsView: View {
-  @Environment(\.themePalette) private var palette
   let dependencies: AppDependencies
   @StateObject private var viewModel: LiveNotificationsViewModel
   @State private var selectedVideo: LiveVideoItem?
@@ -19,6 +18,7 @@ struct LiveNotificationsView: View {
 
   var body: some View {
     content
+      .liveRoutes()
       .navigationTitle("Notifications")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -36,8 +36,9 @@ struct LiveNotificationsView: View {
               }
             }
           } label: {
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: "ellipsis")
           }
+          .tint(.primary)
           .accessibilityLabel("Notification actions")
           .accessibilityIdentifier("live.notifications.actions")
         }
@@ -65,15 +66,7 @@ struct LiveNotificationsView: View {
     case .idle, .loading:
       TypeTypeSkeletonList(layout: .settings, count: 8)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Notifications unavailable", systemImage: "bell.slash")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Notifications unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       loadedContent
     }
@@ -82,44 +75,39 @@ struct LiveNotificationsView: View {
   @ViewBuilder
   private var loadedContent: some View {
     if viewModel.items.isEmpty {
-      ContentUnavailableView(
-        "No notifications",
-        systemImage: "bell",
-        description: Text("New videos from subscriptions appear here.")
-      ).liveThemedEmptyState()
+      LivePageNotice(.empty, title: "No notifications", message: Text("New videos from subscriptions appear here."))
     } else {
-      List {
-        if viewModel.unreadCount > 0 {
-          Section {
-            Label(
-              "\(viewModel.unreadCount) unread",
-              systemImage: "bell.badge.fill"
-            )
-            .foregroundStyle(palette.accent)
-          }
-        }
-        Section {
-          ForEach(viewModel.items) { item in
-            LiveNotificationRow(
-              notification: item,
-              deArrowStore: dependencies.deArrowStore
-            ) {
-              selectedVideo = viewModel.markReadAndOpen(item)
-            }
-          }
+      let unread = viewModel.items.filter { !$0.read }
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: LiveSpace.regular) {
+          if !unread.isEmpty { section("Not read yet", unread) }
+          section(unread.isEmpty ? nil : "Earlier", viewModel.items.filter(\.read))
           LiveIncrementalLoadingTrigger(
             canLoadMore: viewModel.canLoadMore,
             isLoading: viewModel.isLoadingMore,
+            hasFailed: viewModel.moreFailed,
             label: "Loading more notifications",
-            identifier: "live.notifications.loading-more"
+            identifier: "live.notifications.loading-more",
+            retry: { Task { await viewModel.loadMore(retrying: true) } }
           ) {
             Task { await viewModel.loadMore() }
           }
         }
+        .padding(.horizontal, LiveSpace.regular)
+        .padding(.vertical, LiveSpace.tight)
       }
-        .liveGroupedList()
-      .listStyle(.plain)
+      .liveThemedPage()
       .refreshable { await viewModel.reload() }
+    }
+  }
+
+  @ViewBuilder
+  private func section(_ title: LocalizedStringKey?, _ items: [LiveNotification]) -> some View {
+    if let title, !items.isEmpty { Text(title).livePageSectionTitle().padding(.top, LiveSpace.tight) }
+    ForEach(items) { item in
+      LiveNotificationRow(notification: item, deArrowStore: dependencies.deArrowStore) {
+        selectedVideo = viewModel.markReadAndOpen(item)
+      }
     }
   }
 

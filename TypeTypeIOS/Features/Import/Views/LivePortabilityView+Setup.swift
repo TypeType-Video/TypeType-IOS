@@ -3,6 +3,7 @@ import SwiftUI
 extension LivePortabilityView {
   @ViewBuilder
   var setupSection: some View {
+    if viewModel.mode == .import { otherAppsSection }
     LiveSection {
       if viewModel.state == .loadingFormats {
         HStack {
@@ -10,27 +11,17 @@ extension LivePortabilityView {
           Spacer()
           ProgressView()
         }
-      } else if let format = viewModel.selectedFormat {
-        Picker("Destination format", selection: formatBinding) {
+      } else if viewModel.selectedFormat != nil {
+        Picker(viewModel.mode == .export ? "Made for" : "Comes from", selection: formatBinding) {
           ForEach(viewModel.formats) { format in
             Text(portabilityFormatTitle(format.format)).tag(format)
           }
         }
-        LabeledContent("Adapter", value: "v\(format.adapterVersion)")
+        .tint(.secondary)
       }
-    } header: { Text("Format").liveSectionHeader() }
-
-    if !viewModel.activeCategories.isEmpty {
-      LiveSection {
-        Button("Select all") {
-          viewModel.selectedCategories = Set(
-            viewModel.activeCategories.map(\.rawValue)
-          )
-        }
-        ForEach(viewModel.activeCategories) { category in
-          Toggle(category.title, isOn: categoryBinding(category))
-        }
-      } header: { Text("Categories").liveSectionHeader() }
+      if !viewModel.activeCategories.isEmpty {
+        LiveBackupCategoriesLink(categories: viewModel.activeCategories, isOn: categoryBinding)
+      }
     }
 
     actionSection
@@ -40,46 +31,32 @@ extension LivePortabilityView {
   var actionSection: some View {
     if viewModel.mode == .import {
       LiveSection {
-        Button("Choose or drop a backup file") {
-          showsFilePicker = true
+        Button { showsFilePicker = true } label: {
+          LivePlayerOptionLabel(viewModel.selectedFileName == nil ? "Choose a backup file" : "Choose another backup", icon: "doc")
         }
+        .tint(.primary)
         if let name = viewModel.selectedFileName {
           LabeledContent("Selected", value: name)
         }
       } header: { Text("Backup file").liveSectionHeader() }
     }
 
-    LiveSection {
-      if viewModel.mode == .export {
-        Button {
-          Task { await viewModel.start() }
-        } label: {
+    Section {
+      Button {
+        Task { await viewModel.start() }
+      } label: {
+        Group {
           if viewModel.isStartingJob {
             ProgressView()
           } else {
-            Text("Generate export")
+            Text(viewModel.mode == .export ? "Make the file" : "Read the file")
           }
         }
-        .disabled(!viewModel.canStart)
-      } else if let format = viewModel.selectedFormat {
-        Button("Choose another backup") {
-          showsFilePicker = true
-        }
-        Button {
-          Task { await viewModel.start() }
-        } label: {
-          if viewModel.isStartingJob {
-            ProgressView()
-          } else {
-            Text("Analyze \(portabilityFormatTitle(format.format))")
-          }
-        }
-        .disabled(!viewModel.canStart)
+        .frame(maxWidth: .infinity)
       }
-    } footer: {
-      if viewModel.selectedCategories.isEmpty {
-        Text("Select at least one category.")
-      }
+      .liveProminentButton()
+      .disabled(!viewModel.canStart)
+      .liveBareRow()
     }
   }
 

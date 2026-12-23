@@ -1,23 +1,19 @@
 import SwiftUI
 
 struct LiveSearchView: View {
-  @Environment(\.themePalette) var palette
   @ObservedObject var coordinator: RootCoordinator
   @StateObject var viewModel: LiveSearchViewModel
-  @State var selectedVideo: LiveVideoItem?
-  @State var selectedVideoChannelURL: String?
-  @State var selectedChannel: LiveChannelResult?
-  @State var selectedPlaylist: LivePlaylistResult?
-  @State var selectedTwitchLink: LiveTwitchLink?
+  @State var showsAllChannels = false
   @FocusState private var searchIsFocused: Bool
+
+  var dependencies: AppDependencies { coordinator.dependencies }
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
     _viewModel = StateObject(
       wrappedValue: LiveSearchViewModel(
         searchService: coordinator.dependencies.searchService,
-        historyService:
-          coordinator.dependencies.searchHistoryService,
+        historyService: coordinator.dependencies.searchHistoryService,
         serviceSelection: coordinator.dependencies.serviceSelection,
         imagePipeline: coordinator.dependencies.imagePipeline,
         settingsService: coordinator.dependencies.settingsService
@@ -32,66 +28,50 @@ struct LiveSearchView: View {
           searchIsFocused = false
           submitSearch()
         }
-        if showsSuggestions {
-          LiveSearchSuggestionsList(suggestions: viewModel.suggestions) { suggestion in
-            searchIsFocused = false
-            submitSearch(suggestion)
-          } onFill: { suggestion in
-            viewModel.query = suggestion
-            viewModel.queryDidChange()
-          }
-        } else {
-          content
-        }
+        if showsSuggestions { suggestions } else { content }
       }
       .background(LiveThemeBackground().ignoresSafeArea())
       .loadsWatchProgress(viewModel.results.compactMap { if case let .video(video) = $0 { video } else { nil } })
+      .liveRoutes()
       .navigationTitle("Search")
       .toolbar(.hidden, for: .navigationBar)
-      .onChange(of: viewModel.query) {
-        viewModel.queryDidChange()
-      }
+      .onChange(of: viewModel.query) { viewModel.queryDidChange() }
+      .onChange(of: viewModel.submittedQuery) { showsAllChannels = false }
       .onChange(of: coordinator.searchTabRetaps) {
         viewModel.query = ""
         viewModel.queryDidChange()
         searchIsFocused = true
       }
-      .onChange(of: selectedVideo) { _, video in
-        guard let video else { return }
-        selectedVideo = nil
-        coordinator.dependencies.playbackCoordinator.open(video)
-      }
-      .navigationDestination(
-        item: $selectedVideoChannelURL
-      ) { channelURL in
-        LiveChannelView(
-          channelURL: channelURL,
-          dependencies: coordinator.dependencies
-        )
-      }
-      .navigationDestination(item: $selectedChannel) { channel in
-        LiveChannelView(
-          channelURL: channel.url,
-          dependencies: coordinator.dependencies
-        )
-      }
-      .navigationDestination(item: $selectedPlaylist) { playlist in
-        LivePublicPlaylistView(
-          playlist: playlist,
-          dependencies: coordinator.dependencies
-        )
-      }
-      .navigationDestination(item: $selectedTwitchLink) { link in
-        LiveTwitchLinkView(link: link, dependencies: coordinator.dependencies)
-      }
     }
+    .task { await viewModel.prepare() }
     .task {
-      await viewModel.prepare()
+      guard viewModel.submittedQuery.isEmpty else { return }
+      // Asked before the field is in the window, the keyboard would not come.
+      try? await Task.sleep(for: .milliseconds(60))
+      searchIsFocused = true
     }
     .accessibilityIdentifier("live.search.screen")
   }
 
   private var showsSuggestions: Bool {
     searchIsFocused && !viewModel.query.isEmpty && !viewModel.suggestions.isEmpty
+  }
+
+  private var suggestions: some View {
+    List {
+      ForEach(viewModel.suggestions, id: \.self) { suggestion in
+        LiveSearchTermRow(
+          term: suggestion, icon: "magnifyingglass", typed: viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines)
+        ) {
+          searchIsFocused = false
+          submitSearch(suggestion)
+        } onFill: {
+          viewModel.query = suggestion
+          viewModel.queryDidChange()
+        }
+      }
+    }
+    .searchTermList()
+    .accessibilityIdentifier("live.search.suggestions")
   }
 }

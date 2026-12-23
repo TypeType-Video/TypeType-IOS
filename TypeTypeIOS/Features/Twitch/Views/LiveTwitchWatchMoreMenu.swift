@@ -60,13 +60,9 @@ struct LiveTwitchWatchMoreMenu: View {
         Button("Up next", systemImage: "list.and.film") { presentsQueue = true }
       }
     } label: {
-      Image(systemName: "ellipsis")
-        .font(.subheadline.weight(.bold))
-        .foregroundStyle(.primary)
-        .frame(width: 34, height: 34)
-        .background(Color.secondary.opacity(0.18), in: Circle())
-        .contentShape(Circle())
+      LiveBareActionLabel(icon: "ellipsis", isActive: false)
     }
+    .tint(.primary)
     .disabled(viewModel.isBusy)
     .accessibilityLabel(Text("More actions"))
     .accessibilityIdentifier("live.twitch.more")
@@ -74,7 +70,7 @@ struct LiveTwitchWatchMoreMenu: View {
       LivePlaylistPickerSheet(video: video, service: dependencies.playlistsService)
     }
     .sheet(isPresented: $presentsDownload) { LiveDownloadSheet(video: video, dependencies: dependencies) }
-    .sheet(isPresented: $presentsQueue) { LivePlaybackQueueSheet(coordinator: coordinator) }
+    .sheet(isPresented: $presentsQueue) { LivePlaybackQueueSheet(coordinator: coordinator, deArrowStore: dependencies.deArrowStore) }
     .alert("Library", isPresented: errorBinding) {
       Button("OK") { viewModel.dismissError() }
     } message: {

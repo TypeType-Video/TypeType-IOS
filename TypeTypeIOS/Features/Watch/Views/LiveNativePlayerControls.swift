@@ -1,61 +1,49 @@
-import AVKit
 import SwiftUI
 
+// What is touched all the time lies in the middle, one thing waits in each corner, and the timeline never covers the
+// picture on the page: it lives right under it.
 struct LiveNativePlayerControls: View {
   @ObservedObject var controller: LivePlayerController
   @ObservedObject var controls: LiveNativeControlsState
+  @ObservedObject var scrub: LiveScrub
   var isFullscreen = false
-  var onFullscreen: () -> Void
-  var onOptions: () -> Void
-  var onChapters: () -> Void
-  var onLiveRewind: (LiveTwitchArchive, TimeInterval) -> Void = { _, _ in }
-  var onGoLive: (String) -> Void = { _ in }
-  @State private var scrubPosition: TimeInterval?
+  var sideInset: CGFloat = 0
+  let actions: LivePlayerActions
+  @State var showsScenes = false
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+  // A large picture is touched from further away.
+  private var isLarge: Bool { isFullscreen || horizontalSizeClass == .regular }
 
   var body: some View {
     ZStack {
       if showsControls {
-        LinearGradient(
-          colors: [.black.opacity(0.35), .clear, .black.opacity(0.55)],
-          startPoint: .top,
-          endPoint: .bottom
-        )
-        .allowsHitTesting(false)
-        if controller.state != .loading {
-          playPauseButton
-        }
-        bottomBar
-          .frame(maxHeight: .infinity, alignment: .bottom)
-        if let login = controller.stream?.twitchMedia?.recordingOwner {
-          LivePlayerLiveBadge(behind: true) { onGoLive(login) }
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, isFullscreen ? 26 : 10)
-            .padding(.top, 2)
-        }
-        if !isFullscreen {
-          Button {
-            onOptions()
-          } label: {
-            Image(systemName: "slider.horizontal.3")
-              .font(.system(size: 16, weight: .semibold))
-              .foregroundStyle(.white)
-              .frame(width: 36, height: 36)
-              .background(.ultraThinMaterial, in: Circle())
-              .environment(\.colorScheme, .dark)
+        Color.black.opacity(scrub.isActive ? 0 : 0.42).allowsHitTesting(false)
+        Group {
+          if controller.state != .loading, !showsScenes {
+            LivePlayerTransport(
+              controller: controller, playSize: isLarge ? 52 : 40, spacing: isLarge ? 72 : 36
+            ) { controls.scheduleHide() }
           }
-          .buttonStyle(.plain)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-          .padding(.horizontal, isFullscreen ? 26 : 10)
-          .padding(.vertical, 10)
-          .accessibilityLabel("Player options")
-          .accessibilityIdentifier("live.player.options")
+          corners
+        }
+        .opacity(scrub.isActive ? 0 : 1)
+        if isFullscreen {
+          LiveFullscreenBar(
+            controller: controller, scrub: scrub, showsScenes: $showsScenes, onLiveRewind: actions.liveRewind,
+            onHold: { $0 ? controls.keepVisible() : controls.scheduleHide() }
+          )
+          .padding(.horizontal, sideInset)
+          .frame(maxHeight: .infinity, alignment: .bottom)
         }
       } else {
         LivePlayerAirPlayBadge(sendsSoundOnly: controller.nativePlayback != nil)
       }
     }
-    .animation(.easeOut(duration: 0.18), value: showsControls)
+    .foregroundStyle(.white)
+    .liveMotion(.quick, value: showsControls)
+    .onChange(of: showsScenes) { _, shown in controls.hold(shown) }
+    .onChange(of: isFullscreen) { _, _ in showsScenes = false }
     .onChange(of: controller.state) {
       switch controller.state {
       case .playing:
@@ -71,9 +59,9 @@ struct LiveNativePlayerControls: View {
   private var showsControls: Bool {
     switch controller.state {
     case .ready, .paused: return true
-    case .playing: return controls.visible || scrubPosition != nil
+    case .playing: return controls.visible || isFullscreen && scrub.isActive
     // A seek buffers: the timeline stays so the new position remains readable until playback resumes.
-    case .loading: return hasStarted && (controls.visible || scrubPosition != nil)
+    case .loading: return hasStarted && (controls.visible || isFullscreen && scrub.isActive)
     case .idle, .failed: return false
     }
   }
@@ -83,67 +71,59 @@ struct LiveNativePlayerControls: View {
     controller.nativePlayback?.hasStarted == true || controller.nativePlayback == nil
   }
 
-  private var playPauseButton: some View {
-    Button {
-      controller.togglePlayback()
-      controls.scheduleHide()
-    } label: {
-      Image(systemName: controller.state == .playing ? "pause.fill" : "play.fill")
-        .font(.system(size: 26, weight: .semibold))
-        .foregroundStyle(.white)
-        .frame(width: 64, height: 64)
-        .background(.ultraThinMaterial, in: Circle())
-        .environment(\.colorScheme, .dark)
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(controller.state == .playing ? "Pause" : "Play")
-    .accessibilityIdentifier("live.player.play-pause")
-  }
-
-  private var bottomBar: some View {
-    HStack(spacing: 10) {
-      if controller.isLiveStream {
-        LivePlayerLiveTrack(controller: controller, controls: controls, onRewind: onLiveRewind)
-      } else {
-        timeline
+  private var corners: some View {
+    VStack(spacing: 0) {
+      HStack(alignment: .top, spacing: LiveSpace.hair) {
+        if isFullscreen {
+          LiveOverPictureButton(
+            icon: "arrow.down.right.and.arrow.up.left", label: "Exit full screen",
+            identifier: "live.player.fullscreen-toggle", action: actions.fullscreen
+          )
+          LiveFullscreenTitle(controller: controller)
+        } else {
+          LiveOverPictureButton(
+            icon: "chevron.down", label: "Minimize player", identifier: "live.player.minimize", action: actions.minimize
+          )
+        }
+        if let login = controller.stream?.twitchMedia?.recordingOwner {
+          LivePlayerLiveBadge(behind: true) { actions.goLive(login) }
+        }
+        Spacer(minLength: LiveSpace.small)
+        if !controller.availableSubtitles.isEmpty {
+          LiveOverPictureButton(
+            icon: controller.subtitlesEnabled ? "captions.bubble.fill" : "captions.bubble",
+            label: "Subtitles", identifier: "live.player.subtitles.toggle"
+          ) {
+            controller.setSubtitlesEnabled(!controller.subtitlesEnabled)
+            controls.scheduleHide()
+          }
+          .accessibilityAddTraits(controller.subtitlesEnabled ? .isSelected : [])
+        }
+        LiveOverPictureButton(
+          icon: "slider.horizontal.3", label: "Player options", identifier: "live.player.options", action: actions.options
+        )
       }
-      trailingButtons
-    }
-    .font(.caption2)
-    .monospacedDigit()
-    .foregroundStyle(.white)
-    // Over a 16:9 picture the bar keeps room for its track: past this size the times alone would fill it.
-    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-    .padding(.horizontal, isFullscreen ? 26 : 12)
-    .padding(.bottom, isFullscreen ? 24 : 6)
-  }
-
-  private var timeline: some View {
-    HStack(spacing: 10) {
-      Text(LivePlaybackChapterNavigator.clockText(seconds: Int(scrubPosition ?? controller.position)))
-      LivePlayerTimelineBar(
-        position: scrubPosition ?? controller.position,
-        duration: controller.duration,
-        icon: LiveSeekbarIcon(settings: controller.settings),
-        isScrubbing: scrubPosition != nil,
-        onScrub: { target in
-          if scrubPosition == nil { controls.keepVisible() }
-          scrubPosition = target
-        },
-        onScrubEnded: { target in
-          controller.seek(to: target)
-          scrubPosition = nil
-          controls.scheduleHide()
-        },
-        marks: { LivePlayerSponsorSegmentBands(controller: controller) }
-      )
-      .accessibilityIdentifier("live.player.timeline")
-      .overlay {
-        if let scrubPosition {
-          LivePlayerTimelineScrubPreview(position: scrubPosition, controller: controller)
+      Spacer(minLength: 0)
+      if !isFullscreen {
+        HStack {
+          Spacer(minLength: 0)
+          LiveOverPictureButton(
+            icon: "arrow.up.left.and.arrow.down.right", label: "Full screen",
+            identifier: "live.player.fullscreen-toggle", action: actions.fullscreen
+          )
         }
       }
-      Text(LivePlaybackChapterNavigator.clockText(seconds: Int(controller.duration)))
     }
+    .padding(isFullscreen ? LiveSpace.regular : LiveSpace.hair)
+    .padding(.horizontal, isFullscreen ? sideInset : 0)
+    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
   }
+}
+
+struct LivePlayerActions {
+  var fullscreen: () -> Void
+  var minimize: () -> Void = {}
+  var options: () -> Void
+  var liveRewind: (LiveTwitchArchive, TimeInterval) -> Void = { _, _ in }
+  var goLive: (String) -> Void = { _ in }
 }

@@ -9,13 +9,13 @@ enum ServerProbeError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .invalidServerURL:
-      return "Server URL is invalid."
+      return String(localized: "Server URL is invalid.")
     case .unreachable:
-      return "Cannot reach this TypeType instance."
+      return String(localized: "Cannot reach this TypeType instance.")
     case let .rejected(status):
       return "The instance rejected the probe with HTTP \(status)."
     case .incompatible:
-      return "The server did not return compatible TypeType metadata."
+      return String(localized: "The server did not return compatible TypeType metadata.")
     }
   }
 }

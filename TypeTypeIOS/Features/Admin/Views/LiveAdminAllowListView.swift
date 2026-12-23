@@ -27,13 +27,7 @@ struct LiveAdminAllowListView: View {
       case .idle, .loading:
         TypeTypeSkeletonList(layout: .settings, count: 6, scrolls: false)
       case let .failed(message):
-        ContentUnavailableView {
-          Label("Access rules unavailable", systemImage: "lock.trianglebadge.exclamationmark")
-        } description: {
-          Text(message)
-        } actions: {
-          Button("Try again") { Task { await viewModel.reload() } }
-        }
+        LivePageNotice.failure("Access rules unavailable", message: message) { Task { await viewModel.reload() } }
       case .loaded:
         list
       }
@@ -57,8 +51,8 @@ struct LiveAdminAllowListView: View {
     .task { await viewModel.prepare() }
     .sheet(item: $editor) { item in
       LiveAdminAllowedItemEditor(
-        title: item == .channel ? "Add global channel" : "Add global playlist",
-        label: item == .channel ? "Channel" : "Playlist",
+        title: item == .channel ? String(localized: "Add global channel") : String(localized: "Add global playlist"),
+        label: item == .channel ? String(localized: "Channel") : String(localized: "Playlist"),
         onSave: item == .channel
           ? viewModel.addChannel
           : viewModel.addPlaylist
@@ -77,9 +71,9 @@ struct LiveAdminAllowListView: View {
               Task { await viewModel.setRestricted(value) }
             }
           )
-        ).liveRowFill()
+        )
         .disabled(viewModel.isBusy)
-      } header: { Text("Entire instance").liveSectionHeader() }
+      } header: { Text("Entire server").liveSectionHeader() }
 
       usersSection
 
@@ -120,9 +114,9 @@ struct LiveAdminAllowListView: View {
     let query = viewModel.userQuery.trimmingCharacters(
       in: .whitespacesAndNewlines
     )
-    Section(query.isEmpty ? "Managed users" : "Matching users") {
+    LiveSection {
       if !query.isEmpty && viewModel.isSearchingUsers {
-        HStack(spacing: 10) {
+        HStack(spacing: LiveSpace.small) {
           ProgressView()
           Text("Searching users")
             .foregroundStyle(.secondary)
@@ -140,12 +134,7 @@ struct LiveAdminAllowListView: View {
           .foregroundStyle(.secondary)
         } else {
           ForEach(users) { user in
-            Button {
-              selectedUser = user
-            } label: {
-              LiveAdminAccessUserRow(user: user)
-            }
-            .buttonStyle(.plain)
+            LiveAdminLinkRow(action: { selectedUser = user }) { LiveAdminAccessUserRow(user: user) }
           }
         }
         if query.isEmpty {
@@ -159,7 +148,7 @@ struct LiveAdminAllowListView: View {
           }
         }
       }
-    }
+    } header: { Text(query.isEmpty ? "Managed users" : "Matching users").liveSectionHeader() }
   }
 
   private enum Editor: String, Identifiable {

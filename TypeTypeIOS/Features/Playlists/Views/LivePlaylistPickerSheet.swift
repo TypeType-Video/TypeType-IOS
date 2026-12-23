@@ -15,13 +15,14 @@ struct LivePlaylistPickerSheet: View {
       List {
         Section {
           Button { creates = true } label: {
-            Label("New playlist", systemImage: "plus")
+            Label("New playlist", systemImage: "plus").foregroundStyle(.primary)
           }
           .disabled(model.isCreating || model.state != .loaded)
           .accessibilityIdentifier("live.playlist-picker.new")
         }
         Section { playlists }
       }
+      .liveGroupedList()
       .navigationTitle("Save to playlist")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -30,7 +31,6 @@ struct LivePlaylistPickerSheet: View {
     }
     .presentationDetents([.medium, .large])
     .task { await model.load() }
-    .sensoryFeedback(.selection, trigger: model.changing) { old, new in old.isEmpty && !new.isEmpty }
     .alert("New playlist", isPresented: $creates) {
       TextField("Name", text: $name)
         .textInputAutocapitalization(.sentences)
@@ -57,7 +57,7 @@ struct LivePlaylistPickerSheet: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity)
     case let .failed(message):
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
         Text(message).foregroundStyle(.secondary)
         Button("Try again") { Task { await model.load() } }
       }
@@ -77,13 +77,13 @@ struct LivePlaylistPickerSheet: View {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: playlist.name).foregroundStyle(.primary)
-          Text("\(playlist.videoCount) videos").font(.caption).foregroundStyle(.secondary)
+          Text("\(playlist.videoCount) videos").liveText(.detail).foregroundStyle(.secondary)
         }
         Spacer()
         if held == nil || model.changing.contains(playlist.id) {
           ProgressView()
         } else if held == true {
-          Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint)
+          Image(systemName: "checkmark").fontWeight(.semibold)
         }
       }
       .contentShape(Rectangle())

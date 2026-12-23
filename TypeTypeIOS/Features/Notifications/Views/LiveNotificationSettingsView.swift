@@ -47,13 +47,7 @@ struct LiveNotificationSettingsView: View {
       TypeTypeSkeletonList(layout: .settings, count: 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Settings unavailable", systemImage: "bell.slash")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") { Task { await viewModel.reload() } }
-      }
+      LivePageNotice.failure("Settings unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       settingsList
     }

@@ -1,51 +1,29 @@
 import SwiftUI
 
 struct LiveHistoryView: View {
-  @ObservedObject var coordinator: RootCoordinator
+  let dependencies: AppDependencies
   @ObservedObject var viewModel: LiveHistoryViewModel
-  @Environment(\.horizontalSizeClass) private var sizeClass
-  @State var selectedVideo: LiveVideoItem?
-  @State var selectedChannelURL: String?
-  @State var pendingRemoval: LiveHistoryItem?
   @State var choosesDate = false
+  @Environment(\.liveOpenTab) var openTab
+  @Environment(\.themePalette) var palette
 
   var body: some View {
     content
-      .navigationTitle("History")
-      .navigationBarTitleDisplayMode(.inline)
-      .searchable(
-        text: $viewModel.query,
-        placement: sizeClass == .regular ? .automatic : .navigationBarDrawer(displayMode: .always),
-        prompt: Text("Search your history")
-      )
-      .onChange(of: viewModel.query) {
-        viewModel.queryDidChange()
+      .onChange(of: viewModel.query) { viewModel.queryDidChange() }
+      .liveRoutes()
+      .task { await viewModel.prepare() }
+      .sheet(isPresented: $choosesDate) {
+        LiveHistoryDateSheet { viewModel.setFilter(.date($0)) }
       }
-      .onChange(of: selectedVideo) { _, video in
-        guard let video else { return }
-        selectedVideo = nil
-        coordinator.dependencies.playbackCoordinator.open(video)
+      .alert("History", isPresented: errorBinding) {
+        Button("OK") { viewModel.dismissError() }
+      } message: {
+        Text(viewModel.errorMessage ?? "")
       }
-      .navigationDestination(item: $selectedChannelURL) { channelURL in
-        LiveChannelView(
-          channelURL: channelURL,
-          dependencies: coordinator.dependencies
-        )
-      }
-    .task { await viewModel.prepare() }
-    .sheet(isPresented: $choosesDate) {
-      LiveHistoryDateSheet { date in
-        viewModel.setFilter(.date(date))
-      }
-    }
-    .alert(
-      "History",
-      isPresented: errorBinding
-    ) {
-      Button("OK") { viewModel.dismissError() }
-    } message: {
-      Text(viewModel.errorMessage ?? "")
-    }
-    .accessibilityIdentifier("live.history.screen")
+      .accessibilityIdentifier("live.history.screen")
+  }
+
+  private var errorBinding: Binding<Bool> {
+    Binding(get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.dismissError() } })
   }
 }

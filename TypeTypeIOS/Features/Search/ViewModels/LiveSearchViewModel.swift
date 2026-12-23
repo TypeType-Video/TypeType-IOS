@@ -23,6 +23,7 @@ final class LiveSearchViewModel: ObservableObject {
   @Published private(set) var selectedContentFilter: String?
   @Published private(set) var selectedSortFilter: String?
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
   @Published private(set) var canLoadMore = false
   @Published private(set) var searchSuggestion: String?
   @Published private(set) var isCorrectedSearch = false
@@ -86,8 +87,7 @@ final class LiveSearchViewModel: ObservableObject {
     paginationTask?.cancel()
     state = .loading
     results = []
-    canLoadMore = false
-    nextPage = nil
+    stopPaging()
     let task = Task {
       try await searchService.search(
         query: term,
@@ -117,11 +117,12 @@ final class LiveSearchViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
-    guard canLoadMore, !isLoadingMore else { return }
+  func loadMore(retrying: Bool = false) async {
+    guard canLoadMore, !isLoadingMore, retrying || !moreFailed else { return }
     guard let nextPage, !nextPage.isEmpty else { return }
     let currentRequest = requestID
     isLoadingMore = true
+    moreFailed = false
     let task = Task {
       try await searchService.search(
         query: submittedQuery,
@@ -147,7 +148,7 @@ final class LiveSearchViewModel: ObservableObject {
       return
     } catch {
       guard requestID == currentRequest else { return }
-      canLoadMore = true
+      moreFailed = true
     }
   }
 
@@ -231,8 +232,14 @@ final class LiveSearchViewModel: ObservableObject {
     paginationTask?.cancel()
     submittedQuery = ""
     results = []
+    stopPaging()
+    state = .idle
+  }
+
+  private func stopPaging() {
     nextPage = nil
     canLoadMore = false
-    state = .idle
+    isLoadingMore = false
+    moreFailed = false
   }
 }

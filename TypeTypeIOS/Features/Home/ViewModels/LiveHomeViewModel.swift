@@ -6,6 +6,7 @@ final class LiveHomeViewModel: ObservableObject {
   @Published private(set) var state = State.idle
   @Published private(set) var videos: [LiveVideoItem] = []
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
   @Published private(set) var canLoadMore = false
   @Published private(set) var selectedServiceID: Int
   @Published private(set) var continueWatching: [LiveHistoryItem] = []
@@ -68,6 +69,8 @@ final class LiveHomeViewModel: ObservableObject {
     requestID = currentRequest
     state = .loading
     canLoadMore = false
+    isLoadingMore = false
+    moreFailed = false
     nextCursor = nil
     loadTask?.cancel()
     paginationTask?.cancel()
@@ -174,13 +177,14 @@ final class LiveHomeViewModel: ObservableObject {
     await reload()
   }
 
-  func loadMore() async {
-    guard showsRecommendations, canLoadMore, !isLoadingMore else {
+  func loadMore(retrying: Bool = false) async {
+    guard showsRecommendations, canLoadMore, !isLoadingMore, retrying || !moreFailed else {
       return
     }
     guard let cursor = nextCursor, !cursor.isEmpty else { return }
     let currentRequest = requestID
     isLoadingMore = true
+    moreFailed = false
     paginationTask?.cancel()
     let serviceID = selectedServiceID
     let task = Task {
@@ -207,7 +211,7 @@ final class LiveHomeViewModel: ObservableObject {
       return
     } catch {
       guard requestID == currentRequest else { return }
-      canLoadMore = true
+      moreFailed = true
     }
   }
 

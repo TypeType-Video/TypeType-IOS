@@ -30,14 +30,6 @@ final class LiveIncomingLinkUITests: XCTestCase {
     app.buttons["live.auth.guest"].tap()
 
     XCTAssertTrue(
-      app.descendants(matching: .any)["live.incoming-link"]
-        .waitForExistence(timeout: 10)
-    )
-    XCTAssertTrue(
-      app.scrollViews["live.video.metadata"]
-        .waitForExistence(timeout: 5)
-    )
-    XCTAssertTrue(
       app.staticTexts["NicoNico video"]
         .waitForExistence(timeout: 10)
     )

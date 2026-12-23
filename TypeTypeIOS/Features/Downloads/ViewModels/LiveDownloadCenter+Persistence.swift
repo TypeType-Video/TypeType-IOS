@@ -31,7 +31,7 @@ extension LiveDownloadCenter {
         && artifactURL(for: records[index]) == nil {
         records[index].state = .failed
         records[index].failureMessage =
-          "The downloaded file is no longer available on this device."
+          String(localized: "The downloaded file is no longer available on this device.")
         changed = true
       }
 

@@ -21,6 +21,7 @@ final class LiveChannelViewModel: ObservableObject {
   @Published var query = ""
   @Published var submittedQuery = ""
   @Published var isLoadingMore = false
+  @Published var moreFailed = false
   @Published var canLoadMore = false
   @Published var isSubscribed = false
   @Published var isChangingSubscription = false
@@ -30,6 +31,7 @@ final class LiveChannelViewModel: ObservableObject {
   @Published var isChangingNotifications = false
   @Published var isLoadingPodcasts = false
   @Published var canLoadMorePodcasts = false
+  @Published var morePodcastsFailed = false
 
   let channelURL: String
   let channelService: LiveChannelServiceProtocol
@@ -72,6 +74,8 @@ final class LiveChannelViewModel: ObservableObject {
     paginationTask?.cancel()
     state = .loading
     canLoadMore = false
+    isLoadingMore = false
+    moreFailed = false
     nextPage = nil
     let requestURL = LiveChannelRequestURLBuilder.build(
       channelURL: channelURL,
@@ -104,15 +108,16 @@ final class LiveChannelViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
+  func loadMore(retrying: Bool = false) async {
     if selectedTab.listsPlaylists {
-      await loadMorePlaylists()
+      await loadMorePlaylists(retrying: retrying)
       return
     }
-    guard canLoadMore, !isLoadingMore else { return }
+    guard canLoadMore, !isLoadingMore, retrying || !moreFailed else { return }
     guard let nextPage, !nextPage.isEmpty else { return }
     let currentRequest = requestID
     isLoadingMore = true
+    moreFailed = false
     let requestURL = LiveChannelRequestURLBuilder.build(
       channelURL: channelURL,
       query: submittedQuery,
@@ -142,7 +147,7 @@ final class LiveChannelViewModel: ObservableObject {
       state = videos.isEmpty ? .empty : .loaded
     } catch {
       guard requestID == currentRequest else { return }
-      canLoadMore = true
+      moreFailed = true
     }
   }
 
@@ -176,6 +181,6 @@ final class LiveChannelViewModel: ObservableObject {
 
   static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "This channel could not be loaded."
+      ?? String(localized: "This channel could not be loaded.")
   }
 }

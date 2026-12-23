@@ -7,13 +7,22 @@ extension LivePlaybackCoordinator {
   }
 
   func minimize() {
-    guard hasActivePlayback else { return }
-    guard keepsPlayingOnLeave, controller?.state == .playing || controller?.state == .paused
-    else {
+    guard hasActivePlayback, presentation != .mini else { return }
+    guard keepsPlayingOnLeave, !hasFailed else {
       close()
       return
     }
     controller?.flushHistory()
+    presentation = .mini
+  }
+
+  private var hasFailed: Bool {
+    if case .failed = controller?.state { return true }
+    return false
+  }
+
+  // The window takes over from the page, which waits in its bar.
+  func enterPictureInPicture() {
     startSystemPictureInPicture()
     presentation = .mini
   }
@@ -29,7 +38,7 @@ extension LivePlaybackCoordinator {
     let pip = controller.pictureInPicture
     let start = { [weak self] in
       pip.start(
-        onRestore: { [weak self] in self?.restoreFromPictureInPicture() },
+        onRestore: { [weak self] in self?.expand() },
         onClose: { [weak self] in self?.close() }
       )
     }

@@ -11,9 +11,9 @@ extension LivePlayerController {
   }
 
   var videoQualityLabel: String {
-    let height = selectedVideoResolution.map { "\($0)p" }
-    guard isAutomaticQuality else { return height ?? String(localized: "Automatic") }
-    return [String(localized: "Automatic"), height].compactMap { $0 }.joined(separator: " · ")
+    let name = selectedVideoSource.map(LivePlaybackVideoCatalog.qualityLabel)
+    guard isAutomaticQuality else { return name ?? String(localized: "Automatic") }
+    return [String(localized: "Automatic"), name].compactMap { $0 }.joined(separator: " · ")
   }
 
   func selectVideoSource(_ sourceID: String?) {
@@ -31,17 +31,11 @@ extension LivePlayerController {
     restartAtCurrentPosition()
   }
 
-  var selectedVideoResolution: Int? {
-    let selectedID = selectedVideoSourceID
-      ?? preparation?.video?.selectionID
-    guard let selectedID,
-      let source = availableVideoSources.first(where: {
-        $0.selectionID == selectedID
-      })
-    else {
-      return nil
-    }
-    return source.effectiveHeight
+  var selectedVideoResolution: Int? { selectedVideoSource?.effectiveHeight }
+
+  private var selectedVideoSource: LivePlaybackVideoSource? {
+    guard let selectedID = selectedVideoSourceID ?? preparation?.video?.selectionID else { return nil }
+    return availableVideoSources.first { $0.selectionID == selectedID }
   }
 
   func selectVideoResolution(_ height: Int?) {

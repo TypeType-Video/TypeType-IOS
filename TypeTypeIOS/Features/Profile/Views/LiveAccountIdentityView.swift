@@ -28,11 +28,7 @@ struct LiveAccountIdentityView: View {
     case .idle, .loading:
       TypeTypeSkeletonList(layout: .settings, count: 8)
     case let .failed(message):
-      ContentUnavailableView(
-        "Account unavailable",
-        systemImage: "person.crop.circle.badge.exclamationmark",
-        description: Text(message)
-      ).liveThemedEmptyState()
+      LivePageNotice(.empty, title: "Account unavailable", message: Text(message))
     case .loaded:
       Form {
         if viewModel.managedByOIDC {
@@ -67,6 +63,7 @@ struct LiveAccountIdentityView: View {
             }
           }
           .liveProminentButton()
+          .liveBareRow()
           .disabled(
             viewModel.managedByOIDC
               || viewModel.isSaving

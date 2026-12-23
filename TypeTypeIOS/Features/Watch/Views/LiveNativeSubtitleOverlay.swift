@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveNativeSubtitleOverlay: View {
   @ObservedObject var controller: LivePlayerController
   @ObservedObject var subtitles: LiveNativeSubtitleTrack
+  var lift: CGFloat = LiveSpace.small
   @Environment(\.liveToasts) private var toasts
 
   var body: some View {
@@ -21,7 +22,7 @@ struct LiveNativeSubtitleOverlay: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.horizontal, 24)
-        .padding(.bottom, 40)
+        .padding(.bottom, lift)
         .allowsHitTesting(false)
         .accessibilityIdentifier("live.player.subtitles")
       }

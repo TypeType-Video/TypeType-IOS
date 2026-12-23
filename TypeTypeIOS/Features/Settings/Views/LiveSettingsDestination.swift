@@ -42,6 +42,8 @@ struct LiveSettingsDestination: View {
         dependencies: dependencies,
         center: dependencies.downloadCenter
       )
+      .navigationTitle("Downloads")
+      .navigationBarTitleDisplayMode(.inline)
     case .data:
       LivePortabilityView(service: dependencies.portabilityService, importService: dependencies.importService)
     case .privacy:
@@ -64,6 +66,16 @@ struct LiveSettingsDestination: View {
       )
     case .about:
       LiveAboutView(coordinator: coordinator, versionService: dependencies.versionService)
+    case .report:
+      LiveReportIssueView(service: dependencies.bugReportsService)
+    case .admin:
+      if let user = coordinator.currentUser {
+        LiveAdminConsoleView(dependencies: dependencies, currentUserID: user.id)
+      }
+    case .reports:
+      LiveAdminBugReportsView(
+        service: dependencies.bugReportsService, canCreateGitHubIssue: coordinator.currentUser?.role == .admin
+      )
     }
   }
 }
@@ -107,24 +119,32 @@ extension LiveSettingsPage {
     case .api: Color(red: 0.55, green: 0.55, blue: 0.60)
     case .diagnostics: Color(red: 0.34, green: 0.62, blue: 0.20)
     case .about: Color(red: 0.55, green: 0.58, blue: 0.62)
+    case .report: Color(red: 0.95, green: 0.28, blue: 0.31)
+    case .admin: Color(red: 0.25, green: 0.47, blue: 0.95)
+    case .reports: Color(red: 0.80, green: 0.50, blue: 0.02)
     }
   }
 }
 
 extension RootCoordinator {
-  var settingsGroups: [[LiveSettingsPage]] {
+  var settingsGroups: [LiveSettingsPage.Group] {
     let signedIn = currentUser.map { !$0.id.hasPrefix("guest:") } == true
-    return LiveSettingsPage.groups.map { group in
-      group.filter { page in
+    let role = signedIn ? currentUser?.role : nil
+    return LiveSettingsPage.groups.compactMap { group in
+      let pages = group.pages.filter { page in
         switch page {
         case .rss: dependencies.rssEnabled && dependencies.rssFeedService != nil
         case .focus: dependencies.focusService != nil && signedIn
         case .algorithm: dependencies.recommenderEnabled && dependencies.recommenderService != nil && signedIn
         case .plugins: signedIn && !dependencies.accountPlugins.plugins.isEmpty
         case .api: dependencies.presenceService != nil && signedIn
+        case .report: signedIn
+        case .admin: role == .admin
+        case .reports: role == .admin || role == .moderator
         default: true
         }
       }
+      return pages.isEmpty ? nil : LiveSettingsPage.Group(title: group.title, pages: pages)
     }
   }
 }

@@ -6,11 +6,18 @@ extension LivePlayerController {
   var pageAspectRatio: CGFloat {
     LivePlayerPageAspect.ratio(width: audioOnly ? 0 : preparation?.video?.width ?? 0, height: preparation?.video?.height ?? 0)
   }
+
+  // An upright picture is narrower than the frame it is given.
+  var leavesSidesEmpty: Bool {
+    guard !audioOnly, let video = preparation?.video, video.width > 0, video.height > 0 else { return false }
+    return CGFloat(video.width) / CGFloat(video.height) < LivePlayerPageAspect.range.lowerBound
+  }
 }
 
 enum LivePlayerPageAspect {
   static let standard: CGFloat = 16 / 9
-  static let range: ClosedRange<CGFloat> = (4 / 3)...2.4
+  // An upright video gets a square: larger, the page under it would be out of sight.
+  static let range: ClosedRange<CGFloat> = 1...2.4
 
   static func ratio(width: Int, height: Int) -> CGFloat {
     guard width > 0, height > 0 else { return standard }

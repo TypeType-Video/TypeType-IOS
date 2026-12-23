@@ -20,6 +20,7 @@ actor LiveSABRPlaybackSession {
   var maintenanceTask: Task<Void, Never>?
   var maintenanceFailureCount = 0
   var renewalTask: Task<Void, Error>?
+  var startTask: Task<LiveSABRPlaybackSnapshot, Error>?
   var awaitedSequences: [LiveSABRTrackKind: Int] = [:]
   var windowLoadTask:
     (
@@ -42,29 +43,6 @@ actor LiveSABRPlaybackSession {
     self.maintenanceFailureHandler = maintenanceFailureHandler
     self.providerBlockHandler = providerBlockHandler
     playerTimeMS = Int64(preparation.resumeTime * 1_000)
-  }
-
-  func start() async throws -> LiveSABRPlaybackSnapshot {
-    if let snapshot = currentSnapshot {
-      return snapshot
-    }
-    guard let selectedVideo = preparation.video,
-      let selectedAudio = preparation.audio
-    else {
-      throw LivePlaybackFailure.noPlayableSource
-    }
-    control = try await LivePlaybackDebugTrace.measure("sabr create") {
-      try await openControl(
-        videoItag: selectedVideo.itag,
-        audioItag: selectedAudio.itag,
-        audioTrackID: selectedAudio.audioTrackID
-      )
-    }
-    attemptedVideoItags = [selectedVideo.itag]
-    _ = try await LivePlaybackDebugTrace.measure("sabr window") { try await loadWindow() }
-    let snapshot = try await LivePlaybackDebugTrace.measure("sabr index") { try await loadIndexedSnapshot() }
-    startMaintenanceIfNeeded()
-    return snapshot
   }
 
   func seek(

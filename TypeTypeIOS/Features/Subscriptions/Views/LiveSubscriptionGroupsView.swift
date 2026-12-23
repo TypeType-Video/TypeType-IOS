@@ -1,9 +1,8 @@
 import SwiftUI
 
 struct LiveSubscriptionGroupsView: View {
-  @Environment(\.themePalette) var palette
   @StateObject var viewModel: LiveSubscriptionGroupsViewModel
-  @State private var isCreating = false
+  @State var isCreating = false
   @State var newGroupName = ""
   @State var renamingGroup: LiveSubscriptionGroup?
   @State var renameText = ""
@@ -15,7 +14,6 @@ struct LiveSubscriptionGroupsView: View {
 
   var body: some View {
     List {
-      newGroupSection
       groupsSection
       if viewModel.hasChannels {
         channelsSection
@@ -24,6 +22,12 @@ struct LiveSubscriptionGroupsView: View {
     .liveGroupedList()
     .navigationTitle("Groups")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button("New group", systemImage: "plus") { isCreating = true }
+          .disabled(viewModel.isMutating)
+      }
+    }
     .refreshable {
       await viewModel.refresh()
     }

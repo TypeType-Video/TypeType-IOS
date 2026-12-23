@@ -8,7 +8,7 @@ struct LiveCommentText: View {
   let onOpenURL: (URL) -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: LiveSpace.hair) {
       InteractiveText(
         text: translations.text(of: comment),
         font: font,
@@ -22,7 +22,7 @@ struct LiveCommentText: View {
       }
     }
     .contentShape(Rectangle())
-    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
     .contextMenu { LiveCommentMenu(comment: comment, translations: translations) }
   }
 }
@@ -55,7 +55,7 @@ private struct LiveCommentTranslationNote: View {
     Group {
       switch state {
       case .loading:
-        HStack(spacing: 6) {
+        HStack(spacing: LiveSpace.tight) {
           ProgressView().controlSize(.mini)
           Text("Translating…")
         }
@@ -69,7 +69,7 @@ private struct LiveCommentTranslationNote: View {
         Text("Could not translate this comment")
       }
     }
-    .font(.caption)
+    .liveText(.detail)
     .foregroundStyle(.secondary)
   }
 }

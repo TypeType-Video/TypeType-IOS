@@ -28,7 +28,7 @@ struct LiveRemotePad: View {
             Text("OK")
               .font(.title3.weight(.bold))
               .frame(width: 92, height: 92)
-              .background(Color.accentColor.opacity(0.16), in: Circle())
+              .background(Color.primary.opacity(0.14), in: Circle())
           }
           .buttonStyle(.plain)
           .accessibilityLabel(Text("Select"))
@@ -78,12 +78,12 @@ private struct LiveRemoteTouchpad: View {
   private static let step: CGFloat = 70
 
   var body: some View {
-    RoundedRectangle(cornerRadius: 28, style: .continuous)
+    RoundedRectangle(cornerRadius: LiveRadius.sheet, style: .continuous)
       .fill(palette.rowBackground)
       .overlay {
-        VStack(spacing: 8) {
+        VStack(spacing: LiveSpace.tight) {
           Image(systemName: "hand.draw").font(.title2)
-          Text("Swipe to move, tap to select").font(.footnote)
+          Text("Swipe to move, tap to select").liveText(.detail)
         }
         .foregroundStyle(.secondary)
       }

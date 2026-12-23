@@ -15,11 +15,12 @@ struct LiveTwitchWatchHeader: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
+      VStack(alignment: .leading, spacing: LiveSpace.hair) {
         Text(verbatim: controller.stream?.title ?? video.title)
-          .font(.headline)
+          .liveText(.section)
           .lineLimit(2)
+          .minimumScaleFactor(0.85)
           .accessibilityAddTraits(.isHeader)
         TimelineView(.periodic(from: .now, by: 60)) { context in
           LiveTwitchWatchFigures(controller: controller, video: video, now: context.date)
@@ -28,23 +29,23 @@ struct LiveTwitchWatchHeader: View {
       // The chat below takes the remaining height; the header keeps its own instead of truncating to one line.
       .fixedSize(horizontal: false, vertical: true)
       if dynamicTypeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: LiveSpace.small) {
           channel
           actions
         }
       } else {
-        HStack(spacing: 12) {
+        HStack(spacing: LiveSpace.small) {
           channel
           Spacer(minLength: 0)
           actions
         }
       }
       if follow.failed {
-        Text("Twitch refused the follow.").font(.caption).foregroundStyle(.red)
+        Text("Twitch refused the follow.").liveText(.detail).foregroundStyle(.red)
       }
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 12)
+    .padding(.horizontal, LiveSpace.regular)
+    .padding(.bottom, LiveSpace.small)
     .frame(maxWidth: .infinity, alignment: .leading)
     .task(id: "\(login ?? "")|\(linkVisits)") {
       if let login, let account { await follow.load(login: login, account: account) }
@@ -53,16 +54,16 @@ struct LiveTwitchWatchHeader: View {
 
   private var channel: some View {
     Button(action: onChannel) {
-      HStack(spacing: 10) {
+      HStack(spacing: LiveSpace.small) {
         LiveTwitchAvatar(url: controller.stream?.uploaderAvatarURL ?? video.uploaderAvatarURL, size: 40)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: controller.stream?.uploaderName ?? video.uploaderName)
-            .font(.subheadline.weight(.semibold))
+            .liveText(.strong)
             .lineLimit(1)
           if let subscription = follow.subscription {
             Label { Text(verbatim: LiveTwitchChatText.subscriptionLength(subscription)) } icon: { Image(systemName: "star.fill") }
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(.purple)
+              .liveText(.detail)
+              .foregroundStyle(.secondary)
               .lineLimit(1)
               .accessibilityElement(children: .ignore)
               .accessibilityLabel(Text(verbatim: subscriptionDescription(subscription)))
@@ -77,7 +78,7 @@ struct LiveTwitchWatchHeader: View {
   }
 
   private var actions: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: LiveSpace.tight) {
       if let login {
         LiveTwitchFollowButton(model: follow, login: login, onLink: onLink)
       }
@@ -108,21 +109,22 @@ struct LiveTwitchWatchFigures: View {
   let now: Date
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 6) {
+    HStack(alignment: .firstTextBaseline, spacing: LiveSpace.tight) {
       if controller.stream?.isLive == true {
         Text("LIVE")
-          .font(.caption2.weight(.heavy))
+          .liveText(.detail).fontWeight(.semibold)
           .foregroundStyle(.white)
-          .padding(.horizontal, 5)
-          .padding(.vertical, 1)
-          .background(Color.red, in: RoundedRectangle(cornerRadius: 4))
+          .padding(.horizontal, LiveSpace.tight)
+          .padding(.vertical, 2)
+          .background(Color.red, in: RoundedRectangle(cornerRadius: LiveSpace.hair, style: .continuous))
           .fixedSize()
           .accessibilityLabel(Text("Live"))
       }
       Text(verbatim: parts.joined(separator: " · "))
         .lineLimit(2)
     }
-    .font(.caption)
+    .liveText(.detail)
+    .monospacedDigit()
     .foregroundStyle(.secondary)
   }
 
@@ -136,6 +138,7 @@ struct LiveTwitchWatchFigures: View {
       if let game = live.game?.name { parts.append(game) }
       return parts
     }
+    if case .channel = video.twitchLink { return [] }
     let views = controller.stream?.viewCount ?? video.viewCount
     return views > 0 ? [String(localized: "\(LiveTwitchFormat.count(Int(views))) views")] : []
   }

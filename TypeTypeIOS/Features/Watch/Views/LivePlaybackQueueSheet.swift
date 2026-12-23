@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LivePlaybackQueueSheet: View {
   @ObservedObject var coordinator: LivePlaybackCoordinator
+  let deArrowStore: LiveDeArrowStore
   @Environment(\.dismiss) private var dismiss
   @State private var upcomingOverride: Bool?
 
@@ -16,6 +17,7 @@ struct LivePlaybackQueueSheet: View {
             LivePlaybackQueueRow(
               video: video,
               isCurrent: index == coordinator.queue.currentIndex,
+              deArrowStore: deArrowStore,
               onPlay: {
                 coordinator.play(index: index)
                 dismiss()
@@ -32,8 +34,7 @@ struct LivePlaybackQueueSheet: View {
           header.liveThemedListHeader()
         }
       }
-        .liveThemedList()
-      .listStyle(.plain)
+      .liveThemedList()
       .navigationTitle("Playback queue")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { toolbar }
@@ -44,22 +45,22 @@ struct LivePlaybackQueueSheet: View {
   }
 
   private var header: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: LiveSpace.hair) {
       Text(
         coordinator.queue.title.isEmpty
-          ? "Playback queue"
+          ? String(localized: "Playback queue")
           : coordinator.queue.title
       )
-      .font(.headline)
+      .liveText(.title)
       HStack {
         Text("\(coordinator.queue.videos.count) videos")
-          .font(.caption)
+          .liveText(.detail)
         Spacer()
         if hasUpcoming {
           Button(upcomingHidden ? LocalizedStringKey("Show upcoming") : "Hide upcoming", systemImage: upcomingHidden ? "eye" : "eye.slash") {
             upcomingOverride = !upcomingHidden
           }
-          .font(.caption)
+          .liveText(.detail)
           .accessibilityIdentifier("live.playback.queue.upcoming")
         }
       }
@@ -95,7 +96,7 @@ struct LivePlaybackQueueSheet: View {
           dismiss()
         }
       } label: {
-        Image(systemName: "ellipsis.circle")
+        Image(systemName: "ellipsis")
       }
       .accessibilityLabel("Queue options")
     }

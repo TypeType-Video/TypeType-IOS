@@ -1,29 +1,25 @@
 import SwiftUI
 
 struct LiveAdminAccessUserRow: View {
-  @Environment(\.themePalette) private var palette
   let user: LiveAdminAllowListUser
 
   var body: some View {
-    HStack(spacing: 12) {
-      Image(systemName: "person.crop.circle")
-        .font(.title2)
-        .foregroundStyle(palette.accent)
+    LiveValueRow {
       VStack(alignment: .leading, spacing: 2) {
         Text(user.name)
-          .font(.body.weight(.semibold))
+          .liveText(.strong)
           .foregroundStyle(.primary)
         Text(user.email)
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
-      Spacer()
+    } value: {
       Text(
         user.accessMode == "allow_list"
           ? "Restricted"
           : "Unrestricted"
       )
-      .font(.caption.weight(.semibold))
+      .liveText(.detail).fontWeight(.semibold)
       .foregroundStyle(.secondary)
     }
     .contentShape(Rectangle())

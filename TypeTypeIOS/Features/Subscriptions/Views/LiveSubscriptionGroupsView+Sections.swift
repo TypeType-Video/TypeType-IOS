@@ -2,38 +2,15 @@ import SwiftUI
 
 extension LiveSubscriptionGroupsView {
   @ViewBuilder
-  var newGroupSection: some View {
-    LiveSection {
-      TextField("Group name", text: $newGroupName)
-        .textInputAutocapitalization(.words)
-        .submitLabel(.done)
-        .onSubmit(createGroup)
-      Button {
-        createGroup()
-      } label: {
-        if viewModel.isMutating {
-          ProgressView()
-        } else {
-          Label("Create group", systemImage: "plus")
-        }
-      }
-      .disabled(
-        viewModel.isMutating
-          || newGroupName.trimmingCharacters(
-            in: .whitespacesAndNewlines
-          ).isEmpty
-      )
-    } header: { Text("Create group").liveSectionHeader() }
-  }
-
-  @ViewBuilder
   var groupsSection: some View {
     LiveSection {
       if viewModel.isRefreshing, viewModel.groups.isEmpty {
         TypeTypeSkeletonRows(leading: .rectangle(width: 22, height: 22), count: 3)
       } else if viewModel.sortedGroups.isEmpty {
-        Text("No groups yet")
-          .foregroundStyle(.secondary)
+        LivePageNotice(
+          .empty, title: "No groups yet", message: Text("Sort your channels by subject, then read one subject at a time."),
+          actionTitle: "New group"
+        ) { isCreating = true }
       } else {
         ForEach(viewModel.sortedGroups) { group in
           groupRow(group)
@@ -52,26 +29,22 @@ extension LiveSubscriptionGroupsView {
   }
 
   func groupRow(_ group: LiveSubscriptionGroup) -> some View {
-    HStack(spacing: 12) {
-      HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
+      HStack(spacing: LiveSpace.small) {
         Image(systemName: "folder.fill")
-          .foregroundStyle(palette.accent)
+          .foregroundStyle(.secondary)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
           Text(group.name)
-            .font(.body.weight(.semibold))
+            .liveText(.strong)
             .lineLimit(1)
           VStack(alignment: .leading, spacing: 2) {
-            Text(
-              group.channelCount == 1
-                ? "1 channel"
-                : "\(group.channelCount) channels"
-            )
+            Text("\(group.channelCount) channels")
             if group.hiddenFromAll == true {
-              Label("Hidden from All subscriptions", systemImage: "eye.slash")
+              Text("Hidden from All subscriptions")
             }
           }
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
         }
       }
@@ -98,10 +71,11 @@ extension LiveSubscriptionGroupsView {
           Label("Delete", systemImage: "trash")
         }
       } label: {
-        Image(systemName: "ellipsis.circle")
-          .font(.body)
-          .foregroundStyle(.secondary)
+        Image(systemName: "ellipsis")
+          .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
+          .contentShape(Rectangle())
       }
+      .tint(.primary)
       .accessibilityLabel("Group actions for \(group.name)")
     }
     .padding(.vertical, 2)
@@ -109,16 +83,16 @@ extension LiveSubscriptionGroupsView {
 
   func channelRow(_ channel: LiveSubscription) -> some View {
     let memberIDs = viewModel.groupIDs(for: channel)
-    return HStack(spacing: 12) {
+    return HStack(spacing: LiveSpace.small) {
       LiveRemoteImage(url: URL(string: channel.avatarURL))
-        .frame(width: 42, height: 42)
+        .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
         .clipShape(Circle())
       VStack(alignment: .leading, spacing: 3) {
         Text(channel.name)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
           .lineLimit(1)
         Text(membershipSummary(memberIDs))
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
           .lineLimit(2)
       }
@@ -145,15 +119,17 @@ extension LiveSubscriptionGroupsView {
               }
             }
           }
-        } header: { Text("Groups") }
+        } header: { Text("Groups").liveSectionHeader() }
       } label: {
-        Image(systemName: "rectangle.stack.badge.plus")
-          .font(.body)
+        Image(systemName: "folder.badge.plus")
+          .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
+          .contentShape(Rectangle())
       }
+      .tint(.primary)
       .accessibilityLabel("Manage groups for \(channel.name)")
-      .disabled(viewModel.isMutating)
+      .disabled(viewModel.isMutating || viewModel.groups.isEmpty)
+      .opacity(viewModel.groups.isEmpty ? 0 : 1)
     }
-    .padding(.vertical, 2)
     .accessibilityElement(children: .combine)
   }
 
@@ -163,18 +139,5 @@ extension LiveSubscriptionGroupsView {
       .map(\.name)
     guard !names.isEmpty else { return String(localized: "No groups") }
     return names.joined(separator: ", ")
-  }
-
-  func createGroup() {
-    let name = newGroupName.trimmingCharacters(
-      in: .whitespacesAndNewlines
-    )
-    guard !name.isEmpty else { return }
-    Task {
-      await viewModel.createGroup(named: name)
-      if viewModel.errorMessage == nil {
-        newGroupName = ""
-      }
-    }
   }
 }

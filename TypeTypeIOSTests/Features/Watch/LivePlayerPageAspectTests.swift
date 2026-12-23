@@ -10,8 +10,8 @@ final class LivePlayerPageAspectTests: XCTestCase {
     XCTAssertEqual(LivePlayerPageAspect.ratio(width: 3840, height: 1920), 2, accuracy: 0.0001)
   }
 
-  func testVerticalVideoIsClampedToFourByThree() {
-    XCTAssertEqual(LivePlayerPageAspect.ratio(width: 1080, height: 1920), 4 / 3, accuracy: 0.0001)
+  func testUprightVideoGetsASquare() {
+    XCTAssertEqual(LivePlayerPageAspect.ratio(width: 1080, height: 1920), 1, accuracy: 0.0001)
   }
 
   func testUltraWideVideoIsClamped() {

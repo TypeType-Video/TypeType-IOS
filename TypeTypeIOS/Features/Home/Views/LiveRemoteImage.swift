@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct LiveRemoteImage: View {
-  @Environment(\.themePalette) private var palette
   let url: URL?
   let contentMode: ContentMode
   @State private var loaded: Loaded?
@@ -26,7 +25,7 @@ struct LiveRemoteImage: View {
             .clipped()
             .transition(.opacity)
         } else if url == nil || failedURL == url {
-          Rectangle().fill(palette.groupedSurface)
+          LiveMissingImage(size: proxy.size)
         } else {
           TypeTypeSkeleton()
         }
@@ -50,7 +49,7 @@ struct LiveRemoteImage: View {
   // Never another URL's picture: a reused view would show the previous channel until the new one arrives.
   private func shownImage(_ pixels: CGFloat) -> UIImage? {
     if let loaded, loaded.url == url { return loaded.image }
-    return cached(pixels)
+    return cached(pixels) ?? LiveImageURLResolver.resolve(url).flatMap(pipeline.standIn)
   }
 
   private func cached(_ pixels: CGFloat) -> UIImage? {
@@ -67,16 +66,48 @@ struct LiveRemoteImage: View {
       failedURL = requested
       return
     }
-    if cached(pixels) != nil { return }
-    let image = await pipeline.image(for: resolved, maxPixelSize: pixels)
-    guard !Task.isCancelled, requested == url else { return }
-    withAnimation(.easeOut(duration: 0.15)) {
-      if let image {
-        loaded = Loaded(url: requested, image: image)
-        failedURL = nil
-      } else if loaded?.url != requested {
-        failedURL = requested
-      }
+    // Held here as well: the shared cache drops pictures under pressure while they are still on screen.
+    if let image = cached(pixels) {
+      show(image, for: requested, animated: false)
+      return
     }
+    for delay in [.zero] + LiveImageRetry.delays {
+      if delay > .zero { try? await Task.sleep(for: delay) }
+      guard !Task.isCancelled else { return }
+      for candidate in LiveImageCandidates.all(for: resolved) {
+        let image = await pipeline.image(for: candidate, maxPixelSize: pixels)
+        guard !Task.isCancelled, requested == url else { return }
+        if let image {
+          show(image, for: requested, animated: true)
+          return
+        }
+      }
+      if loaded?.url != requested { failedURL = requested }
+    }
+  }
+
+  private func show(_ image: UIImage, for requested: URL?, animated: Bool) {
+    withAnimation(animated ? .easeOut(duration: 0.2) : nil) {
+      loaded = Loaded(url: requested, image: image)
+      failedURL = nil
+    }
+  }
+}
+
+private struct LiveMissingImage: View {
+  let size: CGSize
+  @Environment(\.themePalette) private var palette
+
+  // Only channels and people come in a square.
+  private var isAvatar: Bool { abs(size.width - size.height) <= size.height * 0.1 }
+
+  var body: some View {
+    ZStack {
+      palette.groupedSurface
+      Image(systemName: isAvatar ? "person.fill" : "play.tv")
+        .font(.system(size: min(size.width, size.height) * 0.34, weight: .regular))
+        .foregroundStyle(.tertiary)
+    }
+    .accessibilityHidden(true)
   }
 }

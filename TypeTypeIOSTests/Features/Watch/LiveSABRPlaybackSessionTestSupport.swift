@@ -10,16 +10,26 @@ class RecoveryPlaybackService:
   private(set) var releasedSessionIDs: [String] = []
   private let recoveryAction: String
   private let retryVideoItags: [Int]
-  private let recoveredPrefetchDelayMS: Int64
+  private let holdsRecoveredPrefetch: Bool
+  private let recoveredPrefetchStart = AsyncStream.makeStream(of: Void.self)
+  private let recoveredPrefetchResume = AsyncStream.makeStream(of: Void.self)
 
   init(
     recoveryAction: String = "retry_fresh_session",
     retryVideoItags: [Int] = [],
-    recoveredPrefetchDelayMS: Int64 = 0
+    holdsRecoveredPrefetch: Bool = false
   ) {
     self.recoveryAction = recoveryAction
     self.retryVideoItags = retryVideoItags
-    self.recoveredPrefetchDelayMS = recoveredPrefetchDelayMS
+    self.holdsRecoveredPrefetch = holdsRecoveredPrefetch
+  }
+
+  func waitForRecoveredPrefetch() async {
+    for await _ in recoveredPrefetchStart.stream { break }
+  }
+
+  func resumeRecoveredPrefetch() {
+    recoveredPrefetchResume.continuation.yield()
   }
 
   func stream(for videoURL: String) async throws -> LivePlaybackStream {
@@ -95,10 +105,9 @@ class RecoveryPlaybackService:
         live: nil
       )
     }
-    if recoveredPrefetchDelayMS > 0 {
-      try await Task.sleep(
-        for: .milliseconds(recoveredPrefetchDelayMS)
-      )
+    if holdsRecoveredPrefetch {
+      recoveredPrefetchStart.continuation.yield()
+      for await _ in recoveredPrefetchResume.stream { break }
     }
     return LiveSABRWindowResponse(
       sessionID: sessionID,

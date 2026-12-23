@@ -14,7 +14,7 @@ enum LiveDownloadTexts {
   static func summary(_ record: LiveManagedDownload) -> String {
     var parts = [mode(record.options.mode)]
     if let height = record.job.resolved?.height ?? record.options.height {
-      parts.append("\(height)p")
+      parts.append(record.qualityName.flatMap { height == record.options.height ? $0 : nil } ?? "\(height)p")
     }
     if let total = record.job.totalBytes, total > 0 {
       parts.append(size(total))

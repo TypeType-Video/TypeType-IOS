@@ -17,22 +17,31 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
   case api
   case diagnostics
   case about
+  case report
+  case admin
+  case reports
 
   var id: String { rawValue }
 
-  static let groups: [[LiveSettingsPage]] = [
-    [.player, .downloads],
-    [.content, .algorithm, .focus, .blocked, .notifications],
-    [.appearance],
-    [.privacy, .data, .rss, .plugins, .api],
-    [.diagnostics, .about],
-  ]
+  struct Group: Identifiable {
+    let title: String
+    var pages: [LiveSettingsPage]
 
-  static let groupTitles: [String?] = ["Watching", "What you see", "Look and feel", "Your data", "Help"]
+    var id: String { title }
+  }
+
+  static let groups = [
+    Group(title: "Watching", pages: [.player, .downloads]),
+    Group(title: "What you see", pages: [.content, .algorithm, .focus, .blocked, .notifications]),
+    Group(title: "Look and feel", pages: [.appearance]),
+    Group(title: "Your data", pages: [.privacy, .data, .rss, .plugins, .api]),
+    Group(title: "Administration", pages: [.admin, .reports]),
+    Group(title: "Help", pages: [.report, .diagnostics, .about]),
+  ]
 
   var title: String {
     switch self {
-    case .accounts: "Instances and accounts"
+    case .accounts: "Account and servers"
     case .appearance: "Appearance"
     case .player: "Player"
     case .notifications: "Push notifications"
@@ -48,6 +57,9 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .api: "API"
     case .diagnostics: "Diagnostics"
     case .about: "About"
+    case .report: "Report a problem"
+    case .admin: "Admin console"
+    case .reports: "Manage bug reports"
     }
   }
 
@@ -69,6 +81,9 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .api: "Create and revoke keys for external apps."
     case .diagnostics: "Recent requests, for troubleshooting"
     case .about: "Versions and license"
+    case .report: "Tell the people who run this server"
+    case .admin: "People, sessions and rules of this server"
+    case .reports: "What people reported on this server"
     }
   }
 
@@ -88,8 +103,11 @@ enum LiveSettingsPage: String, Hashable, Identifiable {
     case .blocked: "nosign"
     case .plugins: "puzzlepiece.extension.fill"
     case .api: "key.fill"
-    case .diagnostics: "ladybug.fill"
+    case .diagnostics: "stethoscope"
     case .about: "info"
+    case .report: "exclamationmark.bubble.fill"
+    case .admin: "person.3.fill"
+    case .reports: "tray.full.fill"
     }
   }
 }

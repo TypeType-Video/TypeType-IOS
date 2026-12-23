@@ -5,14 +5,15 @@ extension LiveLibraryView {
   var stackLayout: some View {
     NavigationStack {
       LiveLibraryOverview(
-        coordinator: coordinator,
+        dependencies: coordinator.dependencies,
         history: historyModel,
         sections: layout.visibleSections,
         count: count,
+        isPastHeading: $isPastHeading,
         onOpen: { section = $0 }
       )
-      .navigationTitle("Library")
-      .navigationBarTitleDisplayMode(.large)
+      .liveRoutes()
+      .livePageBar("Library", showsTitle: isPastHeading)
       .toolbar {
         ToolbarItem(placement: .primaryAction) { editButton }
       }
@@ -24,9 +25,27 @@ extension LiveLibraryView {
     }
   }
 
+  var pagerLayout: some View {
+    let shown = Binding { section ?? layout.visibleSections.first ?? .history } set: { section = $0 }
+    return NavigationStack {
+      LiveLibraryPager(sections: layout.visibleSections, section: shown, count: count) { item in
+        // One host takes the routes for every page, or each of them would open the same channel.
+        sectionContent(item).environment(\.liveRouting, nil)
+      }
+      .liveRoutes()
+      .liveThemedPage()
+      .navigationTitle("Library")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .topBarLeading) { editButton }
+        ToolbarItem(placement: .primaryAction) { action(for: shown.wrappedValue) }
+      }
+    }
+  }
+
   var splitLayout: some View {
     let shown = section ?? layout.visibleSections.first ?? .history
-    return NavigationSplitView {
+    return NavigationSplitView(columnVisibility: .constant(.all)) {
       List {
         LiveSection {
           ForEach(layout.visibleSections) { item in
@@ -36,6 +55,8 @@ extension LiveLibraryView {
       }
       .liveGroupedList()
       .navigationTitle("Library")
+      // The tabs already have a sidebar of their own.
+      .toolbar(removing: .sidebarToggle)
       .toolbar {
         ToolbarItem(placement: .primaryAction) { editButton }
       }
@@ -43,6 +64,7 @@ extension LiveLibraryView {
       NavigationStack { page(shown) }
         .id(shown)
     }
+    .navigationSplitViewStyle(.balanced)
     .liveThemedPage()
     .task {
       // Its first page carries the count shown in the sidebar.
@@ -54,7 +76,7 @@ extension LiveLibraryView {
     Button {
       section = item
     } label: {
-      HStack(spacing: 12) {
+      HStack(spacing: LiveSpace.small) {
         LiveSettingsIconTile(icon: item.systemImage, tint: item.tint)
         Text(item.title)
           .foregroundStyle(Color.primary)
@@ -67,7 +89,7 @@ extension LiveLibraryView {
       }
       .accessibilityElement(children: .combine)
     }
-    .listRowBackground(isShown ? palette.accent.opacity(0.16) : palette.rowBackground)
+    .listRowBackground(isShown ? palette.elevatedSurface : palette.rowBackground)
     .accessibilityAddTraits(isShown ? .isSelected : [])
     .accessibilityIdentifier("live.library.sidebar.\(item.rawValue)")
   }

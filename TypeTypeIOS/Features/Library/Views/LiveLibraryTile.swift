@@ -8,38 +8,52 @@ struct LiveLibraryTile: View {
 
   var body: some View {
     Button(action: action) {
-      VStack(alignment: .leading, spacing: 12) {
-        HStack(alignment: .top) {
-          LiveSettingsIconTile(icon: section.systemImage, tint: section.tint)
-          Spacer(minLength: 8)
+      HStack(spacing: LiveSpace.hair) {
+        Image(systemName: section.systemImage)
+          .symbolVariant(.fill)
+          .liveText(.title)
+          .foregroundStyle(section.tint)
+          .frame(minWidth: LiveSpace.wide)
+        VStack(alignment: .leading, spacing: 0) {
+          Text(section.title)
+            .liveText(.strong)
+            .foregroundStyle(.primary)
+            .lineLimit(isOneWord ? 1 : 2)
+            .minimumScaleFactor(0.75)
+            .multilineTextAlignment(.leading)
           if let count {
             Text(count, format: .number)
-              .font(.title2.weight(.heavy))
-              .fontDesign(.rounded)
+              .liveText(.detail)
               .monospacedDigit()
-              .foregroundStyle(section.tint)
-              .lineLimit(1)
+              .foregroundStyle(.secondary)
+              .contentTransition(.numericText())
           }
         }
-        Text(section.title)
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(.primary)
-          .multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .padding(14)
-      .background(palette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-      .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(section.title)
-      .accessibilityValue(spokenCount)
+      .padding(.horizontal, LiveSpace.tight)
+      .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
+      .background(palette.surface, in: shape)
+      .contentShape(shape)
     }
     .buttonStyle(.plain)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(section.title)
+    .accessibilityValue(section.spoken(count))
+    .accessibilityAddTraits(.isButton)
+    .accessibilityAction(.default, action)
     .accessibilityIdentifier("live.library.tile.\(section.rawValue)")
   }
 
-  private var spokenCount: Text {
+  // A long single word shrinks: over two lines it would be cut in the middle.
+  private var isOneWord: Bool { !String(localized: section.title).contains(" ") }
+
+  private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous) }
+}
+
+extension LiveLibrarySection {
+  func spoken(_ count: Int?) -> Text {
     guard let count else { return Text(verbatim: "") }
-    return section == .history ? Text("\(count) plays") : Text(count, format: .number)
+    return self == .history ? Text("\(count) plays") : Text(count, format: .number)
   }
 }

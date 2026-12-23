@@ -120,7 +120,7 @@ enum LiveDownloadCenterError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .missingScope:
-      return "Sign in to an instance before starting a download."
+      return String(localized: "Sign in to an instance before starting a download.")
     case let .duplicateActiveDownload(mode):
       return "A \(mode) download for this video is already active."
     }

@@ -24,7 +24,7 @@ struct LiveAlgorithmTraceView: View {
             VStack(alignment: .leading, spacing: 2) {
               Text(verbatim: row.title)
               Text(verbatim: [row.why, String(localized: "\(row.videos) videos")].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.footnote).foregroundStyle(.secondary)
+                .liveText(.detail).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
           }
@@ -48,7 +48,7 @@ struct LiveAlgorithmTraceView: View {
   private func row(_ title: LocalizedStringKey, detail: String) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(title)
-      if !detail.isEmpty { Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary) }
+      if !detail.isEmpty { Text(verbatim: detail).liveText(.detail).foregroundStyle(.secondary) }
     }
     .accessibilityElement(children: .combine)
   }
@@ -62,12 +62,12 @@ struct LiveAlgorithmOpinionsView: View {
       LiveSection {
         if model.opinions.isEmpty { Text("Nothing here yet").foregroundStyle(.secondary) }
         ForEach(model.opinions) { opinion in
-          HStack {
+          LiveValueRow {
             VStack(alignment: .leading, spacing: 2) {
               Text(verbatim: LiveAlgorithmLabels.opinion(opinion))
-              Text(verbatim: detail(opinion)).font(.footnote).foregroundStyle(.secondary)
+              Text(verbatim: detail(opinion)).liveText(.detail).foregroundStyle(.secondary)
             }
-            Spacer()
+          } value: {
             Button("Take back") { Task { await model.remove(opinion) } }
               .buttonStyle(.borderless)
           }

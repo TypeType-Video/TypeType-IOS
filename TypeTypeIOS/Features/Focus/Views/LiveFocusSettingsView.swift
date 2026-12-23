@@ -2,26 +2,38 @@ import SwiftUI
 
 struct LiveFocusSettingsView: View {
   @StateObject private var model: LiveFocusViewModel
+  @StateObject private var subscriptions: LiveSubscriptionsViewModel
+  @State private var opensGroups = false
 
   init(service: LiveFocusServiceProtocol, subscriptions: LiveSubscriptionsServiceProtocol) {
     _model = StateObject(wrappedValue: LiveFocusViewModel(service: service, subscriptions: subscriptions))
+    _subscriptions = StateObject(wrappedValue: LiveSubscriptionsViewModel(service: subscriptions))
   }
 
   var body: some View {
-    List {
+    Group {
       if let settings = model.settings {
-        form(settings)
+        if model.groups.isEmpty, !settings.enabled { withoutGroup } else { List { form(settings) }.liveGroupedList() }
       } else if let error = model.error {
-        Text(verbatim: error).foregroundStyle(.secondary)
+        LivePageNotice.failure("Focus unavailable", message: error) { Task { await model.load() } }
       } else {
-        ProgressView().frame(maxWidth: .infinity)
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .liveGroupedList()
+    .liveThemedPage()
+    .navigationDestination(isPresented: $opensGroups) { LiveSubscriptionGroupsView(viewModel: subscriptions) }
     .navigationTitle("Focus")
     .navigationBarTitleDisplayMode(.inline)
     .task { await model.load() }
     .accessibilityIdentifier("live.settings.focus")
+  }
+
+  private var withoutGroup: some View {
+    LivePageNotice(
+      .empty, title: "Which channels distract you?",
+      message: Text("Put them in a subscription group. Focus then slowly fades their videos from your home and your subscription feed."),
+      actionTitle: "Make a group"
+    ) { opensGroups = true }
   }
 
   @ViewBuilder
@@ -30,12 +42,10 @@ struct LiveFocusSettingsView: View {
       picker("Channels to fade", selection: settings.entertainmentGroupID ?? "", options: groupOptions(none: "Choose a group")) {
         await model.setEntertainment($0)
       }
-      .disabled(model.groups.isEmpty)
       picker("Channels to keep first", selection: settings.studyGroupID ?? "",
              options: groupOptions(none: "None", excluding: settings.entertainmentGroupID)) {
         await model.setStudy($0)
       }
-      .disabled(model.groups.isEmpty)
       picker("Fade over", selection: settings.transitionDays,
              options: LiveFocusSettings.choices(LiveFocusSettings.transitionChoices, current: settings.transitionDays)
                .map { ($0, String(localized: "\($0) days")) }) {
@@ -50,23 +60,17 @@ struct LiveFocusSettingsView: View {
              options: [(.always, String(localized: "Every day")), (.weekdays, String(localized: "Weekdays, free on weekends"))]) {
         await model.setSchedule($0)
       }
-    } header: {
-      Text("Focus").liveSectionHeader()
     } footer: {
-      VStack(alignment: .leading, spacing: 6) {
-        Text("Pick the group of channels that distracts you. Its videos slowly fade from your home and your subscription feed, and its channel pages only show recent videos. Search stays as it is.")
-        if model.groups.isEmpty { Text("Create a subscription group first.") }
-      }
-      .font(.footnote)
-      .foregroundStyle(.secondary)
+      Text("Pick the group of channels that distracts you. Its videos slowly fade from your home and your subscription feed, and its channel pages only show recent videos. Search stays as it is.")
+        .liveSettingsFooter()
     }
     .disabled(model.isLocked || model.isSaving)
 
     LiveSection {
-      VStack(alignment: .leading, spacing: 4) {
+      VStack(alignment: .leading, spacing: LiveSpace.hair) {
         Text(verbatim: statusText(settings)).font(.body.weight(.semibold))
         (model.isLocked ? Text("The settings can change once focus is off.") : Text("Turning it off takes effect one day later, and you can change your mind until then."))
-          .font(.footnote).foregroundStyle(.secondary)
+          .liveText(.detail).foregroundStyle(.secondary)
       }
       .accessibilityElement(children: .combine)
       action(settings)
@@ -109,5 +113,6 @@ struct LiveFocusSettingsView: View {
     Picker(title, selection: Binding(get: { selection }, set: { value in Task { await onChange(value) } })) {
       ForEach(options, id: \.0) { option in Text(verbatim: option.1).tag(option.0) }
     }
+    .tint(.secondary)
   }
 }

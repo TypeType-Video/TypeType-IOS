@@ -8,6 +8,10 @@ struct LiveRecommendationShelf: Equatable, Identifiable {
 }
 
 extension LiveHomeViewModel {
+  var selectedServiceName: String {
+    services.first { $0.id == selectedServiceID }?.name ?? ""
+  }
+
   var offersCategories: Bool {
     rows.contains { !$0.isContinueWatching && !$0.title.isEmpty }
   }

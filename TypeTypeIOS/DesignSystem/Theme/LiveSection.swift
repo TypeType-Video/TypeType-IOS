@@ -35,7 +35,7 @@ struct LiveSection<Content: View, Header: View, Footer: View>: View {
     } else {
       view
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, LiveSpace.regular)
         .padding(.top, top)
         .padding(.bottom, bottom)
         .listRowInsets(EdgeInsets())

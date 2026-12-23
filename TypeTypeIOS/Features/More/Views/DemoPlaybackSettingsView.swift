@@ -14,7 +14,7 @@ struct DemoPlaybackSettingsView: View {
             "Autoplay countdown · \(session.preferences.autoplayCountdownSeconds)s",
             value: binding(\.autoplayCountdownSeconds),
             in: 0...60
-          ).liveRowFill()
+          )
           .foregroundStyle(.primary)
           .padding(.vertical, 12)
           divider
@@ -32,7 +32,7 @@ struct DemoPlaybackSettingsView: View {
             value: binding(\.audioGainPercent),
             in: 100...300,
             step: 25
-          ).liveRowFill()
+          )
           .foregroundStyle(.primary)
           .padding(.vertical, 12)
           Text("Independent from device volume · up to 300%")
@@ -98,7 +98,6 @@ struct DemoPlaybackSettingsView: View {
     Toggle(isOn: value) {
       Text(title).foregroundStyle(.primary)
     }
-    .liveRowFill()
     .tint(Color(red: 1, green: 0.3, blue: 0.34))
     .padding(.vertical, 12)
   }

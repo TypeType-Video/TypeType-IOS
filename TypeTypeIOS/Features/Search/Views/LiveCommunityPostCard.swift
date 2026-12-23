@@ -8,7 +8,7 @@ struct LiveCommunityPostCard: View {
   let onOpenURL: (URL) -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
       header
       if !post.displayText.isEmpty {
         InteractiveText(text: post.displayText, font: nested ? .subheadline : .body, lineLimit: nil, onOpenURL: onOpenURL)
@@ -24,21 +24,21 @@ struct LiveCommunityPostCard: View {
     }
     .padding(nested ? 12 : 14)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    .background(palette.surface, in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
   }
 
   private var header: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: LiveSpace.small) {
       LiveRemoteImage(url: LiveImageURLResolver.resolve(post.authorAvatarURL))
         .frame(width: nested ? 26 : 34, height: nested ? 26 : 34)
         .clipShape(Circle())
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 1) {
         Text(verbatim: post.authorName)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
         if !post.publishedDisplay.isEmpty {
           Text(verbatim: post.publishedDisplay)
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
         }
       }
@@ -53,15 +53,15 @@ struct LiveCommunityPostCard: View {
       LiveRemoteImage(url: url)
         .frame(maxWidth: .infinity)
         .frame(height: 240)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
         .accessibilityLabel("Image of the post")
     } else if urls.count > 1 {
       ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
+        HStack(spacing: LiveSpace.tight) {
           ForEach(Array(urls.enumerated()), id: \.offset) { _, url in
             LiveRemoteImage(url: url)
               .frame(width: 220, height: 220)
-              .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+              .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
           }
         }
       }
@@ -70,18 +70,18 @@ struct LiveCommunityPostCard: View {
   }
 
   private func pollView(_ poll: LiveCommunityPost.Poll) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       ForEach(Array(poll.choices.enumerated()), id: \.offset) { _, choice in
         Text(verbatim: choice)
-          .font(.subheadline)
+          .liveText(.text)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 8)
-          .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+          .padding(.horizontal, LiveSpace.small)
+          .padding(.vertical, LiveSpace.tight)
+          .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
       }
       if !poll.textualVoteCount.isEmpty {
         Text(verbatim: poll.textualVoteCount)
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
     }
@@ -93,12 +93,12 @@ struct LiveCommunityPostCard: View {
     Button {
       onOpenVideo(video.url)
     } label: {
-      HStack(spacing: 10) {
+      HStack(spacing: LiveSpace.small) {
         LiveRemoteImage(url: LiveImageURLResolver.resolve(video.thumbnailURL))
           .frame(width: 128, height: 72)
-          .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
         Text(verbatim: video.title)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
           .lineLimit(3)
           .multilineTextAlignment(.leading)
         Spacer(minLength: 0)
@@ -109,7 +109,7 @@ struct LiveCommunityPostCard: View {
   }
 
   private var footer: some View {
-    HStack(spacing: 16) {
+    HStack(spacing: LiveSpace.regular) {
       if !post.textualLikeCount.isEmpty {
         Label { Text(verbatim: post.textualLikeCount) } icon: { Image(systemName: "hand.thumbsup") }
       }
@@ -117,7 +117,7 @@ struct LiveCommunityPostCard: View {
         Label { Text(verbatim: post.textualCommentCount) } icon: { Image(systemName: "text.bubble") }
       }
     }
-    .font(.caption)
+    .liveText(.detail)
     .foregroundStyle(.secondary)
   }
 }

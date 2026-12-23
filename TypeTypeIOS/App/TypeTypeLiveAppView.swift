@@ -87,7 +87,7 @@ private struct LiveLaunchView: View {
   var body: some View {
     ZStack {
       Color.black.ignoresSafeArea()
-      VStack(spacing: 18) {
+      VStack(spacing: LiveSpace.regular) {
         Image("TypeTypeLogo")
           .resizable()
           .scaledToFit()

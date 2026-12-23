@@ -24,7 +24,7 @@ struct LiveShortActions: View {
   }
 
   var body: some View {
-    VStack(spacing: 18) {
+    VStack(spacing: LiveSpace.hair) {
       reactionButton(.like, icon: "hand.thumbsup", label: "Like")
       if reactions.offersDislike {
         reactionButton(.dislike, icon: "hand.thumbsdown", label: "Dislike")
@@ -39,7 +39,7 @@ struct LiveShortActions: View {
     }
     .buttonStyle(.plain)
     .foregroundStyle(.white)
-    .sensoryFeedback(.selection, trigger: reactions.reactions[short.url])
+    .sensoryFeedback(.impact(weight: .light), trigger: reactions.reactions[short.url])
     .task(id: isCurrent) {
       guard isCurrent else { return }
       do {
@@ -70,10 +70,10 @@ struct LiveShortActions: View {
 
   private func icon(_ name: String) -> some View {
     Image(systemName: name)
-      .font(.system(size: 22, weight: .semibold))
-      .frame(width: 48, height: 48)
-      .background(.black.opacity(0.35), in: Circle())
-      .contentShape(Circle())
+      .font(.system(size: 26, weight: .semibold))
+      .shadow(color: .black.opacity(0.45), radius: 5)
+      .frame(width: 56, height: 56)
+      .contentShape(Rectangle())
   }
 }
 
@@ -83,8 +83,8 @@ private struct LiveShortMenu: View {
   var body: some View {
     if let menu {
       LiveDotMenu { menu }
-        .frame(width: 48, height: 48)
-        .background(.black.opacity(0.35), in: Circle())
+        .shadow(color: .black.opacity(0.45), radius: 5)
+        .frame(width: 56, height: 56)
         .accessibilityLabel("More actions")
     }
   }
@@ -118,7 +118,7 @@ struct LiveShortCommentsSheet: View {
           onOpenURL: { openURL($0) }
         )
         .equatable()
-        .padding(16)
+        .padding(LiveSpace.regular)
       }
       .navigationTitle("Comments")
       .navigationBarTitleDisplayMode(.inline)

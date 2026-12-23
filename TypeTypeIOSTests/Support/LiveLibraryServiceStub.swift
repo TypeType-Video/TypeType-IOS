@@ -5,6 +5,7 @@ final class LiveLibraryServiceStub: LiveLibraryServiceProtocol {
   var favoriteItems: [LiveFavoriteItem] = []
   var favoritesDelays: [Duration] = []
   var watchLaterItems: [LiveWatchLaterItem] = []
+  var watchLaterError: Error?
   private(set) var actions: [String] = []
 
   func favorites() async throws -> [LiveFavoriteItem] {
@@ -32,7 +33,8 @@ final class LiveLibraryServiceStub: LiveLibraryServiceProtocol {
   }
 
   func watchLater() async throws -> [LiveWatchLaterItem] {
-    watchLaterItems
+    if let watchLaterError { throw watchLaterError }
+    return watchLaterItems
   }
 
   func addWatchLater(

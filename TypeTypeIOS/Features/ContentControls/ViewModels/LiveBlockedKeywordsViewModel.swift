@@ -81,6 +81,6 @@ final class LiveBlockedKeywordsViewModel: ObservableObject {
 
   private func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Blocked keyword could not be updated."
+      ?? String(localized: "Blocked keyword could not be updated.")
   }
 }

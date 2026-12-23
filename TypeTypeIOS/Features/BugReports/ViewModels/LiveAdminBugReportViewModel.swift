@@ -43,6 +43,7 @@ final class LiveAdminBugReportViewModel: ObservableObject {
   func saveStatus() async {
     await perform {
       try await service.updateStatus(id: id, status: status)
+      detail = try await service.detail(id: id)
     }
   }
 
@@ -69,6 +70,6 @@ final class LiveAdminBugReportViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The bug report could not be updated."
+      ?? String(localized: "The bug report could not be updated.")
   }
 }

@@ -12,7 +12,7 @@ struct LiveSavedAccountsSection: View {
         Button {
           Task { await select(account) }
         } label: {
-          HStack(spacing: 12) {
+          HStack(spacing: LiveSpace.small) {
             LiveSettingText(
               title: LocalizedStringKey(account.publicUsername ?? account.accountIdentifier ?? account.userID),
               detail: LocalizedStringKey(AuthRole(rawValue: account.role).title)
@@ -22,7 +22,6 @@ struct LiveSavedAccountsSection: View {
               ProgressView()
             } else if account.userID == coordinator.currentUser?.id {
               Image(systemName: "checkmark")
-                .foregroundStyle(.tint)
                 .accessibilityHidden(true)
             }
           }
@@ -39,7 +38,7 @@ struct LiveSavedAccountsSection: View {
         coordinator.addAccount()
       }
     } header: {
-      Text("Accounts on this instance").liveSectionHeader()
+      Text("Accounts on this server").liveSectionHeader()
     } footer: {
       Text("Tap an account to switch to it. Swipe left to forget it on this device.")
         .liveSettingsFooter()

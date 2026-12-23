@@ -2,7 +2,7 @@ import SwiftUI
 
 extension LiveCommentsSectionView {
   var searchField: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: LiveSpace.tight) {
       Image(systemName: "magnifyingglass")
         .foregroundStyle(.secondary)
         .accessibilityHidden(true)
@@ -22,9 +22,9 @@ extension LiveCommentsSectionView {
         .accessibilityLabel("Clear the comment search")
       }
     }
-    .padding(.horizontal, 12)
-    .padding(.vertical, 9)
-    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    .padding(.horizontal, LiveSpace.small)
+    .padding(.vertical, LiveSpace.tight)
+    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
   }
 
   @ViewBuilder
@@ -43,15 +43,20 @@ extension LiveCommentsSectionView {
       Text(message)
         .foregroundStyle(.secondary)
     case .results:
-      rows(search.results, canLoadMore: search.canLoadMore, isLoading: search.isLoadingMore) {
-        Task { await search.loadMore() }
+      rows(
+        search.results, canLoadMore: search.canLoadMore, isLoading: search.isLoadingMore, hasFailed: search.moreFailed
+      ) { retrying in
+        Task { await search.loadMore(retrying: retrying) }
       }
     }
   }
 
   var commentList: some View {
-    rows(viewModel.comments, canLoadMore: viewModel.canLoadMore, isLoading: viewModel.isLoadingMore) {
-      Task { await viewModel.loadMore() }
+    rows(
+      viewModel.comments, canLoadMore: viewModel.canLoadMore, isLoading: viewModel.isLoadingMore,
+      hasFailed: viewModel.moreFailed
+    ) { retrying in
+      Task { await viewModel.loadMore(retrying: retrying) }
     }
   }
 
@@ -60,9 +65,10 @@ extension LiveCommentsSectionView {
     _ comments: [LiveCommentItem],
     canLoadMore: Bool,
     isLoading: Bool,
-    loadMore: @escaping () -> Void
+    hasFailed: Bool,
+    loadMore: @escaping (_ retrying: Bool) -> Void
   ) -> some View {
-    VStack(alignment: .leading, spacing: 18) {
+    VStack(alignment: .leading, spacing: LiveSpace.regular) {
       ForEach(comments) { comment in
         LiveCommentRow(
           comment: comment,
@@ -79,9 +85,11 @@ extension LiveCommentsSectionView {
       LiveIncrementalLoadingTrigger(
         canLoadMore: canLoadMore,
         isLoading: isLoading,
+        hasFailed: hasFailed,
         label: "Loading more comments",
         identifier: "live.comments.loading-more",
-        action: loadMore
+        retry: { loadMore(true) },
+        action: { loadMore(false) }
       )
     }
   }

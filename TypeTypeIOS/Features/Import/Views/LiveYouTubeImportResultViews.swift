@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct LiveYouTubeImportCountsView: View {
-  let title: String
+  let title: LocalizedStringKey
   let counts: LiveYouTubeImportCounts
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 7) {
-      Text(title).font(.headline)
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
+      Text(title).liveText(.strong)
       count("Subscriptions", counts.subscriptions)
       count("Playlists", counts.playlists)
       count("Playlist videos", counts.playlistItems)
@@ -14,10 +14,10 @@ struct LiveYouTubeImportCountsView: View {
       count("Watch later", counts.watchLater)
       count("History", counts.history)
     }
-    .font(.caption)
+    .liveText(.detail)
   }
 
-  private func count(_ title: String, _ value: Int) -> some View {
+  private func count(_ title: LocalizedStringKey, _ value: Int) -> some View {
     HStack {
       Text(title)
       Spacer()
@@ -32,7 +32,7 @@ struct LiveYouTubeImportReportView: View {
   let report: LiveYouTubeImportReport
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 5) {
+    VStack(alignment: .leading, spacing: LiveSpace.hair) {
       Label("Import completed", systemImage: "checkmark.circle.fill")
         .foregroundStyle(.green)
       result("Subscriptions", report.subscriptions)
@@ -49,16 +49,15 @@ struct LiveYouTubeImportReportView: View {
           .foregroundStyle(.red)
       }
     }
-    .font(.caption)
+    .liveText(.detail)
   }
 
-  private func result(
-    _ title: String,
-    _ value: LiveYouTubeImportStats
-  ) -> some View {
-    Text(
-      "\(title): \(value.imported) imported, "
-        + "\(value.skipped) skipped, \(value.failed) failed"
-    )
+  private func result(_ title: LocalizedStringKey, _ value: LiveYouTubeImportStats) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(title)
+      Text("\(value.imported) imported, \(value.skipped) skipped, \(value.failed) failed")
+        .foregroundStyle(.secondary)
+    }
+    .accessibilityElement(children: .combine)
   }
 }

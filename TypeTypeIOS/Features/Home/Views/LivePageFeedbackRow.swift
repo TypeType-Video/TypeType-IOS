@@ -9,7 +9,7 @@ struct LivePageFeedbackRow: View {
     Group {
       if model.state == .thanked {
         Label("Thank you, your opinion was saved.", systemImage: "checkmark.circle")
-          .font(.subheadline)
+          .liveText(.text)
           .foregroundStyle(.secondary)
           .frame(maxWidth: .infinity, alignment: .center)
           .accessibilityIdentifier("live.home.page-feedback.thanks")
@@ -17,16 +17,15 @@ struct LivePageFeedbackRow: View {
         question
       }
     }
-    .padding(.vertical, 12)
-    .animation(.smooth(duration: 0.25), value: model.state)
-    .sensoryFeedback(.success, trigger: model.state) { _, state in state == .thanked }
+    .padding(.vertical, LiveSpace.small)
+    .liveMotion(.quick, value: model.state)
     .sheet(isPresented: $explains) { LivePageRefusalSheet(model: model) }
   }
 
   private var question: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: LiveSpace.tight) {
       Text("Does this page suit you?")
-        .font(.subheadline)
+        .liveText(.text)
         .frame(maxWidth: .infinity, alignment: .leading)
       if model.state == .sending {
         ProgressView().frame(minWidth: 44, minHeight: 44)

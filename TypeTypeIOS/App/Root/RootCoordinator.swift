@@ -54,7 +54,7 @@ final class RootCoordinator: ObservableObject {
     await activate(server, restoresSession: true)
   }
 
-  func addServer(name: String, urlInput: String) async throws {
+  func addServer(name: String, urlInput: String, metadata known: InstanceMetadata? = nil) async throws {
     let server = try dependencies.serverStore.makeServer(
       name: name,
       urlInput: urlInput
@@ -67,9 +67,8 @@ final class RootCoordinator: ObservableObject {
     guard let baseURL = server.baseURL else {
       throw ServerStoreError.invalidURL
     }
-    let metadata = try await dependencies.serverProbeService.probe(
-      baseURL: baseURL
-    )
+    let metadata: InstanceMetadata
+    if let known { metadata = known } else { metadata = try await dependencies.serverProbeService.probe(baseURL: baseURL) }
     try dependencies.serverStore.insert(server)
     reloadServers()
     selectedServer = server

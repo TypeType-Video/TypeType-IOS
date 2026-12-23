@@ -49,12 +49,12 @@ private struct LiveEndScreenCard: View {
           LiveRemoteImage(url: LiveImageURLResolver.resolve(element.thumbnailURL))
           if !isRound, proxy.size.width >= 96, !element.title.isEmpty {
             Text(verbatim: element.title)
-              .font(.caption2.weight(.semibold))
+              .liveText(.detail).fontWeight(.semibold)
               .foregroundStyle(.white)
               .lineLimit(2)
-              .padding(.horizontal, 6)
-              .padding(.top, 12)
-              .padding(.bottom, 4)
+              .padding(.horizontal, LiveSpace.tight)
+              .padding(.top, LiveSpace.small)
+              .padding(.bottom, LiveSpace.hair)
               .frame(maxWidth: .infinity, alignment: .leading)
               .background(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom))
           }
@@ -70,7 +70,7 @@ private struct LiveEndScreenCard: View {
   }
 
   private var shape: AnyShape {
-    isRound ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    isRound ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
   }
 
   private var hint: Text {

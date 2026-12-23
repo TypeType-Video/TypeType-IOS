@@ -70,6 +70,6 @@ final class LiveRecommendationRefusals: ObservableObject {
 
   private static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The action could not be completed."
+      ?? String(localized: "The action could not be completed.")
   }
 }

@@ -21,7 +21,7 @@ struct LiveContentControlEditor: View {
             TextField("Name (optional)", text: $name)
           }
           if canCreateGlobal {
-            Toggle("Apply globally", isOn: $global).liveRowFill()
+            Toggle("Apply globally", isOn: $global)
           }
         } footer: {
           Text("Paste the link of a channel, video or playlist.")

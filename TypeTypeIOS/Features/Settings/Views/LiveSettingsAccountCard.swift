@@ -9,7 +9,7 @@ struct LiveSettingsAccountCard: View {
     } label: {
       LiveSettingsAccountSummary(coordinator: coordinator)
     }
-    .accessibilityHint(Text("Opens instances and accounts"))
+    .accessibilityHint(Text("Opens your account and your servers"))
     .accessibilityIdentifier("live.settings.account")
   }
 }
@@ -34,7 +34,7 @@ struct LiveSettingsAccountSummary: View {
           .foregroundStyle(.primary)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         Text(instanceLine)
-          .font(.subheadline)
+          .liveText(.text)
           .foregroundStyle(.secondary)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         if let monitor = coordinator.dependencies.serverStatus {
@@ -44,7 +44,7 @@ struct LiveSettingsAccountSummary: View {
       }
       Spacer(minLength: 0)
     }
-    .padding(.vertical, 6)
+    .padding(.vertical, LiveSpace.tight)
     .accessibilityElement(children: .combine)
   }
 
@@ -72,15 +72,15 @@ struct LiveServerStatusPill: View {
 
   var body: some View {
     if isKnown {
-      HStack(spacing: 5) {
+      HStack(spacing: LiveSpace.hair) {
         Circle()
           .fill(color)
           .frame(width: 6, height: 6)
         Text(title)
-          .font(.caption.weight(.semibold))
+          .liveText(.detail).fontWeight(.semibold)
           .foregroundStyle(.secondary)
       }
-      .padding(.horizontal, 8)
+      .padding(.horizontal, LiveSpace.tight)
       .padding(.vertical, 3)
       .background(color.opacity(0.12), in: Capsule())
     }

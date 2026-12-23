@@ -5,117 +5,117 @@ extension LiveHomeView {
   var content: some View {
     switch viewModel.state {
     case .idle, .loading:
-      loadingView
+      TypeTypeSkeletonList(layout: .cards) { Task { await viewModel.reload() } }
+        .accessibilityIdentifier("live.home.loading")
     case .empty:
       emptyView
     case let .failed(message):
-      errorView(message)
+      LivePageNotice.failure("Recommendations unavailable", message: message) { reload() }
+        .accessibilityIdentifier("live.home.error")
     case .loaded:
       feed
     }
   }
 
   var feed: some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 28) {
-        LiveHomeGreeting(user: coordinator.currentUser)
-
-        LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
-          let items = viewModel.continueWatching.filter {
-            !hidden.hides($0.video) && !hidden.isHidden($0.video, in: .continueWatching)
-          }
-          if viewModel.showsContinueWatching, !items.isEmpty {
-            continueWatchingSection(items)
-          }
-        }
-
-        LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
-          let shorts = hidden.visible(shortsFeed.shorts)
-          if !shorts.isEmpty {
-            LiveShortsShelf(shorts: shorts, deArrowStore: coordinator.dependencies.deArrowStore) { selectedShort = $0 }
+    ScrollViewReader { reader in
+      ScrollView {
+        // A plain stack: a lazy list inside a lazy stack can lay itself out without end and freeze the page.
+        VStack(alignment: .leading, spacing: LiveSpace.wide) {
+          heading.id(Self.top)
+          resumeSection
+          if viewModel.showsRecommendations {
+            recommendationsSection
+          } else {
+            shortsShelf
           }
         }
-
-        if viewModel.showsRecommendations {
-          recommendationsSection
-        }
+        .padding(.horizontal, LiveSpace.regular)
+        .padding(.bottom, LiveSpace.wide)
       }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 18)
-    }
-    .background(LiveThemeBackground().ignoresSafeArea())
-    .accessibilityIdentifier("live.home.feed")
-    .refreshable {
-      pageFeedback.reset()
-      async let shorts: Void = shortsFeed.reload()
-      await viewModel.reload()
-      await shorts
+      .background(LiveThemeBackground().ignoresSafeArea())
+      .accessibilityIdentifier("live.home.feed")
+      .refreshable { await refresh() }
+      // At the side: in the middle it would lie on the title, which is also a menu.
+      .overlay(alignment: .topTrailing) {
+        LiveNewVideosNotice(title: hasNewVideos ? String(localized: "New videos") : nil) {
+          withAnimation(LiveMotion.ample.current) { reader.scrollTo(Self.top, anchor: .top) }
+          reload()
+        }
+        .padding(.trailing, LiveSpace.regular)
+      }
     }
   }
 
-  private func continueWatchingSection(_ items: [LiveHistoryItem]) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("Continue watching")
-        .livePageSectionTitle()
-      ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: 14) {
-          ForEach(items) { item in
-            LiveHistoryCard(
-              item: item,
-              dependencies: coordinator.dependencies,
-              onSelect: { selectedVideo = item.video },
-              onChannel: {
-                guard !item.channelURL.isEmpty else { return }
-                selectedChannelURL = item.channelURL
-              },
-              removal: LiveVideoRemoval(title: "Remove from Continue watching", systemImage: "eye.slash", role: nil) {
-                let dependencies = coordinator.dependencies
-                dependencies.videoHider.hide(item.video, from: .continueWatching, toasts: dependencies.toasts)
-              }
-            )
-            .frame(width: 260)
-          }
-        }
-      }
-      .scrollIndicators(.hidden)
-      .scrollClipDisabled()
+  static let top = "live.home.top"
+
+  // The unread count is already polled for the bell: one more unread video means there is something new to load.
+  private var hasNewVideos: Bool { notificationCenter.unreadCount > knownUnreadCount }
+
+  func reload() {
+    Task { await refresh() }
+  }
+
+  private func refresh() async {
+    knownUnreadCount = notificationCenter.unreadCount
+    pageFeedback.reset()
+    async let shorts: Void = shortsFeed.reload()
+    await viewModel.reload()
+    await shorts
+  }
+
+  func unfinished(_ hidden: LiveHiddenVideos) -> [LiveHistoryItem] {
+    guard viewModel.showsContinueWatching else { return [] }
+    return viewModel.continueWatching.filter {
+      !hidden.hides($0.video) && !hidden.isHidden($0.video, in: .continueWatching)
     }
   }
 
-  private var loadingView: some View {
-    TypeTypeSkeletonList(layout: .cards)
-      .accessibilityIdentifier("live.home.loading")
+  // The page already knows where the video stopped: it starts there without asking again.
+  private func resume(_ item: LiveHistoryItem) {
+    let playback = coordinator.dependencies.playbackCoordinator
+    let isPlaying = playback.currentVideo?.url == item.url
+    playback.open(item.video, at: isPlaying ? nil : TimeInterval(item.progress))
+  }
+
+  private var resumeSection: some View {
+    LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+      let items = unfinished(hidden)
+      if !items.isEmpty {
+        LiveResumeSection(
+          items: items,
+          dependencies: coordinator.dependencies,
+          onSelect: resume,
+          onChannel: { openChannel($0.channelURL) },
+          onHide: { item in
+            let dependencies = coordinator.dependencies
+            dependencies.videoHider.hide(item.video, from: .continueWatching, toasts: dependencies.toasts)
+          }
+        )
+      }
+    }
+  }
+
+  var shortsShelf: some View {
+    LiveHiddenVideosReader(coordinator.dependencies.hiddenVideos) { hidden in
+      let shorts = hidden.visible(shortsFeed.shorts)
+      if !shorts.isEmpty {
+        LiveShortsShelf(shorts: shorts, deArrowStore: coordinator.dependencies.deArrowStore) { selectedShort = $0 }
+      }
+    }
   }
 
   private var emptyView: some View {
-    ContentUnavailableView {
-      Label("No recommendations yet", systemImage: "sparkles.tv")
-    } description: {
-      Text(
+    LivePageNotice(
+      .empty,
+      title: "No recommendations yet",
+      message: Text(
         viewModel.showsRecommendations || viewModel.showsContinueWatching
           ? "TypeType will personalize this page as this account watches videos."
           : "Home content is hidden by your TypeType settings."
-      )
-    } actions: {
-      Button("Refresh") {
-        Task { await viewModel.reload() }
-      }
-      .liveProminentButton()
-    }
-    .accessibilityIdentifier("live.home.empty")
-  }
-
-  private func errorView(_ message: String) -> some View {
-    ContentUnavailableView {
-      LiveReactionLabel("Recommendations unavailable")
-    } description: {
-      Text(message)
-    } actions: {
-      Button("Try again") {
-        Task { await viewModel.reload() }
-      }
-      .liveProminentButton()
-    }
-    .accessibilityIdentifier("live.home.error")
+      ),
+      actionTitle: "Refresh"
+    ) { reload() }
+      .accessibilityIdentifier("live.home.empty")
   }
 }

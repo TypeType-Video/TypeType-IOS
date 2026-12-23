@@ -6,6 +6,7 @@ struct LiveTwitchFollowButton: View {
   let login: String
   var onLink: (() -> Void)?
   @Environment(\.liveTwitchAccount) private var account
+  @Environment(\.themePalette) private var palette
 
   var body: some View {
     if let account {
@@ -14,14 +15,13 @@ struct LiveTwitchFollowButton: View {
           link("Link again", systemImage: "exclamationmark.triangle.fill", tint: .orange)
             .accessibilityHint(Text("Twitch no longer accepts the linked account. Link it again in Linked accounts."))
         } else if model.linked == false {
-          link("Follow", systemImage: "heart", tint: .purple)
+          link("Follow", systemImage: "heart", tint: palette.accent)
             .accessibilityHint(Text("Link a Twitch account to follow channels."))
         } else if let state = model.state {
           Button { Task { await model.toggle(login: login, account: account) } } label: {
             Label(state.following ? "Following" : "Follow", systemImage: state.following ? "heart.fill" : "heart")
           }
-          .buttonStyle(.borderedProminent)
-          .tint(state.following ? .secondary : .purple)
+          .modifier(LiveTwitchFollowLook(following: state.following, accent: palette.accent))
           .disabled(model.pending)
           .accessibilityLabel(state.following ? Text("Unfollow") : Text("Follow"))
           .accessibilityAddTraits(state.following ? .isSelected : [])
@@ -61,6 +61,20 @@ struct LiveTwitchFollowButton: View {
   }
 }
 
+// Once done, following is a quiet fact, no longer the thing to press.
+private struct LiveTwitchFollowLook: ViewModifier {
+  let following: Bool
+  let accent: Color
+
+  func body(content: Content) -> some View {
+    if following {
+      content.buttonStyle(.bordered).tint(.primary)
+    } else {
+      content.buttonStyle(.borderedProminent).tint(accent)
+    }
+  }
+}
+
 struct LiveTwitchFollowRow: View {
   let login: String
   @ObservedObject var model: LiveTwitchFollowModel
@@ -68,8 +82,8 @@ struct LiveTwitchFollowRow: View {
   @Environment(\.liveTwitchAccount) private var account
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(spacing: 8) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
+      HStack(spacing: LiveSpace.tight) {
         LiveTwitchFollowButton(model: model, login: login)
         if model.state?.following == true, let account, let current = alerts.alerts, current.enabled {
           LiveTwitchLiveBell(notifies: current.notifies(login)) {
@@ -79,7 +93,7 @@ struct LiveTwitchFollowRow: View {
         if let subscription = model.subscription { LiveTwitchSubBadge(subscription: subscription) }
       }
       if model.failed {
-        Text("Twitch refused the follow.").font(.caption).foregroundStyle(.red)
+        Text("Twitch refused the follow.").liveText(.detail).foregroundStyle(.red)
       }
     }
     .task(id: model.state?.following) {
@@ -99,7 +113,7 @@ struct LiveTwitchLiveBell: View {
     }
     .buttonStyle(.bordered)
     .controlSize(.small)
-    .tint(notifies ? .purple : .secondary)
+    .tint(notifies ? .primary : .secondary)
     .fixedSize()
     .accessibilityLabel(notifies ? Text("Live notifications on") : Text("Live notifications off"))
     .accessibilityHint(notifies ? Text("Stops the notifications when this channel goes live.")
@@ -113,13 +127,13 @@ struct LiveTwitchSubBadge: View {
 
   var body: some View {
     Label { Text(verbatim: LiveTwitchChatText.subscription(subscription)) } icon: { Image(systemName: "star.fill") }
-      .font(.caption.weight(.semibold))
-      .foregroundStyle(.purple)
+      .liveText(.detail)
+      .foregroundStyle(.secondary)
       .lineLimit(1)
       .fixedSize()
-      .padding(.horizontal, 10)
-      .padding(.vertical, 5)
-      .background(Color.purple.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+      .padding(.horizontal, LiveSpace.small)
+      .padding(.vertical, LiveSpace.hair)
+      .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: ([LiveTwitchChatText.subscription(subscription)] + LiveTwitchChatText.subscriptionDetails(subscription)).joined(separator: ", ")))
   }

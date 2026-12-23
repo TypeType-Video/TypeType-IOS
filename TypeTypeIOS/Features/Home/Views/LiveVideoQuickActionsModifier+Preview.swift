@@ -1,20 +1,7 @@
 import SwiftUI
 
 extension LiveVideoQuickActionsModifier {
-  var preview: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      LiveRemoteImage(url: branding.thumbnailURL)
-        .aspectRatio(16 / 9, contentMode: .fit)
-      Text(branding.title)
-        .font(.headline)
-        .lineLimit(2)
-        .padding([.horizontal, .bottom], 12)
-    }
-    .frame(width: 320)
-    .background(LiveThemeBackground())
-  }
-
-  private var branding: LiveVideoBranding {
+  var branding: LiveVideoBranding {
     deArrowStore.branding(for: viewModel.video)
   }
 
@@ -24,17 +11,17 @@ extension LiveVideoQuickActionsModifier {
     let message: String
     switch result {
     case .added:
-      message = "Added to playback queue"
+      message = String(localized: "Added to playback queue")
     case .moved:
-      message = "Moved to play next"
+      message = String(localized: "Moved to play next")
     case .alreadyQueued:
-      message = "Already in playback queue"
+      message = String(localized: "Already in playback queue")
     case .alreadyPlaying:
-      message = "Already playing"
+      message = String(localized: "Already playing")
     case .noActivePlayback:
-      message = "Start a video before building a queue"
+      message = String(localized: "Start a video before building a queue")
     case .invalidVideo:
-      message = "This video cannot be queued"
+      message = String(localized: "This video cannot be queued")
     }
     viewModel.presentMessage(message)
   }

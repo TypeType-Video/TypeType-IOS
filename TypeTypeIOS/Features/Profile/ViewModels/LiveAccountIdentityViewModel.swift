@@ -53,7 +53,7 @@ final class LiveAccountIdentityViewModel: ObservableObject {
         currentPassword: currentPassword
       )
       currentPassword = ""
-      message = "Account identity updated"
+      message = String(localized: "Account identity updated")
     } catch {
       errorMessage = text(for: error)
     }
@@ -65,6 +65,6 @@ final class LiveAccountIdentityViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The account identity could not be updated."
+      ?? String(localized: "The account identity could not be updated.")
   }
 }

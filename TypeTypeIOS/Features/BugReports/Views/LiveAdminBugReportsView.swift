@@ -18,12 +18,10 @@ struct LiveAdminBugReportsView: View {
   }
 
   var body: some View {
-    VStack(spacing: 0) {
-      filterBar
-      content
-    }
+    content
     .navigationTitle("Bug reports")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { filters } }
     .navigationDestination(item: $selected) { report in
       LiveAdminBugReportView(
         report: report,
@@ -34,53 +32,37 @@ struct LiveAdminBugReportsView: View {
     .task { await viewModel.prepare() }
   }
 
-  private var filterBar: some View {
-    HStack {
+  private var filters: some View {
+    Menu {
       Picker("Status", selection: $viewModel.status) {
         Text("All statuses").tag("")
-        Text("New").tag("new")
-        Text("Triaged").tag("triaged")
-        Text("In progress").tag("in_progress")
-        Text("Fixed").tag("fixed")
-        Text("Closed").tag("closed")
+        ForEach(LiveBugReportWords.statuses, id: \.self) { Text(LiveBugReportWords.status($0)).tag($0) }
       }
       Picker("Category", selection: $viewModel.category) {
         Text("All categories").tag("")
-        Text("Player").tag("player")
-        Text("Audio").tag("audio_language")
-        Text("Subtitles").tag("subtitles")
-        Text("Interface").tag("ui")
-        Text("Functionality").tag("functionality")
+        ForEach(LiveBugReportWords.categories, id: \.self) { Text(LiveBugReportWords.category($0)).tag($0) }
       }
-      Button("Apply") {
-        Task { await viewModel.reload() }
-      }
-      .buttonStyle(.bordered)
+    } label: {
+      Image(systemName: "line.3.horizontal.decrease")
+        .symbolVariant(viewModel.status.isEmpty && viewModel.category.isEmpty ? .none : .circle.fill)
     }
-    .padding()
+    .pickerStyle(.menu)
+    .accessibilityLabel("Filters")
+    .onChange(of: [viewModel.status, viewModel.category]) { Task { await viewModel.reload() } }
   }
 
   @ViewBuilder
   private var content: some View {
     switch viewModel.state {
     case .idle, .loading:
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      TypeTypeSkeletonList(layout: .settings, count: 6)
     case let .failed(message):
-      ContentUnavailableView(
-        "Reports unavailable",
-        systemImage: "ladybug",
-        description: Text(message)
-      ).liveThemedEmptyState()
+      LivePageNotice.failure("Reports unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       List {
         LiveSection {
           ForEach(viewModel.reports) { report in
-            Button {
-              selected = report
-            } label: {
-              LiveAdminBugReportRow(report: report)
-            }
-            .buttonStyle(.plain)
+            LiveAdminLinkRow(action: { selected = report }) { LiveAdminBugReportRow(report: report) }
           }
           LiveIncrementalLoadingTrigger(
             canLoadMore: viewModel.canLoadMore,
@@ -92,8 +74,7 @@ struct LiveAdminBugReportsView: View {
           }
         } header: { Text("\(viewModel.total) reports").liveSectionHeader() }
       }
-        .liveGroupedList()
-      .listStyle(.plain)
+      .liveGroupedList()
       .refreshable { await viewModel.reload() }
     }
   }

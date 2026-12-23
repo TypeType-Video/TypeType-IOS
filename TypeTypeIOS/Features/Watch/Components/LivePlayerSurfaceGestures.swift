@@ -8,10 +8,8 @@ final class LivePlayerSurfaceGestures: NSObject, UIGestureRecognizerDelegate {
   weak var controller: LivePlayerController?
   var swipeHandler: ((PlayerSwipeAdjustmentEvent) -> Void)?
   var horizontalSeekHandler: ((PlayerHorizontalSeekEvent) -> Void)?
-  var fullscreenExitHandler: (() -> Void)?
   private weak var swipeRecognizer: UIPanGestureRecognizer?
   private weak var seekRecognizer: UIPanGestureRecognizer?
-  private weak var exitRecognizer: UIPanGestureRecognizer?
   private var swipeKind: PlayerSwipeAdjustmentKind?
   private var swipeBaseFraction: CGFloat = 0.5
   private var seekBasePosition: TimeInterval = 0
@@ -19,7 +17,6 @@ final class LivePlayerSurfaceGestures: NSObject, UIGestureRecognizerDelegate {
   private var timelineSeekLastX: CGFloat = 0
   private var touchDown: TimeInterval = 0
   private let seekHaptics = UISelectionFeedbackGenerator()
-  private let exitHaptics = UIImpactFeedbackGenerator(style: .light)
 
   init(controller: LivePlayerController) {
     self.controller = controller
@@ -29,7 +26,6 @@ final class LivePlayerSurfaceGestures: NSObject, UIGestureRecognizerDelegate {
   func install(in view: UIView) {
     swipeRecognizer = addPan(to: view, action: #selector(handleSwipe(_:)))
     seekRecognizer = addPan(to: view, action: #selector(handleHorizontalSeek(_:)))
-    exitRecognizer = addPan(to: view, action: #selector(handleFullscreenExit(_:)))
   }
 
   private func addPan(to view: UIView, action: Selector) -> UIPanGestureRecognizer {
@@ -88,20 +84,6 @@ final class LivePlayerSurfaceGestures: NSObject, UIGestureRecognizerDelegate {
     }
   }
 
-  @objc private func handleFullscreenExit(_ recognizer: UIPanGestureRecognizer) {
-    switch recognizer.state {
-    case .began:
-      exitHaptics.impactOccurred()
-    case .ended:
-      guard let view = recognizer.view,
-        PlayerFullscreenExitRules.completes(translationHeight: recognizer.translation(in: view).y)
-      else { return }
-      fullscreenExitHandler?()
-    default:
-      break
-    }
-  }
-
   func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
     touchDown = touch.timestamp
     return true
@@ -127,10 +109,6 @@ final class LivePlayerSurfaceGestures: NSObject, UIGestureRecognizerDelegate {
       return false
     }
 
-    if recognizer === exitRecognizer {
-      guard fullscreenExitHandler != nil else { return false }
-      return PlayerFullscreenExitRules.canBegin(startLocation: start, size: view.bounds.size, translation: translation)
-    }
     if recognizer === seekRecognizer {
       // Direction only: the pan begins after about 10 pt, so a distance gate would fail every scrub.
       guard horizontalSeekHandler != nil,

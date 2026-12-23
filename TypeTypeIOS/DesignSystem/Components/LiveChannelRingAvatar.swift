@@ -50,13 +50,13 @@ struct LiveChannelRingLabel: View {
   let name: String
   let url: URL?
   let ring: LiveChannelRing
-  @ScaledMetric(relativeTo: .caption) private var width = 76.0
+  @ScaledMetric(relativeTo: .footnote) private var width = 72.0
 
   var body: some View {
     VStack(spacing: 6) {
       LiveChannelRingAvatar(url: url, ring: ring)
       Text(verbatim: name)
-        .font(.caption)
+        .liveText(.detail)
         .foregroundStyle(ring == .none ? Color.secondary : Color.primary)
         .lineLimit(1)
         .frame(width: width)

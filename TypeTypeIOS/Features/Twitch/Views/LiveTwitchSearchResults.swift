@@ -14,22 +14,26 @@ struct LiveTwitchSearchResults: View {
     _streams = StateObject(wrappedValue: LiveTwitchPagedList { try await service.searchStreams(query, after: $0) })
   }
 
+  private func title(_ kind: LiveTwitchSearchKind) -> LocalizedStringKey {
+    switch kind {
+    case .channels: "Channels"
+    case .games: "Categories"
+    case .streams: "Lives"
+    }
+  }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Text("Twitch results for “\(query)”")
-        .font(.headline)
-        .accessibilityAddTraits(.isHeader)
-      Picker("Result type", selection: $kind) {
-        Text("Channels").tag(LiveTwitchSearchKind.channels)
-        Text("Categories").tag(LiveTwitchSearchKind.games)
-        Text("Lives").tag(LiveTwitchSearchKind.streams)
-      }
-      .pickerStyle(.segmented)
-      .accessibilityIdentifier("live.twitch.search.kind")
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
+      LiveTextTabs(
+        values: [LiveTwitchSearchKind.channels, .streams, .games], selection: kind, title: title,
+        identifier: { "live.twitch.search.kind.\($0)" }
+      ) { kind = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Result type")
       switch kind {
       case .channels:
         LiveTwitchPagedContent(list: channels, empty: "No results.", identifier: "live.twitch.search.channels.more") { items in
-          LazyVStack(spacing: 12) {
+          LazyVStack(spacing: LiveSpace.regular) {
             ForEach(items) { channel in
               NavigationLink(value: LiveTwitchRoute.channel(channel.user.login)) {
                 LiveTwitchChannelRow(channel: channel)
@@ -56,7 +60,6 @@ struct LiveTwitchSearchResults: View {
           .task { await streams.prepare() }
       }
     }
-    .padding(.top, 8)
   }
 }
 
@@ -64,19 +67,17 @@ struct LiveTwitchChannelRow: View {
   let channel: LiveTwitchChannel
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       LiveTwitchAvatar(url: channel.user.avatarURL, size: 48)
       VStack(alignment: .leading, spacing: 3) {
         Text(verbatim: channel.user.name)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
         Text("\(LiveTwitchFormat.count(channel.followers)) followers")
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
       Spacer(minLength: 0)
-      if channel.live != nil {
-        LiveTwitchBadge(text: Text("LIVE"), tint: .red)
-      }
+      if let live = channel.live { LiveTwitchOnAir(stream: live, showsDuration: false) }
     }
     .contentShape(Rectangle())
     .accessibilityElement(children: .ignore)

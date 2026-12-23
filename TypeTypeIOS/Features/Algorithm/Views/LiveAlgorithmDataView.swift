@@ -9,14 +9,14 @@ struct LiveAlgorithmDataView: View {
         if model.categories.isEmpty { ProgressView().frame(maxWidth: .infinity) }
         ForEach(model.categories) { category in
           NavigationLink { LiveAlgorithmCategoryView(model: model, category: category) } label: {
-            HStack {
+            LiveValueRow {
               VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: LiveAlgorithmLabels.data(category.id))
                 Text(category.count == 1 ? "\(category.count) item" : "\(category.count) items")
-                  .font(.footnote).foregroundStyle(.secondary)
+                  .liveText(.detail).foregroundStyle(.secondary)
               }
-              Spacer()
-              Text(model.uses(category) ? "On" : "Off").font(.footnote).foregroundStyle(.secondary)
+            } value: {
+              Text(model.uses(category) ? "On" : "Off").liveText(.detail).foregroundStyle(.secondary)
             }
           }
         }
@@ -51,6 +51,7 @@ struct LiveAlgorithmCategoryView: View {
           } label: {
             LiveSettingText(title: "Read back", detail: "The algorithm does not read older items. Nothing is deleted.")
           }
+          .tint(.secondary)
         }
       }
       LiveSection {
@@ -76,7 +77,7 @@ struct LiveAlgorithmCategoryView: View {
       Text(verbatim: item.title).lineLimit(2)
       let detail = [item.channel, item.at > 0 ? Date(timeIntervalSince1970: TimeInterval(item.at) / 1000).formatted(.relative(presentation: .named)) : nil]
         .compactMap { $0 }.joined(separator: " · ")
-      if !detail.isEmpty { Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary) }
+      if !detail.isEmpty { Text(verbatim: detail).liveText(.detail).foregroundStyle(.secondary) }
     }
   }
 }

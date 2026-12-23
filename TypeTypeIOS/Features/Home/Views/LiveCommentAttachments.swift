@@ -26,7 +26,7 @@ struct LiveCommentAttachments: View {
       }
       .frame(width: 240, height: 180)
       .background(.quaternary.opacity(0.4))
-      .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
       .accessibilityLabel(image.animated ? "GIF attached to the comment" : "Image attached to the comment")
     } else if let text = image.unavailableText, !text.isEmpty {
       unavailable(text)
@@ -37,11 +37,11 @@ struct LiveCommentAttachments: View {
   private func voiceView(_ reply: LiveCommentVoiceReply) -> some View {
     if reply.canPlay {
       let phase = voice.phase(for: comment)
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
         Button {
           voice.toggle(comment)
         } label: {
-          HStack(spacing: 8) {
+          HStack(spacing: LiveSpace.tight) {
             if phase == .loading {
               ProgressView().controlSize(.small)
             } else {
@@ -49,7 +49,7 @@ struct LiveCommentAttachments: View {
                 .font(.title2)
             }
             Text("Voice reply")
-              .font(.subheadline.weight(.semibold))
+              .liveText(.strong)
             if reply.duration > 0 {
               Text(Duration.seconds(reply.duration).formatted(.time(pattern: .minuteSecond)))
                 .font(.subheadline.monospacedDigit())
@@ -61,7 +61,7 @@ struct LiveCommentAttachments: View {
         .accessibilityLabel(phase == .playing ? "Pause voice reply" : "Play voice reply")
         if phase == .failed {
           Text("The voice reply could not be played.")
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.red)
         }
         if !reply.transcript.isEmpty {
@@ -77,7 +77,7 @@ struct LiveCommentAttachments: View {
 
   private func unavailable(_ text: String) -> some View {
     Text(verbatim: text)
-      .font(.caption)
+      .liveText(.detail)
       .foregroundStyle(.secondary)
   }
 }

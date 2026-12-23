@@ -7,19 +7,19 @@ extension LiveCommentsSectionView {
     systemImage: String,
     @ViewBuilder actions: () -> Actions = { EmptyView() }
   ) -> some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
       Label(title, systemImage: systemImage)
-        .font(.subheadline.weight(.semibold))
+        .liveText(.strong)
       message
-        .font(.footnote)
+        .liveText(.detail)
         .foregroundStyle(.secondary)
       actions()
     }
-    .padding(14)
+    .padding(LiveSpace.small)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(
       palette.surface,
-      in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+      in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous)
     )
   }
 }

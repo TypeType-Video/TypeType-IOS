@@ -6,6 +6,8 @@ struct LiveAudioOnlyPoster: View {
   let isPlaying: Bool
   var showsDetails = true
   var showsArtwork = true
+  // On the page the title is written right under the picture.
+  var showsTitle = true
 
   var body: some View {
     GeometryReader { proxy in
@@ -16,7 +18,7 @@ struct LiveAudioOnlyPoster: View {
         }
       }
       .frame(width: proxy.size.width, height: proxy.size.height)
-      .animation(.easeOut(duration: 0.2), value: showsDetails)
+      .liveMotion(.quick, value: showsDetails)
     }
     .clipped()
     .allowsHitTesting(false)
@@ -27,6 +29,12 @@ struct LiveAudioOnlyPoster: View {
   private func details(height: CGFloat) -> some View {
     if !showsArtwork || height < 120 {
       waveform(size: 26)
+    } else if !showsTitle {
+      VStack(spacing: LiveSpace.small) {
+        artwork(width: min(height * 0.8, 320))
+        waveform(size: 24)
+      }
+      .transition(.opacity)
     } else if height < 280 {
       compact
     } else {
@@ -50,34 +58,34 @@ struct LiveAudioOnlyPoster: View {
   }
 
   private var compact: some View {
-    HStack(spacing: 16) {
+    HStack(spacing: LiveSpace.regular) {
       artwork(width: 128)
-      VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: LiveSpace.small) {
         titleText(alignment: .leading)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
         waveform(size: 24)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(.horizontal, 24)
+    .padding(.horizontal, LiveSpace.wide)
     .transition(.opacity)
   }
 
   private var expanded: some View {
-    VStack(spacing: 16) {
+    VStack(spacing: LiveSpace.regular) {
       artwork(width: 220)
       titleText(alignment: .center)
-        .font(.headline)
+        .liveText(.title)
       waveform(size: 30)
     }
-    .padding(.horizontal, 32)
+    .padding(.horizontal, LiveSpace.section)
     .transition(.opacity)
   }
 
   private func artwork(width: CGFloat) -> some View {
     LiveRemoteImage(url: posterURL)
       .frame(width: width, height: width * 9 / 16)
-      .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
       .shadow(color: .black.opacity(0.4), radius: 12, y: 6)
   }
 

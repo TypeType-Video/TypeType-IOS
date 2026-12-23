@@ -6,50 +6,16 @@ struct LiveTwitchWatchInfos: View {
   let dependencies: AppDependencies
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 20) {
+    VStack(alignment: .leading, spacing: LiveSpace.regular) {
       if controller.stream?.isLive == true, let tags = controller.stream?.twitchMedia?.live?.tags, !tags.isEmpty {
         Text(verbatim: tags.joined(separator: " · "))
-          .font(.caption.weight(.semibold))
+          .liveText(.detail).fontWeight(.semibold)
           .foregroundStyle(.secondary)
           .lineLimit(2)
       }
-      if controller.stream?.isLive != true, let chapters = controller.stream?.chapters, !chapters.isEmpty {
-        chaptersList(chapters)
-      }
-      LivePlaybackQueueView(coordinator: dependencies.playbackCoordinator)
+      LivePlaybackQueueView(coordinator: dependencies.playbackCoordinator, deArrowStore: dependencies.deArrowStore)
     }
-    .padding(16)
+    .padding(LiveSpace.regular)
     .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  private func chaptersList(_ chapters: [LivePlaybackChapter]) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text("Chapters").font(.headline)
-      ForEach(chapters) { chapter in
-        let start = TimeInterval(chapter.startTimeSeconds)
-        Button { controller.seek(to: start) } label: {
-          HStack(spacing: 12) {
-            Text(verbatim: LiveTwitchFormat.clock(start))
-              .font(.subheadline.monospacedDigit())
-              .foregroundStyle(.secondary)
-              .frame(minWidth: 64, alignment: .leading)
-            Text(verbatim: chapter.title).font(.subheadline).lineLimit(2)
-            Spacer(minLength: 0)
-            if chapter.id == current(in: chapters)?.id {
-              Image(systemName: "play.fill").font(.caption).foregroundStyle(.tint)
-            }
-          }
-          .padding(.vertical, 6)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "\(chapter.title), \(LiveTwitchFormat.clock(start))"))
-      }
-    }
-    .accessibilityIdentifier("live.twitch.chapters")
-  }
-
-  private func current(in chapters: [LivePlaybackChapter]) -> LivePlaybackChapter? {
-    chapters.last { TimeInterval($0.startTimeSeconds) <= controller.position }
   }
 }

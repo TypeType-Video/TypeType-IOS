@@ -39,6 +39,7 @@ extension ThemeChrome {
     UINavigationBar.appearance().standardAppearance = navigation
     UINavigationBar.appearance().scrollEdgeAppearance = pageTop
     UINavigationBar.appearance().compactAppearance = navigation
+    UINavigationBar.appearance(whenContainedInInstancesOf: inApp).tintColor = .label
     let tab = UITabBarAppearance()
     tab.configureWithOpaqueBackground()
     tab.backgroundColor = background

@@ -24,13 +24,7 @@ struct LivePrivacyDataView: View {
       case .idle, .loading:
         TypeTypeSkeletonList(layout: .settings, count: 6, scrolls: false)
       case let .failed(message):
-        ContentUnavailableView {
-          Label("Stored data unavailable", systemImage: "externaldrive.badge.exclamationmark")
-        } description: {
-          Text(message)
-        } actions: {
-          Button("Try again") { Task { await viewModel.reload() } }
-        }
+        LivePageNotice.failure("Stored data unavailable", message: message) { Task { await viewModel.reload() } }
       case .loaded:
         list
       }
@@ -77,15 +71,15 @@ struct LivePrivacyDataView: View {
     count: Int,
     action: Action
   ) -> some View {
-    HStack {
+    LiveValueRow {
       VStack(alignment: .leading) {
         Text(title)
         Text("^[\(count) item](inflect: true)")
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
-      Spacer()
-      Button(action.button, role: .destructive) {
+    } value: {
+      Button(LocalizedStringKey(action.button), role: .destructive) {
         confirmation = action
       }
       .disabled(count == 0 || viewModel.isBusy)

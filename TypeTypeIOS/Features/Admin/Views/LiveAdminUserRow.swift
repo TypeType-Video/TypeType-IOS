@@ -4,32 +4,42 @@ struct LiveAdminUserRow: View {
   let user: LiveAdminUser
 
   var body: some View {
-    HStack(spacing: 12) {
-      LiveRemoteImage(url: user.avatarURL)
-        .frame(width: 44, height: 44)
-        .clipShape(Circle())
-      VStack(alignment: .leading, spacing: 3) {
-        HStack(spacing: 6) {
-          Text(user.name)
-            .font(.headline)
-          if user.suspended {
-            Text("Suspended")
-              .font(.caption2.weight(.semibold))
-              .foregroundStyle(.red)
-          }
+    HStack(spacing: LiveSpace.small) {
+      LiveToolbarAvatar(user: picture, size: LiveTarget.minimum)
+      LiveValueRow {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: user.name).liveText(.strong)
+          Text(verbatim: user.email)
+            .liveText(.detail)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
-        Text(user.email)
-          .font(.caption)
-          .foregroundStyle(.secondary)
-        Text(user.role.capitalized)
-          .font(.caption2)
-          .foregroundStyle(.tertiary)
+      } value: {
+        if user.suspended {
+          Text("Suspended").foregroundStyle(.red)
+        } else if let role {
+          Text(role).foregroundStyle(.secondary)
+        }
       }
-      Spacer()
-      Image(systemName: "chevron.right")
-        .foregroundStyle(.tertiary)
     }
+    .liveText(.detail)
     .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
     .accessibilityIdentifier("live.admin.user")
+  }
+
+  // Most people are plain users: only the others are worth a word.
+  private var role: LocalizedStringKey? {
+    switch user.role {
+    case "admin": "Admin"
+    case "moderator": "Moderator"
+    default: nil
+    }
+  }
+
+  private var picture: AuthUser {
+    AuthUser(
+      id: user.id, role: .user, publicUsername: user.publicUsername,
+      avatarURL: user.avatarURL, avatarType: user.avatarType, avatarCode: user.avatarCode)
   }
 }

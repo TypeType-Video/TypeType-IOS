@@ -15,6 +15,7 @@ extension LivePlayerController {
     let generation = loadGeneration
     providerBlock = nil
     videoBlock = nil
+    hasEnded = false
     startupTrace.begin()
     armStartupWatchdog()
     service.preconnectMedia()
@@ -115,6 +116,7 @@ extension LivePlayerController {
     loadGeneration += 1
     providerBlock = nil
     videoBlock = nil
+    hasEnded = false
     loadTask?.cancel()
     loadTask = Task { [weak self] in
       guard let self else { return }
@@ -179,6 +181,8 @@ extension LivePlayerController {
       duration: duration,
       isLive: preparation.stream.isLive
     )
+    // Known before the first picture: the bar opens at the right place instead of jumping there.
+    if position != requestedTime { position = requestedTime }
     let installedPreparation = preparation.isSABR
       ? preparation.resuming(at: requestedTime)
       : preparation

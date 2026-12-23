@@ -140,7 +140,7 @@ extension LiveSubscriptionsViewModel {
       return
     } catch {
       groupActionError = (error as? LocalizedError)?.errorDescription
-        ?? "Subscription group could not be updated."
+        ?? String(localized: "Subscription group could not be updated.")
     }
   }
 }

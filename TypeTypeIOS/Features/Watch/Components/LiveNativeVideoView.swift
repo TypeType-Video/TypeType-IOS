@@ -2,10 +2,10 @@ import AVFoundation
 import SwiftUI
 
 struct LiveNativeVideoView: UIViewRepresentable {
-  enum Surface: Int {
-    case page = 1
-    case mini = 2
-    case fullscreen = 3
+  // Shorts show the picture without its window; only the page hands it to Picture in Picture.
+  enum Surface {
+    case page
+    case short
   }
 
   let playback: LiveNativePlayback
@@ -13,7 +13,6 @@ struct LiveNativeVideoView: UIViewRepresentable {
   var surface = Surface.page
   var onSwipeAdjustment: ((PlayerSwipeAdjustmentEvent) -> Void)? = nil
   var onHorizontalSeek: ((PlayerHorizontalSeekEvent) -> Void)? = nil
-  var onFullscreenExit: (() -> Void)? = nil
 
   func makeCoordinator() -> LivePlayerLayerCoordinator {
     LivePlayerLayerCoordinator(controller: controller)
@@ -21,11 +20,11 @@ struct LiveNativeVideoView: UIViewRepresentable {
 
   func makeUIView(context: Context) -> LiveNativeVideoHostView {
     let view = LiveNativeVideoHostView()
-    view.surface = surface
-    view.backgroundColor = .black
+    // The page shows its own light beside an upright picture.
+    view.backgroundColor = surface == .page ? .clear : .black
     // Never paint outside the host: interim frames bleed a band under the controls during the transition.
     view.clipsToBounds = true
-    if onSwipeAdjustment != nil || onHorizontalSeek != nil || onFullscreenExit != nil {
+    if onSwipeAdjustment != nil || onHorizontalSeek != nil {
       context.coordinator.surfaceGestures.install(in: view)
     }
     updateUIView(view, context: context)
@@ -37,11 +36,7 @@ struct LiveNativeVideoView: UIViewRepresentable {
     if view.window != nil && view.bounds.size.width > 0 {
       view.setNeedsLayout()
     }
-    view.surface = surface
-    if view.owner !== playback.layerOwner {
-      view.owner = playback.layerOwner
-      if view.window != nil { playback.layerOwner.attach(view) }
-    }
+    view.adopt(playback.player.videoLayer)
     // Do not re-bind while landscape full screen owns the layer: a controller on a layer that changes windows gets
     // promoted to PiP.
     if surface == .page, !controller.isPresentingFullscreen {
@@ -52,7 +47,6 @@ struct LiveNativeVideoView: UIViewRepresentable {
     }
     context.coordinator.surfaceGestures.swipeHandler = onSwipeAdjustment
     context.coordinator.surfaceGestures.horizontalSeekHandler = onHorizontalSeek
-    context.coordinator.surfaceGestures.fullscreenExitHandler = onFullscreenExit
   }
 
   static func dismantleUIView(_ view: LiveNativeVideoHostView, coordinator: LivePlayerLayerCoordinator) {
@@ -60,66 +54,32 @@ struct LiveNativeVideoView: UIViewRepresentable {
   }
 }
 
-@MainActor
-final class LiveNativeLayerOwner {
-  private let layer: AVSampleBufferDisplayLayer
-  private var hosts: [WeakHost] = []
-
-  private struct WeakHost {
-    weak var view: LiveNativeVideoHostView?
-  }
-
-  init(layer: AVSampleBufferDisplayLayer) {
-    self.layer = layer
-  }
-
-  func attach(_ host: LiveNativeVideoHostView) {
-    hosts.removeAll { $0.view == nil || $0.view === host }
-    hosts.append(WeakHost(view: host))
-    place()
-  }
-
-  func detach(_ host: LiveNativeVideoHostView) {
-    hosts.removeAll { $0.view == nil || $0.view === host }
-    place()
-  }
-
-  private func place() {
-    let visible = hosts.compactMap(\.view).filter { $0.window != nil }
-    guard let host = visible.max(by: { $0.surface.rawValue <= $1.surface.rawValue }) else { return }
-    // No flush: it starves the picture until the next segment while audio plays on.
-    host.adopt(layer)
-  }
-}
-
 final class LiveNativeVideoHostView: UIView {
-  weak var owner: LiveNativeLayerOwner?
-  var surface = LiveNativeVideoView.Surface.page
   private weak var videoLayer: AVSampleBufferDisplayLayer?
-
-  override func didMoveToWindow() {
-    super.didMoveToWindow()
-    if window != nil {
-      owner?.attach(self)
-    } else {
-      owner?.detach(self)
-    }
-  }
 
   func adopt(_ layer: AVSampleBufferDisplayLayer) {
     videoLayer = layer
     guard layer.superlayer !== self.layer else { return }
+    // No flush: it starves the picture until the next segment while audio plays on.
     layer.removeFromSuperlayer()
     self.layer.addSublayer(layer)
-    layer.frame = bounds
+    place(layer, during: 0)
     setNeedsLayout()
+  }
+
+  // A layer without a view animates every change by itself: the first picture would then slide in from a corner. It
+  // only moves together with a view that is being animated, or a stale band shows under the controls.
+  private func place(_ layer: AVSampleBufferDisplayLayer, during duration: TimeInterval) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(duration == 0)
+    CATransaction.setAnimationDuration(duration)
+    layer.frame = bounds
+    CATransaction.commit()
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
     guard let videoLayer, videoLayer.superlayer === layer else { return }
-    // No action-disabling transaction: the layer must animate with its container or a stale band shows under the
-    // controls.
-    videoLayer.frame = bounds
+    place(videoLayer, during: UIView.inheritedAnimationDuration)
   }
 }

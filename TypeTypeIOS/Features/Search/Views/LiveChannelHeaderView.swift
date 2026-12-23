@@ -1,87 +1,88 @@
 import SwiftUI
 
 struct LiveChannelHeaderView: View {
-  @Environment(\.themePalette) private var palette
   let channel: LiveChannelPage
-  let isSubscribed: Bool
-  let isChangingSubscription: Bool
-  var isNotificationsAvailable = false
-  var isNotificationsEnabled = false
-  var isChangingNotifications = false
-  var onNotifications: () -> Void = {}
-  let onSubscription: () -> Void
+  @ObservedObject var viewModel: LiveChannelViewModel
+  @Environment(\.themePalette) private var palette
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      HStack(spacing: 13) {
+    let layout = dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: LiveSpace.small))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: LiveSpace.small))
+    VStack(alignment: .leading, spacing: LiveSpace.regular) {
+      layout {
         LiveRemoteImage(url: channel.avatar)
-          .frame(width: 64, height: 64)
+          .frame(width: 72, height: 72)
           .clipShape(Circle())
-
-        VStack(alignment: .leading, spacing: 4) {
-          HStack(spacing: 5) {
+          .overlay { Circle().strokeBorder(.white.opacity(0.12), lineWidth: 1) }
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(spacing: LiveSpace.hair) {
             Text(channel.name)
-              .font(.headline)
-              .lineLimit(1)
+              .liveText(.section)
+              .lineLimit(2)
+              .accessibilityAddTraits(.isHeader)
             if channel.isVerified {
               Image(systemName: "checkmark.seal.fill")
-                .font(.caption)
-                .foregroundStyle(palette.accent)
+                .liveText(.detail)
+                .foregroundStyle(.secondary)
                 .accessibilityLabel("Verified")
             }
           }
-          Text(
-            LiveVideoMetadataFormatter.subscribers(
-              channel.subscriberCount
-            )
-          )
-          .font(.caption)
-          .foregroundStyle(.secondary)
-        }
-
-        Spacer()
-
-        if isChangingSubscription {
-          ProgressView()
-            .frame(width: 44, height: 34)
-        } else if isSubscribed {
-          subscribedMenu
-        } else {
-          Button("Subscribe", action: onSubscription)
-            .liveProminentButton()
-            .tint(palette.accent)
-            .buttonBorderShape(.capsule)
-            .accessibilityIdentifier("live.channel.subscription")
+          Text(LiveVideoMetadataFormatter.subscribers(channel.subscriberCount))
+            .liveText(.text)
+            .foregroundStyle(.secondary)
         }
       }
+      subscription
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  private var subscribedMenu: some View {
-    Menu {
-      if isNotificationsAvailable {
-        Button(
-          isNotificationsEnabled ? "Turn off notifications" : "Turn on notifications",
-          systemImage: isNotificationsEnabled ? "bell.slash" : "bell",
-          action: onNotifications
-        )
-        .disabled(isChangingNotifications)
+  @ViewBuilder private var subscription: some View {
+    Group {
+      if viewModel.isSubscribed {
+        Menu {
+          if viewModel.isNotificationsAvailable {
+            Button(
+              viewModel.isNotificationsEnabled ? "Turn off notifications" : "Turn on notifications",
+              systemImage: viewModel.isNotificationsEnabled ? "bell.slash" : "bell"
+            ) { Task { await viewModel.toggleNotifications() } }
+              .disabled(viewModel.isChangingNotifications)
+          }
+          Button("Unsubscribe", systemImage: "person.badge.minus", role: .destructive, action: toggle)
+        } label: {
+          label("Subscribed", icon: viewModel.isNotificationsEnabled ? "bell.fill" : "checkmark")
+            .foregroundStyle(Color.primary)
+            .background(palette.groupedSurface, in: Capsule())
+        }
+        .accessibilityHint(Text("Shows notification and unsubscribe options"))
+      } else {
+        Button(action: toggle) {
+          label("Subscribe", icon: "plus")
+            .foregroundStyle(palette.onAccent)
+            .background(palette.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
       }
-      Button("Unsubscribe", systemImage: "person.badge.minus", role: .destructive, action: onSubscription)
-    } label: {
-      HStack(spacing: 6) {
-        Image(systemName: isNotificationsEnabled ? "bell.fill" : "checkmark")
-        Image(systemName: "chevron.down")
-          .font(.caption.weight(.bold))
-      }
-      .font(.body.weight(.semibold))
-      .foregroundStyle(.primary)
-      .padding(.horizontal, 14)
-      .frame(height: 34)
-      .background(.quaternary, in: Capsule())
     }
-    .accessibilityLabel(Text("Subscribed"))
-    .accessibilityHint(Text("Shows notification and unsubscribe options"))
+    .frame(maxWidth: 420)
+    .overlay { if viewModel.isChangingSubscription { ProgressView() } }
+    .disabled(viewModel.isChangingSubscription)
+    .liveMotion(.quick, value: viewModel.isSubscribed)
     .accessibilityIdentifier("live.channel.subscription")
+  }
+
+  private func label(_ title: LocalizedStringKey, icon: String) -> some View {
+    Label(title, systemImage: icon)
+      .liveText(.strong)
+      .opacity(viewModel.isChangingSubscription ? 0 : 1)
+      .frame(maxWidth: .infinity, minHeight: LiveTarget.minimum)
+      .contentShape(Capsule())
+  }
+
+  private func toggle() {
+    Task { await viewModel.toggleSubscription() }
   }
 }

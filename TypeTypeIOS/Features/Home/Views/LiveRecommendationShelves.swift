@@ -5,14 +5,14 @@ struct LiveRecommendationShelves<Card: View>: View {
   @ViewBuilder let content: (LiveVideoItem) -> Card
 
   var body: some View {
-    LazyVStack(alignment: .leading, spacing: 28) {
+    LazyVStack(alignment: .leading, spacing: LiveSpace.section) {
       ForEach(shelves) { shelf in
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: LiveSpace.small) {
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: shelf.title)
-              .font(.headline)
+              .liveText(.title)
             Text(verbatim: LiveAlgorithmLabels.row(shelf.reason))
-              .font(.subheadline)
+              .liveText(.text)
               .foregroundStyle(.secondary)
           }
           .accessibilityElement(children: .combine)
@@ -26,7 +26,7 @@ struct LiveRecommendationShelves<Card: View>: View {
 
   private func row(_ videos: [LiveVideoItem]) -> some View {
     ScrollView(.horizontal) {
-      LazyHStack(alignment: .top, spacing: 14) {
+      LazyHStack(alignment: .top, spacing: LiveSpace.small) {
         ForEach(videos) { video in
           content(video).frame(width: 290)
         }

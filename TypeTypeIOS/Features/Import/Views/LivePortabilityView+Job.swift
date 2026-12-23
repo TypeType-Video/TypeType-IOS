@@ -19,7 +19,7 @@ extension LivePortabilityView {
           )
         }
         if job.state == .failed {
-          Text(job.errorMessage ?? "The operation failed.")
+          Text(job.errorMessage ?? String(localized: "The operation failed."))
             .foregroundStyle(.red)
         }
       } header: { Text("Job").liveSectionHeader() }
@@ -40,7 +40,7 @@ extension LivePortabilityView {
             VStack(alignment: .leading) {
               Text(issue.message)
               Text("\(issue.count) item(s) · \(issue.code)")
-                .font(.caption)
+                .liveText(.detail)
                 .foregroundStyle(.secondary)
             }
           }
@@ -130,14 +130,14 @@ extension LivePortabilityView {
 
   func stateTitle(_ job: LivePortabilityJob) -> String {
     switch job.state {
-    case .queued: return "Waiting"
-    case .analyzing: return "Analyzing"
-    case .ready: return "Ready"
-    case .applying: return "Importing"
-    case .encoding: return "Generating export"
-    case .completed: return job.kind == .import ? "Import completed" : "Export ready"
-    case .cancelled: return "Cancelled"
-    case .failed: return "Failed"
+    case .queued: return String(localized: "Waiting")
+    case .analyzing: return String(localized: "Analyzing")
+    case .ready: return String(localized: "Ready")
+    case .applying: return String(localized: "Importing")
+    case .encoding: return String(localized: "Generating export")
+    case .completed: return job.kind == .import ? String(localized: "Import completed") : String(localized: "Export ready")
+    case .cancelled: return String(localized: "Cancelled")
+    case .failed: return String(localized: "Failed")
     }
   }
 }

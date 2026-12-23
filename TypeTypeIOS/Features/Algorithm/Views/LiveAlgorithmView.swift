@@ -12,8 +12,8 @@ struct LiveAlgorithmView: View {
       if model.loaded {
         content
       } else if let error = model.error {
-        Text(verbatim: error).foregroundStyle(.secondary)
-        Button("Try again") { Task { await model.load() } }
+        LivePageNotice.failure("Algorithm unavailable", message: error) { Task { await model.load() } }
+          .listRowBackground(Color.clear)
       } else {
         ProgressView().frame(maxWidth: .infinity)
       }
@@ -30,54 +30,20 @@ struct LiveAlgorithmView: View {
     LiveSection {
       Toggle("Build my home page with an algorithm I choose", isOn: Binding(get: { model.settings.enabled }, set: model.setEnabled))
         .accessibilityIdentifier("live.algorithm.enabled")
-    } header: {
-      HStack {
-        Text("Home page by algorithm").liveSectionHeader()
-        Text("Experimental").font(.caption2.weight(.semibold)).foregroundStyle(.tint)
-      }
     } footer: {
-      (model.settings.enabled ? Text("On. Turn it off to get the standard home page back.") : Text("Off. You keep the standard home page until you turn it on."))
+      Text("Experimental. The algorithm decides which videos appear on your home page and in what order. Nothing else changes: search, subscriptions and history stay the same.")
         .liveSettingsFooter()
     }
     if model.settings.enabled {
       LiveSection {
-        ForEach(model.algorithms) { algorithm in
-          Button { model.select(algorithm.id) } label: {
-            HStack(alignment: .top) {
-              VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: algorithm.name).font(.body.weight(.semibold))
-                Text(verbatim: algorithm.description).font(.footnote).foregroundStyle(.secondary)
-              }
-              Spacer()
-              if algorithm.id == model.current?.id { Image(systemName: "checkmark").foregroundStyle(.tint) }
-            }
-            .contentShape(Rectangle())
+        ForEach(model.algorithms) { choice($0) }
+        if let current = model.current, !current.parameters.isEmpty {
+          NavigationLink { LiveAlgorithmParametersView(model: model, algorithm: current) } label: {
+            Text("\(current.name) settings")
           }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(algorithm.id == model.current?.id ? .isSelected : [])
         }
       } header: {
         Text("Home page algorithm").liveSectionHeader()
-      } footer: {
-        Text("The algorithm decides which videos appear on your home page and in what order. Nothing else changes: search, subscriptions and history stay the same.")
-          .liveSettingsFooter()
-      }
-      if let current = model.current {
-        if let guide = current.guide {
-          LiveSection {
-            Text(verbatim: guide.forYouIf)
-            Text(verbatim: guide.youWillSee)
-            Text(verbatim: guide.goodToKnow).foregroundStyle(.secondary)
-          }
-          .font(.subheadline)
-        }
-        if !current.parameters.isEmpty {
-          LiveSection {
-            NavigationLink { LiveAlgorithmParametersView(model: model, algorithm: current) } label: {
-              Text("\(current.name) settings")
-            }
-          }
-        }
       }
     }
     LiveSection {
@@ -93,5 +59,27 @@ struct LiveAlgorithmView: View {
     } footer: {
       if let error = model.error { Text(verbatim: error).liveSettingsFooter() }
     }
+  }
+
+  private func choice(_ algorithm: LiveRecommenderAlgorithm) -> some View {
+    let isCurrent = algorithm.id == model.current?.id
+    return Button { model.select(algorithm.id) } label: {
+      HStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: LiveSpace.hair) {
+          Text(verbatim: algorithm.name).liveText(.title)
+          Text(verbatim: algorithm.description).liveText(.detail).foregroundStyle(.secondary)
+          if isCurrent, let guide = algorithm.guide {
+            Text(verbatim: [guide.forYouIf, guide.youWillSee, guide.goodToKnow].joined(separator: "\n"))
+              .liveText(.detail)
+              .padding(.top, LiveSpace.hair)
+          }
+        }
+        Spacer()
+        if isCurrent { Image(systemName: "checkmark").fontWeight(.semibold) }
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isCurrent ? .isSelected : [])
   }
 }

@@ -4,13 +4,12 @@ import SwiftUI
 struct LivePlayOnTVMenu: View {
   let video: LiveVideoItem
   let toasts: LiveToastCenter
-  var isCapsule = false
   var onPlayed: () -> Void = {}
   @Environment(\.liveRemoteDevices) private var devices
 
   var body: some View {
     if let devices, video.url.hasPrefix("http") {
-      LivePlayOnTVMenuContent(model: devices, video: video, toasts: toasts, isCapsule: isCapsule, onPlayed: onPlayed)
+      LivePlayOnTVMenuContent(model: devices, video: video, toasts: toasts, onPlayed: onPlayed)
     }
   }
 }
@@ -19,7 +18,6 @@ private struct LivePlayOnTVMenuContent: View {
   @ObservedObject var model: LiveRemoteDevicesModel
   let video: LiveVideoItem
   let toasts: LiveToastCenter
-  let isCapsule: Bool
   let onPlayed: () -> Void
 
   var body: some View {
@@ -33,11 +31,7 @@ private struct LivePlayOnTVMenuContent: View {
           }
         }
       } label: {
-        if isCapsule {
-          LiveActionCapsule(systemImage: "tv", title: "Play on TV")
-        } else {
-          Label("Play on TV", systemImage: "tv")
-        }
+        Label("Play on TV", systemImage: "tv")
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text("Play on TV"))

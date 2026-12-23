@@ -29,6 +29,7 @@ final class LivePlayerController: ObservableObject {
   var nativeFallbackUsed = false
   @Published var standardVideoReason: StandardVideoReason?
   @Published var videoBlock: LiveVideoBlock?
+  @Published var hasEnded = false
   var automaticLimit: Int?
   var highResolutionWatchdog: Task<Void, Never>?
   let videoCapabilities: LiveVideoCapabilities
@@ -37,7 +38,6 @@ final class LivePlayerController: ObservableObject {
   var queueNavigation: LiveQueueNavigation?
   @Published var isPresentingFullscreen = false
   lazy var fullscreen = LiveNativeFullscreenPresenter(controller: self)
-  @Published var isVideoDocked = false
   @Published var isOfflineContent = false
   @Published var preparation: LivePlaybackPreparation?
   @Published var pluginRenditions: [LivePlaybackVideoSource] = []
@@ -92,7 +92,6 @@ final class LivePlayerController: ObservableObject {
   let initialAutoplay: Bool
   var followsAutoplayOnOpen = false
   let pictureInPicture = LivePictureInPictureDriver()
-  var isPlayerSurfaceFullyVisible = true
   // Set on stop or close: pending async work must never start playback afterwards.
   var isTornDown = false
   let service: LivePlaybackServiceProtocol?
@@ -208,7 +207,7 @@ final class LivePlayerController: ObservableObject {
   }
 
   var transportLabel: String {
-    guard let preparation else { return "Preparing playback" }
+    guard let preparation else { return String(localized: "Preparing playback") }
     if preparation.isSABR {
       return preparation.audioOnly
         ? "SABR · audio"
@@ -217,7 +216,7 @@ final class LivePlayerController: ObservableObject {
     if preparation.providerPlayback != nil {
       return "Native · \(preparation.video?.displayName ?? "automatic")"
     }
-    return "Native media"
+    return String(localized: "Native media")
   }
 
   var accessibilityStatus: String {
@@ -246,7 +245,7 @@ final class LivePlayerController: ObservableObject {
     }
     let description = (error as NSError).localizedDescription
     return description.isEmpty
-      ? "Playback could not be prepared."
+      ? String(localized: "Playback could not be prepared.")
       : description
   }
 

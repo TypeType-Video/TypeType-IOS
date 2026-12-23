@@ -96,33 +96,4 @@ struct LiveSettingsCaptionAppearanceView: View {
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("live.settings.caption-appearance")
   }
-
-  @ViewBuilder
-  private var colorLabels: some View {
-    ForEach(colors, id: \.1) { option in
-      Label {
-        Text(option.0)
-      } icon: {
-        Circle()
-          .fill(color(for: option.1))
-          .overlay {
-            Circle().stroke(.secondary.opacity(0.35), lineWidth: 1)
-          }
-      }
-      .tag(option.1)
-    }
-  }
-
-  private func color(for value: String) -> Color {
-    switch value.lowercased() {
-    case "#ffffff": return .white
-    case "#ffff00": return .yellow
-    case "#00ff00": return .green
-    case "#00ffff": return .cyan
-    case "#ff00ff": return .pink
-    case "#ff0000": return .red
-    case "#000000": return .black
-    default: return .secondary
-    }
-  }
 }

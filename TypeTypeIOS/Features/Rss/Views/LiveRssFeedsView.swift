@@ -22,13 +22,7 @@ struct LiveRssFeedsView: View {
       case .idle, .loading:
         TypeTypeSkeletonList(layout: .settings, count: 8)
       case let .failed(message):
-        ContentUnavailableView {
-          Label("RSS unavailable", systemImage: "dot.radiowaves.left.and.right")
-        } description: {
-          Text(message)
-        } actions: {
-          Button("Try again") { Task { await viewModel.reload() } }
-        }
+        LivePageNotice.failure("RSS unavailable", message: message) { Task { await viewModel.reload() } }
       case .loaded:
         feedList
       }
@@ -37,10 +31,7 @@ struct LiveRssFeedsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
-        Button("Add") {
-          viewModel.startCreate()
-          presentsEditor = true
-        }
+        Button("New RSS feed", systemImage: "plus", action: create)
         .accessibilityIdentifier("live.rss.add")
       }
     }
@@ -55,13 +46,15 @@ struct LiveRssFeedsView: View {
     .accessibilityIdentifier("live.rss.screen")
   }
 
+  private func create() {
+    viewModel.startCreate()
+    presentsEditor = true
+  }
+
   @ViewBuilder private var feedList: some View {
     if viewModel.feeds.isEmpty {
-      ContentUnavailableView(
-        "No RSS feeds",
-        systemImage: "dot.radiowaves.left.and.right",
-        description: Text("Create a private feed for your subscriptions.")
-      ).liveThemedEmptyState()
+      LivePageNotice(.empty, title: "No RSS feeds", message: Text("Create a private feed for your subscriptions."),
+                     actionTitle: "New RSS feed", action: create)
     } else {
       List {
         ForEach(viewModel.feeds) { feed in
@@ -73,34 +66,42 @@ struct LiveRssFeedsView: View {
   }
 
   private func row(_ feed: LiveRssFeed) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Toggle(feed.name, isOn: enabledBinding(feed)).liveRowFill()
-        .disabled(viewModel.busyFeedIDs.contains(feed.id))
-      Text(feed.scope == "channels" ? "Selected channels" : "All subscriptions")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      HStack {
-        Button("Copy URL") {
-          UIPasteboard.general.string = viewModel.shareURL?.absoluteString
-        }
-        .disabled(viewModel.shareURL == nil)
-        Button("Regenerate") {
-          Task { await viewModel.regenerate(feed) }
-        }
-        Spacer()
-        Button("Edit") {
-          viewModel.startEdit(feed)
-          presentsEditor = true
-        }
-        Button("Delete", role: .destructive) {
-          Task { await viewModel.delete(feed) }
-        }
+    HStack(spacing: LiveSpace.small) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: feed.name)
+        Text(feed.scope == "channels" ? "Selected channels" : "All subscriptions")
+          .liveText(.detail)
+          .foregroundStyle(.secondary)
       }
-      .font(.caption)
-      .buttonStyle(.borderless)
+      .opacity(feed.enabled ? 1 : 0.6)
+      Spacer(minLength: 0)
+      Menu {
+        actions(feed)
+      } label: {
+        Image(systemName: "ellipsis")
+          .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
+          .contentShape(Rectangle())
+      }
+      .tint(.primary)
+      .accessibilityLabel("More actions")
+      Toggle(feed.name, isOn: enabledBinding(feed)).labelsHidden()
+        .disabled(viewModel.busyFeedIDs.contains(feed.id))
     }
-    .padding(.vertical, 2)
-    .opacity(feed.enabled ? 1 : 0.6)
+    .contextMenu { actions(feed) }
+    .swipeActions {
+      Button("Delete", systemImage: "trash", role: .destructive) { Task { await viewModel.delete(feed) } }
+    }
+  }
+
+  @ViewBuilder private func actions(_ feed: LiveRssFeed) -> some View {
+    Button("Copy URL", systemImage: "link") { UIPasteboard.general.string = viewModel.shareURL?.absoluteString }
+      .disabled(viewModel.shareURL == nil)
+    Button("Edit", systemImage: "pencil") {
+      viewModel.startEdit(feed)
+      presentsEditor = true
+    }
+    Button("Regenerate", systemImage: "arrow.clockwise") { Task { await viewModel.regenerate(feed) } }
+    Button("Delete", systemImage: "trash", role: .destructive) { Task { await viewModel.delete(feed) } }
   }
 
   @ViewBuilder private var editor: some View {
@@ -108,7 +109,7 @@ struct LiveRssFeedsView: View {
       Form {
         LiveSection {
           TextField("Feed name", text: $viewModel.draftName)
-          Toggle("Only selected channels", isOn: $viewModel.draftIncludesChannels).liveRowFill()
+          Toggle("Only selected channels", isOn: $viewModel.draftIncludesChannels)
         } header: { Text("Feed").liveSectionHeader() }
         if viewModel.draftIncludesChannels {
           LiveSection {
@@ -128,9 +129,9 @@ struct LiveRssFeedsView: View {
           } header: { Text("Channels").liveSectionHeader() }
         }
         LiveSection {
-          Toggle("Shorts", isOn: $viewModel.draftIncludeShorts).liveRowFill()
-          Toggle("Live", isOn: $viewModel.draftIncludeLive).liveRowFill()
-          Toggle("Upcoming", isOn: $viewModel.draftIncludeUpcoming).liveRowFill()
+          Toggle("Shorts", isOn: $viewModel.draftIncludeShorts)
+          Toggle("Live", isOn: $viewModel.draftIncludeLive)
+          Toggle("Upcoming", isOn: $viewModel.draftIncludeUpcoming)
         } header: { Text("Content").liveSectionHeader() }
       }
         .liveGroupedList()

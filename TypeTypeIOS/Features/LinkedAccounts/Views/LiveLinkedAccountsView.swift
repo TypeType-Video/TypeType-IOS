@@ -28,7 +28,7 @@ struct LiveLinkedAccountsView: View {
     LiveSection {
       statusRow(connected: viewModel.youtubeConnected)
       if let login = viewModel.youtubeLogin {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: LiveSpace.tight) {
           Text("Enter this code on YouTube:")
           Text(verbatim: login.userCode)
             .font(.title.monospaced().weight(.bold))
@@ -59,22 +59,22 @@ struct LiveLinkedAccountsView: View {
       statusRow(connected: viewModel.biliBiliState.map { $0 == .connected })
       if viewModel.biliBiliState == .needsReconnect {
         Text("The BiliBili session expired. Connect again.")
-          .foregroundStyle(.orange)
+          .foregroundStyle(.secondary)
       }
       if let qr = viewModel.biliBiliQR {
-        VStack(spacing: 10) {
+        VStack(spacing: LiveSpace.small) {
           if let image = Self.qrImage(qr.qrURL) {
             Image(uiImage: image)
               .interpolation(.none)
               .resizable()
               .scaledToFit()
               .frame(width: 200, height: 200)
-              .padding(10)
-              .background(.white, in: RoundedRectangle(cornerRadius: 12))
+              .padding(LiveSpace.small)
+              .background(.white, in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail))
               .accessibilityLabel("BiliBili sign-in QR code")
           }
           (viewModel.biliBiliScanned ? Text("Scanned. Confirm in the BiliBili app.") : Text("Scan this code with the BiliBili app."))
-            .font(.subheadline)
+            .liveText(.text)
             .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -104,20 +104,20 @@ struct LiveLinkedAccountsView: View {
     case let .some(isConnected):
       Label(
         isConnected ? "Connected" : "Not connected",
-        systemImage: isConnected ? "checkmark.seal.fill" : "person.crop.circle.badge.questionmark"
+        systemImage: isConnected ? "checkmark" : "person.crop.circle"
       )
-      .foregroundStyle(isConnected ? Color.green : Color.secondary)
+      .foregroundStyle(isConnected ? .primary : .secondary)
     }
   }
 
   private func footer(error: String?, hint: LocalizedStringKey) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       if let error {
         Text(error).foregroundStyle(.red)
       }
       Text(hint)
     }
-    .font(.footnote)
+    .liveText(.detail)
     .foregroundStyle(.secondary)
     .frame(maxWidth: .infinity, alignment: .leading)
   }

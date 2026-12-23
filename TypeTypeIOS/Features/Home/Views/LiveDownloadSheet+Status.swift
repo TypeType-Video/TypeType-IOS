@@ -8,7 +8,7 @@ extension LiveDownloadSheet {
       EmptyView()
     case .creating:
       LiveSection {
-        HStack(spacing: 12) {
+        HStack(spacing: LiveSpace.small) {
           ProgressView()
           Text("Starting the download")
         }
@@ -24,8 +24,7 @@ extension LiveDownloadSheet {
     case .done:
       LiveSection {
         Label("Available offline", systemImage: "checkmark.circle.fill")
-          .foregroundStyle(.green)
-          .font(.headline)
+          .liveText(.title)
         if let artifactURL = viewModel.artifactURL {
           ShareLink(item: artifactURL) {
             Label("Share the file", systemImage: "square.and.arrow.up")
@@ -53,9 +52,9 @@ extension LiveDownloadSheet {
   }
 
   private var progressBlock: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       Text(stageTitle)
-        .font(.headline)
+        .liveText(.title)
       if let progress = shownProgress {
         ProgressView(value: progress).tint(palette.accent)
       } else {
@@ -63,16 +62,16 @@ extension LiveDownloadSheet {
       }
       if let detail = progressDetail {
         Text(detail)
-          .font(.caption.monospacedDigit())
+          .liveText(.detail).monospacedDigit()
           .foregroundStyle(.secondary)
       }
       if let waiting = viewModel.waitingMessage, !waiting.isEmpty {
         Label(waiting, systemImage: "wifi.exclamationmark")
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.orange)
       }
     }
-    .padding(.vertical, 4)
+    .padding(.vertical, LiveSpace.hair)
     .accessibilityElement(children: .combine)
   }
 

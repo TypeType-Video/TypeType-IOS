@@ -10,29 +10,29 @@ struct LiveAdminConsoleView: View {
         NavigationLink {
           LiveAdminSettingsView(service: dependencies.adminService)
         } label: {
-          Label("Instance settings", systemImage: "server.rack")
+          sign("Server settings", "server.rack", .gray)
         }
         NavigationLink {
           LiveAdminSessionsView(service: dependencies.adminService)
         } label: {
-          Label("Active sessions", systemImage: "dot.radiowaves.left.and.right")
+          sign("Active sessions", "dot.radiowaves.left.and.right", .green)
         }
         if let extras = dependencies.adminExtrasService {
           NavigationLink { LiveAdminNoticeView(service: extras) } label: {
-            Label("Server notice", systemImage: "megaphone")
+            sign("Server notice", "megaphone", .orange)
           }
           if dependencies.recommenderEnabled {
             NavigationLink { LiveAdminRecommenderView(service: extras) } label: {
-              Label("Algorithm", systemImage: "slider.horizontal.3")
+              sign("Algorithm", "slider.horizontal.3", .purple)
             }
           }
           if dependencies.rssEnabled {
             NavigationLink { LiveAdminRssView(service: extras) } label: {
-              Label("RSS feeds", systemImage: "dot.radiowaves.up.forward")
+              sign("RSS feeds", "dot.radiowaves.up.forward", .orange)
             }
           }
         }
-      } header: { Text("Instance").liveSectionHeader() }
+      } header: { Text("Server").liveSectionHeader() }
 
       LiveSection {
         NavigationLink {
@@ -42,7 +42,7 @@ struct LiveAdminConsoleView: View {
             controls: dependencies.contentControlsService
           )
         } label: {
-          Label("Allow list", systemImage: "checklist.checked")
+          sign("Allow list", "checklist.checked", .blue)
         }
         NavigationLink {
           LiveAdminUsersView(
@@ -51,7 +51,7 @@ struct LiveAdminConsoleView: View {
             currentUserID: currentUserID
           )
         } label: {
-          Label("Users", systemImage: "person.3")
+          sign("Users", "person.2.fill", .indigo)
         }
       } header: { Text("People and access").liveSectionHeader() }
 
@@ -62,7 +62,7 @@ struct LiveAdminConsoleView: View {
             canCreateGitHubIssue: true
           )
         } label: {
-          Label("Bug reports", systemImage: "ladybug")
+          sign("Bug reports", "ladybug", .red)
         }
       } header: { Text("Support").liveSectionHeader() }
     }
@@ -70,5 +70,12 @@ struct LiveAdminConsoleView: View {
     .navigationTitle("Administration")
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("live.admin.screen")
+  }
+
+  private func sign(_ title: LocalizedStringKey, _ icon: String, _ tint: Color) -> some View {
+    HStack(spacing: LiveSpace.small) {
+      LiveSettingsIconTile(icon: icon, tint: tint)
+      Text(title)
+    }
   }
 }

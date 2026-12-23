@@ -25,13 +25,16 @@ struct LiveAuthenticatedAppView: View {
   @State var librarySection: LiveLibrarySection?
   @StateObject var libraryLayout: LiveLibraryLayoutStore
   @State var didApplyDefaultLandingPage = false
-  @State var presentsExpandedPlayback = false
+  @State var restoredLastPage = false
+  @State var stage = LivePlayerStage()
+  @State var tabBarHeight: CGFloat = 83
+  @ObservedObject var linkRouter: LiveLinkRouter
   @State var lastScenePhase: ScenePhase = .active
-  @State var incomingMediaLink: LiveIncomingMediaLink?
   @State var presentsOfflineDownloads = false
   @State var observedConnectivityOutage = false
   @StateObject var remoteDevices = LiveRemoteDevicesModel()
   @Environment(\.scenePhase) var scenePhase
+  @Environment(\.horizontalSizeClass) var horizontalSizeClass
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -41,13 +44,14 @@ struct LiveAuthenticatedAppView: View {
     downloadCenter = coordinator.dependencies.downloadCenter
     playbackCoordinator = coordinator.dependencies.playbackCoordinator
     connectivityMonitor = coordinator.dependencies.connectivityMonitor
+    linkRouter = coordinator.dependencies.linkRouter
   }
 
   var body: some View {
-    shell
-      .safeAreaInset(edge: .top, spacing: 0) { connectivityBanner }
+    // Stacked, not inset: a line that comes in above a page already open would cover its title.
+    VStack(spacing: 0) { connectivityBanner; shell }
+      .liveMotion(.natural, value: showsConnectivityBanner)
       .modifier(LiveServerStatusOverlay(monitor: coordinator.dependencies.serverStatus, active: scenePhase == .active))
-      .animation(.snappy.delay(0.25), value: playbackCoordinator.showsMiniPlayer)
       .onChange(of: scenePhase) { _, phase in handlePictureInPicture(for: phase) }
       .environment(\.livePrewarm) { video in
         coordinator.dependencies.playbackPrewarmer?.prewarm(video)
@@ -55,6 +59,10 @@ struct LiveAuthenticatedAppView: View {
       .environment(\.liveSettledPrefetch, coordinator.dependencies.playbackPrewarmer?.settledCards)
       .environment(\.liveRemoteDevices, remoteDevices)
       .task(id: "\(coordinator.identityScopeID)|\(scenePhase == .active)") { await followRemoteDevices() }
+      .onAppear(perform: restoreLastPage)
+      .onChange(of: coordinator.selectedTab) { rememberPage() }
+      .onChange(of: librarySection) { rememberPage() }
+      .onChange(of: scenePhase) { _, phase in if phase != .active { rememberPage() } }
       .task { await startSession() }
       .onDisappear { notificationCenter.stopPolling() }
       .task(id: coordinator.identityScopeID) { await downloadCenter.activate() }
@@ -70,6 +78,7 @@ struct LiveAuthenticatedAppView: View {
       } message: {
         Text(serviceSelection.errorMessage ?? String(localized: "The default service could not be updated."))
       }
+      .modifier(LiveExternalLinks(router: linkRouter, isInFront: playbackCoordinator.presentation != .expanded))
       .modifier(LiveSettingsPresentation(coordinator: coordinator))
       .modifier(LiveLibraryLayoutSync(layout: libraryLayout, section: $librarySection))
       .accessibilityIdentifier("live.authenticated.shell")

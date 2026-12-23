@@ -12,39 +12,71 @@ extension LiveAuthenticatedAppView {
     // Full-bleed page background: without it the area under the floating tab bar shows the window's black.
     .background(LiveThemeBackground().ignoresSafeArea())
     .toolbarBackground(palette.background, for: .tabBar)
-    .overlay {
-      GeometryReader { geo in
-        miniPlayer(
-          containerSize: geo.size,
-          tabBarBand: geo.safeAreaInsets.bottom + 12,
-          topBand: geo.safeAreaInsets.top + 12
-        )
-      }
+    // A sidebar tints every icon, not only the one that is open.
+    .tint(horizontalSizeClass == .regular ? Color.primary : palette.accent)
+    .background {
+      if playbackCoordinator.presentation != .expanded { shortcuts }
     }
+  }
+
+  private var shortcuts: some View {
+    LiveTabShortcuts(
+      tabs: [("Home", .home), ("Subscriptions", .subscriptions)] + (twitchService == nil ? [] : [("Live", .twitch)])
+        + [("Library", .library), ("Search", .search)],
+      onOpen: { coordinator.selectedTab = $0 },
+      onSearch: {
+        coordinator.selectedTab = .search
+        coordinator.handleTabReselection(.search)
+      }
+    )
   }
 
   @available(iOS 18.0, *)
   private var modernTabs: some View {
     TabView(selection: selectedTab) {
-      Tab("Home", systemImage: "house", value: LiveAuthenticatedTab.home) {
+      Tab(value: LiveAuthenticatedTab.home) {
         homeTab
+      } label: {
+        tabLabel("Home", symbol: "house", tab: .home)
       }
-      Tab("Subscriptions", systemImage: "play.square.stack", value: LiveAuthenticatedTab.subscriptions) {
+      Tab(value: LiveAuthenticatedTab.subscriptions) {
         subscriptionsTab
+      } label: {
+        tabLabel("Subscriptions", symbol: "play.square.stack", tab: .subscriptions)
       }
       if let twitchService {
-        Tab("Live", systemImage: "dot.radiowaves.left.and.right", value: LiveAuthenticatedTab.twitch) {
-          LiveTwitchView(service: twitchService)
-            .environment(\.liveTwitchPlay) { playbackCoordinator.open($0) }
-            .environment(\.liveTwitchAccount, twitchAccountService)
+        Tab(value: LiveAuthenticatedTab.twitch) {
+          twitchTab(twitchService)
+        } label: {
+          tabLabel("Live", symbol: "dot.radiowaves.left.and.right", tab: .twitch)
         }
       }
-      Tab("Library", systemImage: "rectangle.stack.badge.play", value: LiveAuthenticatedTab.library) {
+      Tab(value: LiveAuthenticatedTab.library) {
         libraryTab
+      } label: {
+        tabLabel("Library", symbol: "rectangle.stack.badge.play", tab: .library)
       }
       .badge(downloadCenter.activeCount)
-      Tab("Search", systemImage: "magnifyingglass", value: LiveAuthenticatedTab.search) {
+      Tab(value: LiveAuthenticatedTab.search) {
         searchTab
+      } label: {
+        tabLabel("Search", symbol: "magnifyingglass", tab: .search)
+      }
+    }
+    // An iPad can turn its tabs into a sidebar; an iPhone keeps them at the bottom.
+    .tabViewStyle(.sidebarAdaptable)
+  }
+
+  // The sidebar of an iPad gives every icon the same tint: the open page can only stand out with a drawn color.
+  private func tabLabel(_ title: LocalizedStringKey, symbol: String, tab: LiveAuthenticatedTab) -> some View {
+    Label {
+      Text(title)
+    } icon: {
+      if horizontalSizeClass == .regular, let image = UIImage(systemName: symbol) {
+        let color = coordinator.selectedTab == tab ? UIColor(palette.accent) : .label
+        Image(uiImage: image.withTintColor(color, renderingMode: .alwaysOriginal))
+      } else {
+        Image(systemName: symbol)
       }
     }
   }
@@ -58,9 +90,7 @@ extension LiveAuthenticatedAppView {
         .tabItem { Label("Subscriptions", systemImage: "play.square.stack") }
         .tag(LiveAuthenticatedTab.subscriptions)
       if let twitchService {
-        LiveTwitchView(service: twitchService)
-          .environment(\.liveTwitchPlay) { playbackCoordinator.open($0) }
-          .environment(\.liveTwitchAccount, twitchAccountService)
+        twitchTab(twitchService)
           .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }
           .tag(LiveAuthenticatedTab.twitch)
       }
@@ -82,19 +112,35 @@ extension LiveAuthenticatedAppView {
     coordinator.currentUser == nil || twitchService == nil ? nil : coordinator.dependencies.twitchAccountService
   }
 
+  // The bar of the player stands on the tab bar, whose height only a page inside the tabs can tell.
+  private func onStage(_ page: some View) -> some View {
+    page
+      .tint(.primary)
+      .liveClearsMiniPlayer()
+      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { height in
+        if height > 0 { tabBarHeight = height }
+      }
+  }
+
+  private func twitchTab(_ service: LiveTwitchServiceProtocol) -> some View {
+    onStage(LiveTwitchView(service: service))
+      .environment(\.liveTwitchPlay) { playbackCoordinator.open($0) }
+      .environment(\.liveTwitchAccount, twitchAccountService)
+  }
+
   private var homeTab: some View {
-    LiveHomeView(coordinator: coordinator)
+    onStage(LiveHomeView(coordinator: coordinator))
   }
 
   private var subscriptionsTab: some View {
-    LiveSubscriptionsView(coordinator: coordinator)
+    onStage(LiveSubscriptionsView(coordinator: coordinator))
   }
 
   private var libraryTab: some View {
-    LiveLibraryView(coordinator: coordinator, section: $librarySection)
+    onStage(LiveLibraryView(coordinator: coordinator, section: $librarySection))
   }
 
   private var searchTab: some View {
-    LiveSearchView(coordinator: coordinator)
+    onStage(LiveSearchView(coordinator: coordinator))
   }
 }

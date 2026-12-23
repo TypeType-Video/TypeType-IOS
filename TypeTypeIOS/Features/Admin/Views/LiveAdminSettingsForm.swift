@@ -7,7 +7,7 @@ struct LiveAdminSettingsForm: View {
   var body: some View {
     Form {
       LiveSection {
-        TextField("Instance name", text: $settings.name)
+        TextField("Server name", text: $settings.name)
         TextField(
           "Tagline",
           text: optionalBinding(\.tagline)
@@ -27,25 +27,25 @@ struct LiveAdminSettingsForm: View {
       } header: { Text("Branding").liveSectionHeader() }
 
       LiveSection {
-        Toggle("Allow registration", isOn: $settings.allowRegistration).liveRowFill()
-        Toggle("Allow guests", isOn: $settings.allowGuest).liveRowFill()
+        Toggle("Allow registration", isOn: $settings.allowRegistration)
+        Toggle("Allow guests", isOn: $settings.allowGuest)
         Toggle(
           "Require email verification",
           isOn: $settings.forceEmailVerification
-        ).liveRowFill()
-        Toggle("Local login", isOn: $settings.localLoginEnabled).liveRowFill()
-        Toggle("OIDC auto redirect", isOn: $settings.oidcAutoRedirect).liveRowFill()
+        )
+        Toggle("Local login", isOn: $settings.localLoginEnabled)
+        Toggle("OIDC auto redirect", isOn: $settings.oidcAutoRedirect)
       } header: { Text("Authentication").liveSectionHeader() }
 
       LiveSection {
         Toggle(
           "Active session visibility",
           isOn: $settings.activeSessionsEnabled
-        ).liveRowFill()
+        )
         Toggle(
           "YouTube remote login",
           isOn: $settings.youtubeRemoteLoginEnabled
-        ).liveRowFill()
+        )
         TextField(
           "Minimum Android version",
           text: optionalBinding(\.minimumAndroidClientVersion)
@@ -54,12 +54,12 @@ struct LiveAdminSettingsForm: View {
           Text("Unrestricted").tag("unrestricted")
           Text("Allow list").tag("allow_list")
         }
+        .tint(.secondary)
       } header: { Text("Services").liveSectionHeader() }
 
       if let message {
         LiveSection {
           Label(message, systemImage: "checkmark.circle.fill")
-            .foregroundStyle(.green)
         }
       }
     }

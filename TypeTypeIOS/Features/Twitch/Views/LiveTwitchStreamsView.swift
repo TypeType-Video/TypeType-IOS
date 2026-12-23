@@ -18,15 +18,16 @@ struct LiveTwitchStreamsView: View {
 
   var body: some View {
     ScrollView {
-      LiveTwitchStreamGrid(list: list, empty: Self.emptyText(languages), identifier: identifier)
-        .padding()
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
+        LiveTwitchLanguageButton()
+        LiveTwitchStreamGrid(list: list, empty: Self.emptyText(languages), identifier: identifier)
+      }
+      .padding(.horizontal, LiveSpace.regular)
+      .padding(.bottom, LiveSpace.wide)
     }
-    .background(LiveThemeBackground().ignoresSafeArea())
+    .liveThemedPage()
     .navigationTitle(title)
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .topBarTrailing) { LiveTwitchLanguageButton() }
-    }
     .onChange(of: languages) { _, _ in Task { await list.restart() } }
     .refreshable { await list.reload() }
     .task { await list.prepare() }

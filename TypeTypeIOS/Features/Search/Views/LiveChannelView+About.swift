@@ -1,18 +1,13 @@
 import SwiftUI
 
 extension LiveChannelView {
-  var aboutContent: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("About")
-        .font(.headline)
+  var about: some View {
+    Group {
       if let channel = viewModel.channel, !channel.description.isEmpty {
-        InteractiveText(text: channel.description, font: .subheadline, lineLimit: nil, onOpenURL: routeLink)
-          .foregroundStyle(.secondary)
+        InteractiveText(text: channel.description, font: .body, lineLimit: nil, onOpenURL: dependencies.linkRouter.open)
           .textSelection(.enabled)
       } else {
-        Text("This channel has no description.")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+        Text("This channel has no description.").liveText(.body).foregroundStyle(.secondary)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

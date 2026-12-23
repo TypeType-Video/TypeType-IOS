@@ -54,7 +54,7 @@ struct LiveAlgorithmParametersView: View {
       ) {
         VStack(alignment: .leading, spacing: 2) {
           label(parameter)
-          Text(verbatim: Self.format(value, unit: parameter.unit)).font(.footnote.monospacedDigit()).foregroundStyle(.tint)
+          Text(verbatim: Self.format(value, unit: parameter.unit)).liveText(.detail).monospacedDigit().foregroundStyle(.secondary)
         }
       }
       .accessibilityValue(Text(verbatim: Self.format(value, unit: parameter.unit)))
@@ -65,7 +65,7 @@ struct LiveAlgorithmParametersView: View {
     VStack(alignment: .leading, spacing: 2) {
       Text(verbatim: parameter.label)
       if let help = parameter.help, !help.isEmpty {
-        Text(verbatim: help).font(.caption).foregroundStyle(.secondary)
+        Text(verbatim: help).liveText(.detail).foregroundStyle(.secondary)
       }
     }
   }

@@ -5,14 +5,14 @@ struct LiveRemoteProblemBanner: View {
   let onDismiss: () -> Void
 
   var body: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: LiveSpace.small) {
       Image(systemName: problem == .offline ? "tv.slash" : "exclamationmark.triangle")
-      Text(message).font(.footnote)
+      Text(message).liveText(.detail)
       Spacer(minLength: 0)
       Button(action: onDismiss) { Image(systemName: "xmark") }.accessibilityLabel(Text("Dismiss"))
     }
-    .padding(12)
-    .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    .padding(LiveSpace.small)
+    .background(Color.orange.opacity(0.16), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
     .accessibilityElement(children: .combine)
   }
 

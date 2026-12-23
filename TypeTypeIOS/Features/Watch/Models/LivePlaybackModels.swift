@@ -136,23 +136,23 @@ enum LivePlaybackFailure: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .unsupportedURL:
-      return "This video URL is not supported by the selected instance."
+      return String(localized: "This video URL is not supported by the selected instance.")
     case .noPlayableSource:
-      return "The instance returned no format that this Apple device can play."
+      return String(localized: "The instance returned no format that this Apple device can play.")
     case .invalidServerResource:
-      return "The player rejected a media resource outside the selected instance."
+      return String(localized: "The player rejected a media resource outside the selected instance.")
     case .invalidPlaylist:
-      return "The instance returned an invalid media playlist."
+      return String(localized: "The instance returned an invalid media playlist.")
     case .invalidSABRContract:
-      return "The instance returned an inconsistent SABR playback session."
+      return String(localized: "The instance returned an inconsistent SABR playback session.")
     case .sabrSessionFailed:
-      return "The SABR playback session could not provide media."
+      return String(localized: "The SABR playback session could not provide media.")
     case .sabrSessionTimedOut:
-      return "The SABR playback session did not become ready in time."
+      return String(localized: "The SABR playback session did not become ready in time.")
     case .localPlaybackUnavailable:
-      return "The secure local playback bridge could not be started."
+      return String(localized: "The secure local playback bridge could not be started.")
     case .unavailableService:
-      return "Playback is not available in this build."
+      return String(localized: "Playback is not available in this build.")
     }
   }
 }

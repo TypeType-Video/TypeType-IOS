@@ -20,7 +20,6 @@ struct LivePlayerLayerView: UIViewControllerRepresentable {
   let controller: LivePlayerController
   var onSwipeAdjustment: ((PlayerSwipeAdjustmentEvent) -> Void)? = nil
   var onHorizontalSeek: ((PlayerHorizontalSeekEvent) -> Void)? = nil
-  var onFullscreenExit: (() -> Void)? = nil
   var onPictureInPictureUIRestore:
     (((@escaping (Bool) -> Void)) -> Void)? = nil
   var showsSystemControls = true
@@ -70,9 +69,8 @@ struct LivePlayerLayerView: UIViewControllerRepresentable {
     playerController.videoGravity = controller.imageMode.videoGravity
     context.coordinator.update(controller, in: playerController)
     context.coordinator.showsSystemControls = showsSystemControls
-    // The surface can be built before the item is known to be offline; AVKit's controls would then stack on ours.
-    if !showsSystemControls, playerController.showsPlaybackControls {
-      playerController.showsPlaybackControls = false
+    if playerController.showsPlaybackControls != showsSystemControls {
+      playerController.showsPlaybackControls = showsSystemControls
     }
     playerController.canStartPictureInPictureAutomaticallyFromInline =
       controller.nativePlayback == nil && !controller.isPresentingFullscreen
@@ -94,7 +92,6 @@ struct LivePlayerLayerView: UIViewControllerRepresentable {
   private func updateGestures(_ gestures: LivePlayerSurfaceGestures) {
     gestures.swipeHandler = onSwipeAdjustment
     gestures.horizontalSeekHandler = onHorizontalSeek
-    gestures.fullscreenExitHandler = onFullscreenExit
   }
 
   static func dismantleUIViewController(

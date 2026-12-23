@@ -1,95 +1,47 @@
 import SwiftUI
 
 extension LiveAuthenticatedAppView {
+  // The player lies over the tabs, never above them in another window: it can shrink, grow and wait there without
+  // changing place.
   var shell: some View {
-    tabs
-    .onChange(of: playbackCoordinator.presentation) { _, newValue in
-      // No slide on a PiP restore: the system animates its window onto the player, and a moving cover shifts that
-      // target.
-      if newValue == .expanded {
-        if playbackCoordinator.controller?.pictureInPicture.isEngaged == true {
-          var transaction = Transaction()
-          transaction.disablesAnimations = true
-          withTransaction(transaction) {
-            presentsExpandedPlayback = true
-          }
-        } else {
-          presentsExpandedPlayback = true
-        }
-      } else if presentsExpandedPlayback {
-        // Any minimise or close drops the cover: left up, it shows an empty black page once the video ends.
-        presentsExpandedPlayback = false
-      }
-    }
-    .fullScreenCover(
-      isPresented: $presentsExpandedPlayback,
-      onDismiss: {
-        if playbackCoordinator.controller?.isPresentingFullscreen == true {
-          playbackCoordinator.controller?.exitNativeFullscreen("cover-dismiss")
-        }
-        guard playbackCoordinator.presentation == .expanded else { return }
-        playbackCoordinator.minimize()
-      }
-    ) {
-      expandedPlayback
-        .simultaneousGesture(minimizePullDown)
-    }
-    .fullScreenCover(item: $incomingMediaLink) { link in
-      LiveIncomingMediaLinkView(
-        link: link,
-        dependencies: coordinator.dependencies
+    ZStack {
+      Color.black.ignoresSafeArea()
+      tabs
+        .liveStage(stage) { LiveStageBackstage(pose: $0) }
+        .accessibilityHidden(playbackCoordinator.presentation == .expanded)
+      LivePlayerStageView(
+        coordinator: playbackCoordinator, stage: stage, dependencies: coordinator.dependencies, tabBar: tabBarHeight
       )
     }
-    .fullScreenCover(isPresented: $presentsOfflineDownloads) {
-      offlineDownloads
-    }
-  }
-
-  @ViewBuilder func miniPlayer(
-    containerSize: CGSize,
-    tabBarBand: CGFloat,
-    topBand: CGFloat
-  ) -> some View {
-    // Only while system PiP is not engaged: the card would duplicate its window.
-    if playbackCoordinator.showsMiniPlayer,
-      playbackCoordinator.controller?.pictureInPicture.isEngaged != true {
-      LiveMiniPlayerView(
-        coordinator: playbackCoordinator,
-        onExpand: {
-          playbackCoordinator.expand()
-          presentsExpandedPlayback = true
-        },
-        containerSize: containerSize,
-        tabBarBand: tabBarBand,
-        topBand: topBand
-      )
-      .transition(.move(edge: .bottom).combined(with: .opacity))
-      .zIndex(2)
-    }
-  }
-
-  @ViewBuilder private var expandedPlayback: some View {
-    if let video = playbackCoordinator.currentVideo {
+    // Bars, menus and closing buttons stay neutral: the accent is for the main action and for what is on.
+    .tint(.primary)
+    .environment(\.liveRouting, coordinator.dependencies)
+    .environment(\.liveOpenTab) { coordinator.selectedTab = $0 }
+    .environment(\.liveIsOffline, connectivityMonitor.status == .offline)
+    .environment(\.liveThumbnailAnchors, coordinator.dependencies.thumbnailAnchors)
+    .environment(\.liveMiniPlayerInset, playbackCoordinator.showsMiniPlayer ? LiveStageGeometry.barHeight + LiveStageGeometry.barInset : 0)
+    .sheet(item: orphanRoute) { route in
       NavigationStack {
-        LiveVideoMetadataView(
-          video: video,
-          dependencies: coordinator.dependencies
-        )
-        .toolbar {
-          ToolbarItem(placement: .topBarLeading) {
-            Button {
-              playbackCoordinator.minimize()
-              presentsExpandedPlayback = false
-            } label: {
-              Image(systemName: "chevron.down")
+        LiveRouteView(route: route, dependencies: coordinator.dependencies)
+          .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+              Button("Close", systemImage: "xmark") { orphanRoute.wrappedValue = nil }
             }
-            .accessibilityLabel("Minimize player")
           }
-        }
       }
-      .background(LiveThemeBackground().ignoresSafeArea())
-      .presentationDragIndicator(.visible)
     }
+    .fullScreenCover(isPresented: $presentsOfflineDownloads) { offlineDownloads }
+    .onChange(of: playbackCoordinator.presentation) { _, shown in
+      guard shown == .expanded else { return }
+      // The player opens under a sheet: whatever covers it goes.
+      presentsOfflineDownloads = false
+      orphanRoute.wrappedValue = nil
+    }
+  }
+
+  private var orphanRoute: Binding<LiveRoute?> {
+    let router = coordinator.dependencies.linkRouter
+    return Binding(get: { router.orphan }, set: { router.orphan = $0 })
   }
 
   private var offlineDownloads: some View {
@@ -98,6 +50,8 @@ extension LiveAuthenticatedAppView {
         dependencies: coordinator.dependencies,
         center: downloadCenter
       )
+      .navigationTitle("Downloads")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button("Close", systemImage: "xmark") {
@@ -106,24 +60,5 @@ extension LiveAuthenticatedAppView {
         }
       }
     }
-  }
-}
-
-private extension LiveAuthenticatedAppView {
-  var minimizePullDown: some Gesture {
-    DragGesture(minimumDistance: 30)
-      .onEnded { value in
-        guard playbackCoordinator.controller?.isPresentingFullscreen != true,
-          value.startLocation.y < 320,
-          value.translation.height > 120,
-          abs(value.translation.height) > abs(value.translation.width),
-          // Only from the top of the page: scrolling the content must never minimize the player.
-          playbackCoordinator.controller?.isPlayerSurfaceFullyVisible == true
-        else {
-          return
-        }
-        playbackCoordinator.minimize()
-        presentsExpandedPlayback = false
-      }
   }
 }

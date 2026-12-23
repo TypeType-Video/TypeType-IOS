@@ -76,12 +76,14 @@ final class LiveDownloadViewModel: ObservableObject {
         center.record(id: recordID)?.state.canRetry == true {
         try await center.retry(
           id: recordID,
-          options: options
+          options: options,
+          qualityName: qualityName
         )
       } else {
         let record = try await center.start(
           video: video,
           options: options,
+          qualityName: qualityName,
           likeCount: likeCount,
           dislikeCount: dislikeCount
         )
@@ -133,10 +135,10 @@ final class LiveDownloadViewModel: ObservableObject {
         record.failureMessage?
           .trimmingCharacters(in: .whitespacesAndNewlines)
           .nilIfEmpty
-          ?? "The download failed."
+          ?? String(localized: "The download failed.")
       )
     case .cancelled:
-      state = .failed("The download was cancelled.")
+      state = .failed(String(localized: "The download was cancelled."))
     case .queued, .preparing, .downloading, .finalizing, .saving:
       state = .tracking
     }
@@ -178,7 +180,7 @@ final class LiveDownloadViewModel: ObservableObject {
 
   private static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The download service is unavailable."
+      ?? String(localized: "The download service is unavailable.")
   }
 
 }

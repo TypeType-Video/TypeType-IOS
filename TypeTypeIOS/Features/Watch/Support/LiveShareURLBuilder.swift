@@ -133,7 +133,7 @@ struct LiveShareChoiceCard: View {
       Text(title)
         .foregroundStyle(color)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, LiveSpace.regular)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

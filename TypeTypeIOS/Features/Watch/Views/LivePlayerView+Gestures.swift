@@ -1,40 +1,6 @@
 import SwiftUI
 
 extension LivePlayerView {
-  func evaluateAutoPictureInPicture(_ frame: CGRect) {
-    // Rotating into full screen moves this surface: that is not a scroll-away.
-    guard !controller.isPresentingFullscreen else { return }
-    let screenH = UIScreen.main.bounds.height
-    controller.isPlayerSurfaceFullyVisible =
-      frame.minY >= 44 && frame.maxY <= screenH - 100
-    let isAway = frame.maxY <= 0
-    if controller.nativePlayback != nil {
-      controller.isVideoDocked = isAway
-      autoPictureInPictureArmed = !isAway
-      return
-    }
-    if !isAway {
-      autoPictureInPictureArmed = true
-      if autoPictureInPictureActive,
-        frame.maxY >= frame.height * 0.5 {
-        autoPictureInPictureActive = false
-        if controller.pictureInPicture.isEngaged {
-          controller.pictureInPicture.bringInline()
-        }
-      }
-      return
-    }
-    guard autoPictureInPictureArmed else { return }
-    autoPictureInPictureArmed = false
-    guard coordinator.hasActivePlayback,
-      !controller.pictureInPicture.isEngaged
-    else {
-      return
-    }
-    autoPictureInPictureActive = true
-    coordinator.startSystemPictureInPicture()
-  }
-
   func handleDoubleTap(
     at location: CGPoint,
     width: CGFloat
@@ -114,11 +80,11 @@ extension LivePlayerView {
     guard !controller.isLiveStream else { return }
     switch event {
     case let .began(position):
-      horizontalSeekPreview = (position, false)
+      scrub.move(to: position)
     case let .updated(position, isFine):
-      horizontalSeekPreview = (position, isFine)
+      scrub.move(to: position, isFine: isFine)
     case let .ended(position):
-      horizontalSeekPreview = nil
+      scrub.end()
       controller.seek(to: position)
     }
   }

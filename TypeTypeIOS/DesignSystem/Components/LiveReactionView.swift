@@ -30,20 +30,6 @@ struct LiveReactionView: View {
   }
 }
 
-struct LiveReactionLabel: View {
-  let title: LocalizedStringKey
-  var kind = LiveReactionKind.error
-
-  init(_ title: LocalizedStringKey, kind: LiveReactionKind = .error) {
-    self.title = title
-    self.kind = kind
-  }
-
-  var body: some View {
-    Label { Text(title) } icon: { LiveReactionView(kind: kind) }
-  }
-}
-
 private struct LiveAnimatedReaction: UIViewRepresentable {
   let name: String?
   let animates: Bool

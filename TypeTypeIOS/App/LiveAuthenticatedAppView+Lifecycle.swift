@@ -3,13 +3,18 @@ import SwiftUI
 extension LiveAuthenticatedAppView {
   @ViewBuilder
   var connectivityBanner: some View {
-    if connectivityMonitor.status == .offline || coordinator.isUsingOfflineSession {
+    if showsConnectivityBanner {
       LiveConnectivityBanner(
         instanceUnavailable: coordinator.isUsingOfflineSession,
         onOpenDownloads: { presentsOfflineDownloads = true },
         onRetry: reconnect
       )
+      .transition(.move(edge: .top).combined(with: .opacity))
     }
+  }
+
+  var showsConnectivityBanner: Bool {
+    connectivityMonitor.status == .offline || coordinator.isUsingOfflineSession
   }
 
   var serviceErrorBinding: Binding<Bool> {
@@ -35,8 +40,6 @@ extension LiveAuthenticatedAppView {
     if phase == .active,
       controller.pictureInPicture.isEngaged || controller.pictureInPicture.isSystemActive {
       controller.pictureInPicture.bringInline()
-      // A programmatic stop does not always fire the system restore callback: restore the presentation here.
-      playbackCoordinator.expand()
     }
   }
 
@@ -118,32 +121,13 @@ extension LiveAuthenticatedAppView {
   }
 
   func presentPendingIncomingMediaLink() {
-    if let pending = coordinator.pendingIncomingURL, LiveShortLinkService.code(of: pending) != nil,
-      let shortLinks = coordinator.dependencies.shortLinkService {
+    if let pending = coordinator.pendingIncomingURL, LiveShortLinkService.code(of: pending) != nil {
       coordinator.pendingIncomingURL = nil
-      Task {
-        let target = await shortLinks.resolve(pending)
-        if LiveShortLinkService.code(of: target) == nil {
-          coordinator.pendingIncomingURL = target
-        } else if case let .video(video) = LiveMediaLinkResolver.destination(
-          for: pending, serverURL: coordinator.selectedServer?.baseURL, plugins: serviceSelection.services
-        ) {
-          playbackCoordinator.open(video)
-        }
-      }
+      linkRouter.open(pending)
       return
     }
-    guard incomingMediaLink == nil,
-      let link = coordinator.consumeIncomingMediaLink()
-    else {
-      return
-    }
-    // Video links go to the player cover only: also pushing the link page opens the video twice.
-    if case let .video(video) = link.destination {
-      playbackCoordinator.open(video)
-      return
-    }
-    incomingMediaLink = link
+    guard let link = coordinator.consumeIncomingMediaLink() else { return }
+    linkRouter.open(link.destination)
   }
 
   func reconnect() {

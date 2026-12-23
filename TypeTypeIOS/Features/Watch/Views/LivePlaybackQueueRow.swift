@@ -4,78 +4,26 @@ struct LivePlaybackQueueRow: View {
   @Environment(\.themePalette) private var palette
   let video: LiveVideoItem
   let isCurrent: Bool
+  let deArrowStore: LiveDeArrowStore
   let onPlay: () -> Void
   let onPlayNext: () -> Void
   let onRemove: () -> Void
 
   var body: some View {
-    HStack(spacing: 12) {
-      Button(action: onPlay) {
-        HStack(spacing: 12) {
-          thumbnail
-          metadata
-        }
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .disabled(isCurrent)
-
+    HStack(spacing: 0) {
+      LiveVideoCard(
+        video: video, format: .row, note: "", isCurrent: isCurrent, deArrowStore: deArrowStore,
+        action: { if !isCurrent { onPlay() } }
+      )
       if !isCurrent {
-        LiveDotMenu {
-          Button("Play next", systemImage: "text.insert") {
-            onPlayNext()
-          }
-          Button("Remove", systemImage: "trash", role: .destructive) {
-            onRemove()
-          }
+        LiveDotMenu(risesFromBottom: false) {
+          Button("Play next", systemImage: "text.insert", action: onPlayNext)
+          Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("Queue options")
       }
     }
-    .listRowBackground(
-      isCurrent ? palette.accent.opacity(0.1) : Color.clear
-    )
-  }
-
-  @EnvironmentObject private var watchProgress: LiveWatchProgressStore
-
-  private var thumbnail: some View {
-    LiveRemoteImage(url: video.thumbnail)
-      .frame(width: 96, height: 54)
-      .aspectRatio(16 / 9, contentMode: .fill)
-      .clipped()
-      .liveThumbnailProgress(
-        watchProgress.fraction(forVideoID: video.canonicalID)
-      )
-      .clipShape(
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-      )
-      .overlay {
-        if isCurrent {
-          Image(systemName: "play.fill")
-            .font(.caption.weight(.bold))
-            .foregroundStyle(.white)
-            .padding(7)
-            .background(palette.accent, in: Circle())
-        }
-      }
-  }
-
-  private var metadata: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(video.title)
-        .font(
-          .subheadline.weight(
-            isCurrent ? .semibold : .regular
-          )
-        )
-        .foregroundStyle(.primary)
-        .lineLimit(2)
-      Text(video.uploaderName)
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .listRowBackground(isCurrent ? palette.accent.opacity(0.1) : Color.clear)
   }
 }

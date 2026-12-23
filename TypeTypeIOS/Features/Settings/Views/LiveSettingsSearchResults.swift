@@ -8,13 +8,13 @@ struct LiveSettingsSearchResults: View {
 
   var body: some View {
     if results.isEmpty {
-      ContentUnavailableView.search
+      LivePageNotice(.empty, title: "No results", message: Text("Try another word."))
     } else {
       List(results) { entry in
         NavigationLink { destination(entry.target) } label: {
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: entry.title)
-            Text(verbatim: entry.place).font(.footnote).foregroundStyle(.secondary)
+            Text(verbatim: entry.place).liveText(.detail).foregroundStyle(.secondary)
           }
         }
         .accessibilityHint(Text("Opens \(entry.place)"))

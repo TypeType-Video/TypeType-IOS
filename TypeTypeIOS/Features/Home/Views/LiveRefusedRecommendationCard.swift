@@ -8,19 +8,18 @@ struct LiveRefusedRecommendationCard: View {
   @Environment(\.themePalette) private var palette
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
+    VStack(alignment: .leading, spacing: LiveSpace.regular) {
       header
       if let reason = chosenReason {
         Label {
           Text("Noted: \(Text(reason.title))")
         } icon: {
           Image(systemName: "checkmark.circle.fill")
-            .foregroundStyle(palette.accent)
         }
-        .font(.footnote.weight(.semibold))
+        .liveText(.detail).fontWeight(.semibold)
         .foregroundStyle(palette.textPrimary)
-        .padding(.horizontal, 12)
-        .frame(minHeight: 34)
+        .padding(.horizontal, LiveSpace.small)
+        .frame(minHeight: LiveTarget.minimum)
         .background(Color.primary.opacity(0.06), in: Capsule())
         .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
       } else {
@@ -28,30 +27,27 @@ struct LiveRefusedRecommendationCard: View {
           .transition(.opacity)
       }
     }
-    .padding(16)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    .background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    .animation(.smooth(duration: 0.25), value: state)
-    .sensoryFeedback(.selection, trigger: chosenReason)
+    .padding(LiveSpace.regular)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(palette.surface, in: RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
+    .liveMotion(.natural, value: state)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("live.home.refused-card")
   }
 
   private var header: some View {
-    HStack(alignment: .center, spacing: 12) {
+    HStack(alignment: .center, spacing: LiveSpace.small) {
       Image(systemName: "hand.thumbsdown.fill")
-        .font(.subheadline.weight(.semibold))
-        .foregroundStyle(palette.accent)
-        .frame(width: 36, height: 36)
-        .background(palette.accent.opacity(0.14), in: Circle())
+        .liveText(.strong)
+        .foregroundStyle(palette.textSecondary)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         Text("Removed from your recommendations")
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
           .foregroundStyle(palette.textPrimary)
           .lineLimit(2)
         Text(verbatim: videoTitle)
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(palette.textSecondary)
           .lineLimit(1)
       }
@@ -64,15 +60,14 @@ struct LiveRefusedRecommendationCard: View {
   private var undoButton: some View {
     if case .withdrawing = state {
       ProgressView()
-        .frame(minWidth: 44, minHeight: 32)
+        .frame(minWidth: 44, minHeight: LiveTarget.minimum)
     } else {
       Button(action: onUndo) {
         Text("Undo")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(palette.accent)
-          .padding(.horizontal, 14)
-          .frame(minHeight: 32)
-          .background(palette.accent.opacity(0.14), in: Capsule())
+          .liveText(.detail).fontWeight(.semibold)
+          .foregroundStyle(palette.textPrimary)
+          .frame(minWidth: LiveTarget.minimum, minHeight: LiveTarget.minimum)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .disabled(!isSaved)
@@ -81,30 +76,35 @@ struct LiveRefusedRecommendationCard: View {
   }
 
   private var reasons: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       Text("Why? (if you wish)")
-        .font(.caption.weight(.medium))
+        .liveText(.detail).fontWeight(.semibold)
         .foregroundStyle(palette.textSecondary)
-      LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-        ForEach(LiveRefusalReason.allCases) { reason in
-          Button {
-            onExplain(reason)
-          } label: {
-            Text(reason.title)
-              .font(.footnote.weight(.medium))
-              .foregroundStyle(palette.textPrimary)
-              .lineLimit(1)
-              .minimumScaleFactor(0.75)
-              .padding(.horizontal, 10)
-              .frame(maxWidth: .infinity, minHeight: 34)
-              .background(Color.primary.opacity(0.06), in: Capsule())
-          }
-          .buttonStyle(.plain)
-          .disabled(!isSaved)
-          .opacity(isSaved ? 1 : 0.5)
+      let reasons = LiveRefusalReason.allCases
+      Grid(horizontalSpacing: LiveSpace.tight, verticalSpacing: LiveSpace.tight) {
+        ForEach(Array(stride(from: 0, to: reasons.count, by: 2)), id: \.self) { start in
+          GridRow { ForEach(reasons[start..<min(start + 2, reasons.count)], content: answer) }
         }
       }
     }
+  }
+
+  private func answer(_ reason: LiveRefusalReason) -> some View {
+    Button {
+      onExplain(reason)
+    } label: {
+      Text(reason.title)
+        .liveText(.detail).fontWeight(.semibold)
+        .foregroundStyle(palette.textPrimary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .padding(.horizontal, LiveSpace.small)
+        .frame(maxWidth: .infinity, minHeight: LiveTarget.minimum)
+        .background(Color.primary.opacity(0.06), in: Capsule())
+    }
+    .buttonStyle(.plain)
+    .disabled(!isSaved)
+    .opacity(isSaved ? 1 : 0.5)
   }
 
   private var chosenReason: LiveRefusalReason? {

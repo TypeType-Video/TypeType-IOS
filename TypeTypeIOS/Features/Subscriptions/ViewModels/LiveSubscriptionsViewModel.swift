@@ -3,19 +3,6 @@ import Foundation
 
 @MainActor
 final class LiveSubscriptionsViewModel: ObservableObject {
-  enum Section: String, CaseIterable, Identifiable {
-    case videos
-    case channels
-
-    var id: String { rawValue }
-    var title: String {
-      switch self {
-      case .videos: String(localized: "Videos")
-      case .channels: String(localized: "Channels")
-      }
-    }
-  }
-
   enum State: Equatable {
     case idle
     case loading
@@ -23,11 +10,11 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     case failed(String)
   }
 
-  @Published var section = Section.videos
   @Published private(set) var state = State.idle
   @Published private(set) var videos: [LiveVideoItem] = []
   @Published var channels: [LiveSubscription] = []
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
   @Published var groups: [LiveSubscriptionGroup] = []
   @Published var memberships: [
     LiveSubscriptionGroupMembership
@@ -44,6 +31,7 @@ final class LiveSubscriptionsViewModel: ObservableObject {
   let settingsService: LiveSettingsServiceProtocol?
   let watchProgress: LiveWatchProgressStore?
   private(set) var nextPage: String?
+  private var startedAgain = false
   private(set) var requestID = UUID()
   private(set) var openedAt = Date.now
   var checkedAt = Date.now
@@ -145,6 +133,7 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     videos = LiveHomeViewModel.uniqueVisibleVideos(page.videos)
     nextPage = page.nextPage
     autoLoadPaused = false
+    moreFailed = false
   }
 
   func showNews() {
@@ -154,12 +143,13 @@ final class LiveSubscriptionsViewModel: ObservableObject {
     apply(news.page)
   }
 
-  func loadMore() async {
-    guard !isLoadingMore, let nextPage, !nextPage.isEmpty else {
+  func loadMore(retrying: Bool = false) async {
+    guard !isLoadingMore, retrying || !moreFailed, let nextPage, !nextPage.isEmpty else {
       return
     }
     let request = requestID
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await service.feed(
@@ -172,20 +162,19 @@ final class LiveSubscriptionsViewModel: ObservableObject {
       let added = LiveHomeViewModel.uniqueVisibleVideos(page.videos).filter { !existing.contains($0.canonicalID) }
       videos.append(contentsOf: added)
       self.nextPage = page.nextPage
+      startedAgain = false
       await watchProgress?.load(added)
       pauseIfNothingShowed(since: shownBefore)
     } catch is CancellationError {
       return
-    } catch let error as NetworkError {
-      guard request == requestID else { return }
-      if case .statusCode(409, _, _) = error {
-        await reload()
-        return
-      }
-      state = .failed(message(for: error))
     } catch {
       guard request == requestID else { return }
-      state = .failed(message(for: error))
+      // The feed was rebuilt: start again, but once, or a server that keeps saying so is asked in a loop.
+      if case NetworkError.statusCode(409, _, _) = error, !startedAgain {
+        startedAgain = true
+        return await reload()
+      }
+      moreFailed = true
     }
   }
 
@@ -210,6 +199,6 @@ final class LiveSubscriptionsViewModel: ObservableObject {
 
   func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Subscriptions could not be loaded."
+      ?? String(localized: "Subscriptions could not be loaded.")
   }
 }

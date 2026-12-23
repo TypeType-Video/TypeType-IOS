@@ -14,6 +14,7 @@ final class LiveCommentSearchViewModel: ObservableObject {
   @Published private(set) var state = State.idle
   @Published private(set) var results: [LiveCommentItem] = []
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
 
   private let videoURL: String
   private let service: LiveCommentsServiceProtocol
@@ -36,6 +37,7 @@ final class LiveCommentSearchViewModel: ObservableObject {
     let current = generation
     searchedQuery = trimmed
     state = .searching
+    moreFailed = false
     do {
       let page = try await service.search(url: videoURL, query: trimmed, cursor: nil)
       guard current == generation else { return }
@@ -52,10 +54,11 @@ final class LiveCommentSearchViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
-    guard !isLoadingMore, let cursor, state == .results else { return }
+  func loadMore(retrying: Bool = false) async {
+    guard !isLoadingMore, retrying || !moreFailed, let cursor, state == .results else { return }
     let current = generation
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await service.search(url: videoURL, query: searchedQuery, cursor: cursor)
@@ -66,7 +69,7 @@ final class LiveCommentSearchViewModel: ObservableObject {
       return
     } catch {
       guard current == generation else { return }
-      self.cursor = nil
+      moreFailed = true
     }
   }
 

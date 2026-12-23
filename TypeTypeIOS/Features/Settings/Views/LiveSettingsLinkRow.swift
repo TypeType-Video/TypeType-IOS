@@ -2,9 +2,8 @@ import SwiftUI
 
 struct LiveSettingsIconTile: View {
   let icon: String
-  // A tint draws the iOS Settings style filled tile (white glyph); without one the glyph stays accent coloured.
+  // A tint draws the iOS Settings style filled tile (white glyph); without one the glyph takes the colour of the text.
   var tint: Color? = nil
-  @Environment(\.themePalette) private var palette
 
   var body: some View {
     if let tint {
@@ -18,7 +17,7 @@ struct LiveSettingsIconTile: View {
       Image(systemName: icon)
         .font(.system(size: 18, weight: .regular))
         .symbolRenderingMode(.hierarchical)
-        .foregroundStyle(palette.accent)
+        .foregroundStyle(.primary)
         .frame(width: 28)
         .accessibilityHidden(true)
     }
@@ -51,7 +50,7 @@ struct LiveSettingsRowLabel: View {
   var tint: Color?
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       LiveSettingsIconTile(icon: icon, tint: tint)
       LiveSettingText(title: LocalizedStringKey(title), detail: subtitle.map { LocalizedStringKey($0) })
         .foregroundStyle(.primary)
@@ -74,9 +73,9 @@ struct LiveCountBadge: View {
 
   var body: some View {
     Text(count, format: .number)
-      .font(.caption.weight(.bold))
+      .liveText(.detail).fontWeight(.semibold)
       .foregroundStyle(.white)
-      .padding(.horizontal, 7)
+      .padding(.horizontal, LiveSpace.tight)
       .padding(.vertical, 3)
       .background {
         if #available(iOS 26.0, *) {

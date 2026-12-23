@@ -6,18 +6,30 @@ struct LiveTwitchStreamGrid: View {
   let identifier: String
   var excludedID: String?
   @Environment(\.liveTwitchPlay) private var play
+  @Environment(\.horizontalSizeClass) private var sizeClass
 
   var body: some View {
     LiveTwitchPagedContent(list: list, empty: empty, identifier: identifier) { items in
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)], spacing: 22) {
-        ForEach(items.filter { $0.id != excludedID }) { stream in
-          Button { play(LiveTwitchPlayback.item(live: stream)) } label: {
-            LiveTwitchStreamCard(stream: stream)
+      let shown = items.filter { $0.id != excludedID }
+      if sizeClass == .regular {
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: 300), spacing: LiveSpace.regular, alignment: .top)], spacing: LiveSpace.wide
+        ) {
+          ForEach(shown) { card($0, .large) }
+        }
+      } else {
+        LazyVStack(alignment: .leading, spacing: LiveSpace.wide) {
+          ForEach(Array(shown.enumerated()), id: \.element.id) { place, stream in
+            card(stream, LiveFeedRhythm.format(at: place))
           }
-          .buttonStyle(.plain)
         }
       }
     }
+  }
+
+  private func card(_ stream: LiveTwitchStream, _ format: LiveVideoCard.Format) -> some View {
+    Button { play(LiveTwitchPlayback.item(live: stream)) } label: { LiveTwitchStreamCard(stream: stream, format: format) }
+      .buttonStyle(.plain)
   }
 }
 
@@ -30,30 +42,27 @@ struct LiveTwitchPagedContent<Item: Identifiable & Decodable, Content: View>: Vi
   var body: some View {
     switch list.state {
     case .idle, .loading:
-      ProgressView()
-        .frame(maxWidth: .infinity, minHeight: 120)
+      TypeTypeSkeletonList(count: 4, scrolls: false)
     case let .failed(message):
-      LiveTwitchMessage(text: Text(message), systemImage: "exclamationmark.triangle") {
+      LiveTwitchMessage(text: Text(message)) {
         Task { await list.reload() }
       }
     case .loaded:
       if list.items.isEmpty {
-        LiveTwitchMessage(text: Text(empty), systemImage: "dot.radiowaves.left.and.right", retry: nil)
+        LiveTwitchMessage(text: Text(empty), retry: nil)
       } else {
-        VStack(spacing: 12) {
+        VStack(spacing: LiveSpace.small) {
           if let failure = list.refreshFailure { LiveTwitchRefreshFailure(message: failure) }
           content(list.items)
           LiveIncrementalLoadingTrigger(
-            canLoadMore: list.canLoadMore && !list.moreFailed,
+            canLoadMore: list.canLoadMore,
             isLoading: list.isLoadingMore,
+            hasFailed: list.moreFailed,
             label: "Loading more",
-            identifier: identifier
+            identifier: identifier,
+            retry: { Task { await list.loadMore(retrying: true) } }
           ) {
             Task { await list.loadMore() }
-          }
-          if list.moreFailed {
-            Button("Try again") { Task { await list.loadMore() } }
-              .font(.subheadline)
           }
         }
       }
@@ -66,7 +75,7 @@ struct LiveTwitchRefreshFailure: View {
 
   var body: some View {
     Label { Text(verbatim: message) } icon: { Image(systemName: "exclamationmark.triangle") }
-      .font(.caption)
+      .liveText(.detail)
       .foregroundStyle(.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .combine)
@@ -76,25 +85,20 @@ struct LiveTwitchRefreshFailure: View {
 
 struct LiveTwitchMessage: View {
   let text: Text
-  let systemImage: String
   let retry: (() -> Void)?
 
   var body: some View {
-    VStack(spacing: 10) {
-      Image(systemName: systemImage)
-        .font(.title2)
-        .foregroundStyle(.secondary)
-        .accessibilityHidden(true)
+    VStack(spacing: LiveSpace.small) {
+      LiveLittleTelevision(state: retry == nil ? .testCard : .snow, size: 72)
       text
-        .font(.subheadline)
+        .liveText(.text)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
       if let retry {
-        Button("Try again", action: retry)
-          .font(.subheadline.weight(.semibold))
+        Button("Try again", action: retry).liveProminentButton()
       }
     }
-    .frame(maxWidth: .infinity, minHeight: 120)
+    .frame(maxWidth: .infinity, minHeight: 180)
     .padding(.horizontal)
   }
 }

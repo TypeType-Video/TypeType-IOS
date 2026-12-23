@@ -9,11 +9,11 @@ extension LiveDownloadSheet {
         switch viewModel.mode {
         case .video:
           menuRow("Quality", icon: "sparkles.tv", selection: $viewModel.quality,
-                  values: viewModel.videoQualities.options.map { ($0.value, $0.value) })
+                  values: viewModel.videoQualities.options.map { ($0.value, $0.name) })
             .accessibilityIdentifier("live.download.quality")
           if viewModel.videoQualities.hidesUnplayableHigherQualities {
             Text("Higher qualities use a video format this device cannot play.")
-              .font(.footnote)
+              .liveText(.detail)
               .foregroundStyle(.secondary)
           }
         case .thumbnail:
@@ -61,7 +61,7 @@ extension LiveDownloadSheet {
   }
 
   private var typePicker: some View {
-    HStack(spacing: 10) {
+    HStack(spacing: LiveSpace.small) {
       typeTile(.video, title: "Video", icon: "film")
       typeTile(.audio, title: "Audio", icon: "music.note")
       typeTile(.thumbnail, title: "Image", icon: "photo")
@@ -74,23 +74,21 @@ extension LiveDownloadSheet {
     return Button {
       viewModel.mode = mode
     } label: {
-      VStack(spacing: 6) {
+      VStack(spacing: LiveSpace.tight) {
         Image(systemName: icon)
           .font(.title3)
         Text(title)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
       }
-      .foregroundStyle(selected ? palette.accent : .primary)
-      .frame(maxWidth: .infinity)
-      .frame(height: 72)
+      .foregroundStyle(selected ? palette.background : .primary)
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .padding(.vertical, LiveSpace.tight)
+      .frame(maxWidth: .infinity, minHeight: 72)
       .background(
-        selected ? palette.accent.opacity(0.14) : palette.rowBackground,
-        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+        selected ? Color.primary : palette.rowBackground,
+        in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous)
       )
-      .overlay {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-          .strokeBorder(selected ? palette.accent : .clear, lineWidth: 1.5)
-      }
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(selected ? .isSelected : [])
@@ -102,9 +100,9 @@ extension LiveDownloadSheet {
     selection: Binding<String>,
     values: [(String, String)]
   ) -> some View {
-    HStack {
+    LiveValueRow {
       LivePlayerOptionLabel(title, icon: icon)
-      Spacer(minLength: 8)
+    } value: {
       Menu {
         Picker(selection: selection) {
           ForEach(values, id: \.0) { value in
@@ -115,13 +113,14 @@ extension LiveDownloadSheet {
         }
         .pickerStyle(.inline)
       } label: {
-        HStack(spacing: 4) {
+        HStack(spacing: LiveSpace.hair) {
           Text(verbatim: values.first { $0.0 == selection.wrappedValue }?.1 ?? selection.wrappedValue)
           Image(systemName: "chevron.up.chevron.down")
-            .font(.footnote.weight(.semibold))
+            .liveText(.detail).fontWeight(.semibold)
         }
         .fixedSize()
       }
+      .tint(.secondary)
       .accessibilityLabel(Text(title))
     }
   }

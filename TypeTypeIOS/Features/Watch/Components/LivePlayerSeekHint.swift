@@ -16,7 +16,7 @@ struct LivePlayerSeekHint: View {
           let disc = CGRect(x: centerX - radius, y: size.height / 2 - radius, width: radius * 2, height: radius * 2)
           context.fill(Path(ellipseIn: disc), with: .color(.black.opacity(0.34)))
         }
-        VStack(spacing: 6) {
+        VStack(spacing: LiveSpace.tight) {
           LivePlayerSeekChevrons()
             .scaleEffect(x: forward ? 1 : -1, y: 1)
           Text(forward ? "+\(feedback.seconds) s" : "\u{2212}\(feedback.seconds) s")

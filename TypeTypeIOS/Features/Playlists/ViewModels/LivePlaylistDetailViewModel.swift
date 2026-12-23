@@ -142,6 +142,6 @@ final class LivePlaylistDetailViewModel: ObservableObject {
 
   private func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The playlist could not be updated."
+      ?? String(localized: "The playlist could not be updated.")
   }
 }

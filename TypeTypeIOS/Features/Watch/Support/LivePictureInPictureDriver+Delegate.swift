@@ -43,9 +43,10 @@ extension LivePictureInPictureDriver: AVPictureInPictureControllerDelegate {
         completionHandler(false)
         return
       }
-      isRestoring = true
       AppLogger.playback.info("pip driver: restore requested")
-      onRestore?()
+      // Asked by the app itself, coming back to the front: the player is already where it was left.
+      if !isRestoring { onRestore?() }
+      isRestoring = true
       completionHandler(true)
     }
   }

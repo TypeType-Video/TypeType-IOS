@@ -74,6 +74,7 @@ struct LiveManagedDownload: Codable, Equatable, Identifiable {
   var failureMessage: String?
   // Optional: older records decode without it.
   var metadata: LiveOfflineVideoMetadata?
+  var qualityName: String?
 
   var progress: Double? {
     // The job reads 100 % while the file comes to the device; LiveDownloadCenter tracks that transfer.

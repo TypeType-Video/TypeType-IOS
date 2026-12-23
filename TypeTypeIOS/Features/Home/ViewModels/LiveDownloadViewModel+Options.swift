@@ -28,6 +28,8 @@ extension LiveDownloadViewModel {
     videoQualities.option(for: quality)
   }
 
+  var qualityName: String? { mode == .video ? selectedVideoQuality?.name : nil }
+
   private var selectedHeight: Int? {
     guard quality.hasSuffix("p") else { return nil }
     return Int(quality.dropLast())

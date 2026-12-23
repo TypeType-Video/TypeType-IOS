@@ -2,13 +2,13 @@ import SwiftUI
 
 extension LiveCommentRow {
   var authorLine: some View {
-    HStack(spacing: 5) {
+    HStack(spacing: LiveSpace.hair) {
       Button {
         guard !comment.authorURL.isEmpty else { return }
         onChannel(comment.authorURL)
       } label: {
         Text(comment.author)
-          .font(.subheadline.weight(.semibold))
+          .liveText(.strong)
           .foregroundStyle(.primary)
       }
       .buttonStyle(.plain)
@@ -16,7 +16,7 @@ extension LiveCommentRow {
 
       if comment.uploaderVerified {
         Image(systemName: "checkmark.seal.fill")
-          .font(.caption2)
+          .liveText(.detail)
           .foregroundStyle(palette.accent)
           .accessibilityLabel("Verified")
       }
@@ -25,7 +25,7 @@ extension LiveCommentRow {
 
       if !comment.publishedDisplay.isEmpty {
         Text(comment.publishedDisplay)
-          .font(.caption)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
     }
@@ -33,33 +33,42 @@ extension LiveCommentRow {
 
   @ViewBuilder
   var badges: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 10) { badgeItems }
-      VStack(alignment: .leading, spacing: 6) { badgeItems }
+    if hasLikes || comment.isHeartedByUploader {
+      HStack(spacing: LiveSpace.small) {
+        if hasLikes {
+          Label {
+            Text(verbatim: likes)
+          } icon: {
+            Image(systemName: "hand.thumbsup")
+          }
+          .labelStyle(LiveTightLabelStyle())
+          .accessibilityLabel(Text("\(likes) likes"))
+        }
+        if comment.isHeartedByUploader {
+          Image(systemName: "heart.fill")
+            .foregroundStyle(palette.accent)
+            .accessibilityLabel("Creator heart")
+        }
+      }
+      .liveText(.detail)
+      .foregroundStyle(.secondary)
     }
-    .font(.caption.weight(.semibold))
-    .foregroundStyle(.secondary)
   }
 
-  @ViewBuilder
-  private var badgeItems: some View {
-    if comment.likeCount > 0 || !comment.textualLikeCount.isEmpty {
-      Label(
-        comment.textualLikeCount.isEmpty
-          ? String(comment.likeCount)
-          : comment.textualLikeCount,
-        systemImage: "hand.thumbsup"
-      )
-      .padding(.horizontal, 9)
-      .padding(.vertical, 4)
-      .background(comment.isPinned ? palette.background : palette.surface, in: Capsule())
-    }
-    if comment.isHeartedByUploader {
-      Label("Creator heart", systemImage: "heart.fill")
-        .foregroundStyle(.red)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .background(Color.red.opacity(0.1), in: Capsule())
+  private var hasLikes: Bool { comment.likeCount > 0 || !comment.textualLikeCount.isEmpty }
+
+  private var likes: String {
+    comment.textualLikeCount.isEmpty
+      ? LiveVideoMetadataFormatter.compactCount(Int64(comment.likeCount))
+      : comment.textualLikeCount
+  }
+}
+
+private struct LiveTightLabelStyle: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: LiveSpace.hair) {
+      configuration.icon
+      configuration.title
     }
   }
 }

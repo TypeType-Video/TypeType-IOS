@@ -49,20 +49,24 @@ struct LiveTwitchMedia {
 }
 
 enum LiveTwitchPlaybackError: LocalizedError, Equatable {
-  case offline
+  case ended
+  case gone
   case restricted
 
   var errorDescription: String? {
     switch self {
-    case .offline: String(localized: "This channel is offline or this video no longer exists.")
+    case .ended: String(localized: "The live has ended")
+    case .gone: String(localized: "This video no longer exists.")
     case .restricted: String(localized: "This content is restricted (subscribers only or not available in this region).")
     }
   }
 
-  static func translating(_ error: Error) -> Error {
+  static func translating(_ error: Error, for link: LiveTwitchLink) -> Error {
     guard case let .statusCode(status, _, _)? = error as? NetworkError else { return error }
     switch status {
-    case 404: return LiveTwitchPlaybackError.offline
+    case 404:
+      if case .channel = link { return LiveTwitchPlaybackError.ended }
+      return LiveTwitchPlaybackError.gone
     case 403: return LiveTwitchPlaybackError.restricted
     default: return error
     }

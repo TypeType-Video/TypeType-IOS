@@ -3,12 +3,20 @@ import SwiftUI
 struct LivePlayerView: View {
   @ObservedObject var controller: LivePlayerController
   @ObservedObject var coordinator: LivePlaybackCoordinator
+  @ObservedObject var scrub: LiveScrub
+  let light: LiveWatchLight
   let dependencies: AppDependencies
   @EnvironmentObject var preferences: LiveAppPreferencesStore
   let posterURL: URL?
   @Binding var cinemaMode: Bool
+  // Docked in the bar: the picture alone, its controls belong to the bar.
+  var isMini = false
+  // Room taken at each end by the camera when the picture fills the screen.
+  var sideInset: CGFloat = 0
+  // On its way between two sizes: nothing over the picture.
+  var isQuiet = false
+  var onMinimize: () -> Void = {}
   @State var showsOptions = false
-  @State var showsChapters = false
 
   @State var seekFeedback: PlayerDoubleTapSeekFeedback?
   @State var doubleTapSeek: (target: TimeInterval, seconds: Int, direction: PlayerDoubleTapSeekDirection, at: Date)?
@@ -18,15 +26,11 @@ struct LivePlayerView: View {
   @State var systemBrightnessBeforeSwipe: CGFloat?
   @State var longPressBaseRate: Float?
   @GestureState var isSpeedRamping = false
-  @State var horizontalSeekPreview: (position: TimeInterval, isFine: Bool)?
   @StateObject var systemVolume = LiveSystemVolume()
-  @State var autoPictureInPictureArmed = true
-  @State var autoPictureInPictureActive = false
   @StateObject var nativeControls = LiveNativeControlsState()
-  @Environment(\.verticalSizeClass) private var verticalSizeClass
+  @Environment(\.verticalSizeClass) var verticalSizeClass
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.accessibilityVoiceOverEnabled) var voiceOverEnabled
-  var isScrolled = false
-  var aspectRatio: CGFloat = 16 / 9
   var onOpenLink: (URL) -> Void = { _ in }
 
   var accessibleControls: Bool {
@@ -41,101 +45,15 @@ struct LivePlayerView: View {
           .allowsHitTesting(false)
           .accessibilityHidden(true)
         Color.black
-
-        videoSurface(width: proxy.size.width)
-          .onChange(of: accessibleControls, initial: true) { _, value in
-            nativeControls.staysVisible = value
-          }
-
-        if controller.drawsOwnControls {
-          LiveEndScreenOverlay(controller: controller, onOpen: onOpenLink)
-        }
-
-        if controller.audioOnly {
-          LiveAudioOnlyPoster(
-            posterURL: posterURL,
-            title: controller.stream?.title ?? controller.video.title,
-            isPlaying: controller.state == .playing,
-            showsDetails: showsAudioOnlyDetails
-          )
-        }
-
-        speedBoostOverlay
-        swipeAdjustmentOverlay
-        statusOverlay
-        LiveDanmakuJumpPrompt(controller: controller)
-        if controller.drawnSubtitleTime != nil {
-          LiveNativeSubtitleOverlay(controller: controller, subtitles: controller.nativeSubtitles)
-        }
-        if controller.drawsOwnControls {
-          LiveNativePlayerControls(
-            controller: controller,
-            controls: nativeControls,
-            isFullscreen: showsFullscreenLayout,
-            onFullscreen: {
-              AppLogger.playback.info(
-                "fullscreen: toggle pressed flag=\(controller.isPresentingFullscreen, privacy: .public) layout=\(showsFullscreenLayout, privacy: .public)"
-              )
-              // The layout follows the window, not the flag: a landscape window without the flag must still exit.
-              if controller.isPresentingFullscreen || showsFullscreenLayout {
-                controller.exitNativeFullscreen("player-toggle", byUser: true)
-              } else {
-                controller.enterNativeFullscreen("player-toggle")
-              }
-            },
-            onOptions: { showsOptions = true },
-            onChapters: { showsChapters = true },
-            onLiveRewind: rewindLive,
-            onGoLive: { coordinator.open(LiveTwitchPlayback.item(for: .channel($0))) }
-          )
-          .opacity(horizontalSeekPreview == nil ? 1 : 0)
-          .allowsHitTesting(horizontalSeekPreview == nil)
-        }
-        seekFeedbackOverlay
-        horizontalSeekOverlay
-        // Above the transport controls: below them the UIKit overlay never gets taps.
-        LiveSponsorBlockOverlay(
-          controller: controller,
-          fillsAvailableSpace: false
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, 10)
-        playbackStatusAccessibilityElement
-        playbackPositionAccessibilityElement
-
+        if controller.leavesSidesEmpty, !showsFullscreenLayout { LiveSideLight(light: light).transition(.opacity) }
+        pictureLayers(width: proxy.size.width)
+        messageLayers
+        if controller.drawsOwnControls { transport }
+        if showsPageButtons { pageButtons }
+        noticeLayers
       }
     }
-    .modifier(
-      LivePlayerSizing(
-        isFullscreen: showsFullscreenLayout,
-        cinemaMode: cinemaMode,
-        isScrolled: isScrolled,
-        aspectRatio: aspectRatio
-      )
-    )
-    .overlay(alignment: .top) {
-      if !showsFullscreenLayout, controller.videoBlock == nil,
-        let remaining = coordinator.autoplayCountdownRemaining {
-        HStack(spacing: 10) {
-          Text("Next video in \(remaining)s")
-            .font(.footnote.weight(.semibold))
-            .monospacedDigit()
-          Button("Play now") {
-            coordinator.skipAutoplayCountdown()
-          }
-          .font(.footnote.weight(.semibold))
-          Button("Cancel", role: .destructive) {
-            coordinator.cancelAutoplayCountdown()
-          }
-          .font(.footnote)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.black.opacity(0.82), in: Capsule())
-        .padding(.top, 10)
-        .accessibilityIdentifier("live.player.autoplay-countdown")
-      }
-    }
+    .liveMotion(.quick, value: isQuiet)
     .onAppear {
       controller.fullscreen.isPageActive = followsDeviceRotation
     }
@@ -147,20 +65,22 @@ struct LivePlayerView: View {
       controller.fullscreen.isPageActive = false
     }
     .modifier(LiveSponsorBlockUnavailableNotice(controller: controller))
-    .sheet(isPresented: $showsChapters) {
-      LivePlayerChaptersView(controller: controller) { showsChapters = false }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-    }
-    .sheet(isPresented: $showsOptions) {
-      LivePlayerOptionsSheet(
-        controller: controller,
-        coordinator: coordinator,
-        dependencies: dependencies,
-        cinemaMode: $cinemaMode
-      )
-    }
+    // A sheet under the picture when the phone is upright, a card by the button when the picture fills the screen.
+    .popover(isPresented: $showsOptions, attachmentAnchor: .point(UnitPoint(x: 0.95, y: 0.14)), arrowEdge: .top) { options }
+    .onChange(of: showsOptions) { _, shown in nativeControls.hold(shown) }
   }
+
+  private var options: some View {
+    LivePlayerOptionsSheet(
+      controller: controller, coordinator: coordinator, dependencies: dependencies, cinemaMode: $cinemaMode,
+      onPictureInPicture: pictureInPictureAction
+    )
+    .frame(minWidth: isPad ? 400 : 340, minHeight: isPad ? 730 : 320)
+    .presentationCompactAdaptation(horizontal: .sheet, vertical: .popover)
+  }
+
+  // A card takes its smallest size, and on an iPad everything has to be in sight.
+  private var isPad: Bool { horizontalSizeClass == .regular && verticalSizeClass == .regular }
 
   var showsFullscreenLayout: Bool {
     controller.showsFullscreenLayout(verticalSizeClass: verticalSizeClass)

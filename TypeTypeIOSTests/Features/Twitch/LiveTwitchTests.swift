@@ -263,9 +263,15 @@ final class LiveTwitchPlaybackTests: XCTestCase {
       """#.utf8))
 
     XCTAssertThrowsError(try LiveTwitchPlayback.stream(live: offline, origin: nil)) { error in
-      XCTAssertEqual(error as? LiveTwitchPlaybackError, .offline)
+      XCTAssertEqual(error as? LiveTwitchPlaybackError, .ended)
     }
-    XCTAssertEqual(LiveTwitchPlaybackError.translating(NetworkError.statusCode(403, nil)) as? LiveTwitchPlaybackError, .restricted)
+    XCTAssertEqual(translated(403, .video("1")), .restricted)
+    XCTAssertEqual(translated(404, .video("1")), .gone)
+    XCTAssertEqual(translated(404, .channel("blender_org")), .ended)
+  }
+
+  private func translated(_ status: Int, _ link: LiveTwitchLink) -> LiveTwitchPlaybackError? {
+    LiveTwitchPlaybackError.translating(NetworkError.statusCode(status, nil), for: link) as? LiveTwitchPlaybackError
   }
 }
 

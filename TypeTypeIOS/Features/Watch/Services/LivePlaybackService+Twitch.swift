@@ -5,7 +5,7 @@ extension LivePlaybackService {
     do {
       return try await loadTwitchStream(for: link)
     } catch {
-      throw LiveTwitchPlaybackError.translating(error)
+      throw LiveTwitchPlaybackError.translating(error, for: link)
     }
   }
 

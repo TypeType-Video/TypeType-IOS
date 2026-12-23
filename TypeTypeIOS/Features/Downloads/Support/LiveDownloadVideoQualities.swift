@@ -4,6 +4,14 @@ import VideoToolbox
 struct LiveDownloadVideoQuality: Equatable {
   let height: Int
   let codecPrefix: String
+  // The words of the player for the same picture: a 1920 x 804 film is sold as 1080p.
+  let name: String
+
+  init(height: Int, codecPrefix: String, name: String? = nil) {
+    self.height = height
+    self.codecPrefix = codecPrefix
+    self.name = name ?? "\(height)p"
+  }
 
   var value: String { "\(height)p" }
 
@@ -30,9 +38,14 @@ struct LiveDownloadVideoQualities: Equatable {
       playable.append("av01")
     }
     let sources = stream.videoOnlyStreams.filter { $0.height > 0 && $0.mimeType.contains("mp4") && $0.isDownloadable }
+    let names = Dictionary(
+      LivePlaybackVideoCatalog.resolutionOptions(from: stream.videoOnlyStreams)
+        .map { ($0.height, LivePlaybackVideoCatalog.qualityLabel(for: $0)) },
+      uniquingKeysWith: { first, _ in first }
+    )
     let codecsByHeight = Dictionary(grouping: sources, by: \.height).mapValues { Set($0.map(\.codecPrefix)) }
     let options = codecsByHeight.compactMap { height, codecs in
-      playable.first { codecs.contains($0) }.map { LiveDownloadVideoQuality(height: height, codecPrefix: $0) }
+      playable.first { codecs.contains($0) }.map { LiveDownloadVideoQuality(height: height, codecPrefix: $0, name: names[height]) }
     }
     .sorted { $0.height > $1.height }
     self.options = options.isEmpty ? Self.fallback : options

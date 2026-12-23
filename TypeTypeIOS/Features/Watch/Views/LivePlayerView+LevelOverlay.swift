@@ -11,7 +11,7 @@ extension LivePlayerView {
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
-    .animation(.easeOut(duration: 0.2), value: volumeButtonLevel == nil)
+    .liveMotion(.quick, value: volumeButtonLevel == nil)
     .onChange(of: systemVolume.buttonChange) { _, change in
       guard let change, swipeAdjustment == nil else { return }
       volumeButtonLevel = PlayerSwipeAdjustmentState(kind: .volume, fraction: change.fraction)

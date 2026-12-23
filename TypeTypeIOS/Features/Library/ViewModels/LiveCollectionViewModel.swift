@@ -145,6 +145,6 @@ final class LiveCollectionViewModel: ObservableObject {
 
   private func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "\(kind.title) could not be updated."
+      ?? String(localized: "\(kind.title) could not be updated.")
   }
 }

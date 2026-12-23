@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LiveTwitchChannelView: View {
-  enum Section: Hashable {
+  enum Section: String, Hashable {
     case videos, clips
   }
 
@@ -12,6 +12,7 @@ struct LiveTwitchChannelView: View {
   @StateObject private var follow = LiveTwitchFollowModel()
   @StateObject private var alerts = LiveTwitchLiveAlertsModel()
   @State private var section = Section.videos
+  @State private var isPastHeader = false
   @Environment(\.liveTwitchAccount) private var account
   @Environment(\.liveTwitchPlay) private var play
 
@@ -24,30 +25,32 @@ struct LiveTwitchChannelView: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
+      VStack(alignment: .leading, spacing: LiveSpace.regular) {
         switch model.state {
         case .loading:
-          ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+          TypeTypeSkeletonList(layout: .rows, count: 5, scrolls: false).padding(.top, LiveSpace.regular)
         case let .failed(message):
-          LiveTwitchMessage(text: Text(message), systemImage: "exclamationmark.triangle") {
+          LiveTwitchMessage(text: Text(message)) {
             Task { await model.load() }
           }
         case .notFound:
-          LiveTwitchMessage(text: Text("This channel could not be found."), systemImage: "person.crop.circle.badge.questionmark", retry: nil)
+          LiveTwitchMessage(text: Text("This channel could not be found."), retry: nil)
         case let .loaded(channel):
           if let failure = model.refreshFailure { LiveTwitchRefreshFailure(message: failure) }
+          if let live = channel.live { LiveTwitchChannelLive(stream: live) }
           LiveTwitchChannelHeader(channel: channel, follow: follow, alerts: alerts)
-          if let live = channel.live {
-            LiveTwitchChannelLive(stream: live)
-          }
+            .onGeometryChange(for: Bool.self) {
+              $0.frame(in: .scrollView(axis: .vertical)).maxY < LiveTarget.minimum
+            } action: { isPastHeader = $0 }
+          if let tags = channel.live?.tags, !tags.isEmpty { LiveTwitchChannelTags(tags: tags) }
           sections
         }
       }
-      .padding()
+      .padding(.horizontal, LiveSpace.regular)
+      .padding(.bottom, LiveSpace.wide)
     }
     .background(LiveThemeBackground().ignoresSafeArea())
-    .navigationTitle(model.title ?? login)
-    .navigationBarTitleDisplayMode(.inline)
+    .liveAlbumBar(model.title ?? login, showsTitle: isPastHeader)
     .refreshable { await reload() }
     .task { await model.load() }
     .task { await loadFollow() }
@@ -55,31 +58,21 @@ struct LiveTwitchChannelView: View {
   }
 
   private var sections: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      Picker("Channel sections", selection: $section) {
-        Text("Past broadcasts").tag(Section.videos)
-        Text("Clips").tag(Section.clips)
-      }
-      .pickerStyle(.segmented)
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
+      LiveTextTabs(
+        values: [Section.videos, .clips], selection: section, title: { $0 == .videos ? "Past broadcasts" : "Clips" },
+        identifier: { "live.twitch.channel.tab.\($0.rawValue)" }
+      ) { section = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Channel sections")
+        .liveSticksToTop(gutter: LiveSpace.regular)
+        .zIndex(1)
       switch section {
       case .videos:
-        LiveTwitchPagedContent(list: videos, empty: "No past broadcasts.", identifier: "live.twitch.videos.more") { items in
-          LazyVStack(spacing: 14) {
-            ForEach(items) { video in
-              LiveTwitchVideoCard(
-                title: video.title,
-                previewURL: video.previewURL,
-                duration: video.lengthSeconds,
-                detail: LiveTwitchFormat.videoDetail(views: video.views, created: video.createdAt),
-                action: { play(LiveTwitchPlayback.item(video: video)) }
-              )
-            }
-          }
-        }
-        .task { await videos.prepare() }
+        LiveTwitchPastBroadcasts(list: videos)
       case .clips:
         LiveTwitchPagedContent(list: clips, empty: "No clips.", identifier: "live.twitch.clips.more") { items in
-          LazyVStack(spacing: 14) {
+          LazyVStack(spacing: LiveSpace.regular) {
             ForEach(items) { clip in
               LiveTwitchVideoCard(
                 title: clip.title,

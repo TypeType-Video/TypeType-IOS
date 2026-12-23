@@ -127,7 +127,7 @@ extension LivePlayerController {
       stopPlaybackSession()
     @unknown default:
       let failure = State.failed(
-        "The player reported an unknown state."
+        String(localized: "The player reported an unknown state.")
       )
       if state != failure {
         state = failure

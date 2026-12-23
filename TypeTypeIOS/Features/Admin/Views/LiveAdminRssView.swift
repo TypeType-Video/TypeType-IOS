@@ -13,17 +13,17 @@ struct LiveAdminRssView: View {
   var body: some View {
     List {
       LiveSection {
-        if feeds.isEmpty, !loading { Text("No RSS feed on this instance.").foregroundStyle(.secondary) }
+        if feeds.isEmpty, !loading { Text("No RSS feed on this server.").foregroundStyle(.secondary) }
         ForEach(feeds) { item in
-          VStack(alignment: .leading, spacing: 6) {
+          VStack(alignment: .leading, spacing: LiveSpace.tight) {
             Toggle(isOn: Binding(get: { item.feed.enabled }, set: { value in Task { await setFeed(item, value) } })) {
               VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: item.feed.name)
-                Text(verbatim: item.userName).font(.footnote).foregroundStyle(.secondary)
+                Text(verbatim: item.userName).liveText(.detail).foregroundStyle(.secondary)
               }
             }
             Toggle("RSS allowed for this user", isOn: Binding(get: { item.userRssEnabled }, set: { value in Task { await setUser(item, value) } }))
-              .font(.footnote)
+              .liveText(.detail)
           }
           .swipeActions {
             Button("Revoke", role: .destructive) { Task { await revoke(item) } }

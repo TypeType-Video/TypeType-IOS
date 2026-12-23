@@ -5,6 +5,8 @@ struct LiveDownloadsView: View {
   @ObservedObject var center: LiveDownloadCenter
   @State private var confirmsRemoveAll = false
   @Environment(\.liveToasts) private var toasts
+  @Environment(\.liveIsOffline) private var isOffline
+  @Environment(\.liveOpenTab) private var openTab
 
   init(dependencies: AppDependencies, center: LiveDownloadCenter) {
     self.dependencies = dependencies
@@ -14,16 +16,15 @@ struct LiveDownloadsView: View {
   var body: some View {
     Group {
       if center.visibleRecords.isEmpty {
-        LiveMascotEmptyState(
-          mascot: .dog,
-          title: Text("No downloads"),
-          description: Text("Download a video from its page to watch it without a connection.")
-        )
+        LivePageNotice(
+          .empty, title: "No downloads",
+          message: Text("Download a video from its page to watch it without a connection."),
+          actionTitle: isOffline || openTab == nil ? nil : "Find a video"
+        ) { openTab?(.home) }
       } else {
         list
       }
     }
-    .navigationTitle("Downloads")
     .task { await center.activate() }
     .onChange(of: center.message) { _, message in
       guard let message else { return }
@@ -35,58 +36,42 @@ struct LiveDownloadsView: View {
 
   private var list: some View {
     List {
-      LiveSection {
-        HStack(spacing: 12) {
-          LiveSettingsIconTile(icon: "internaldrive")
-          VStack(alignment: .leading, spacing: 2) {
-            Text(LiveDownloadTexts.size(center.storageUsage))
-              .font(.headline.monospacedDigit())
-            Text("On this device")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-          }
-          Spacer()
-          if !finished.isEmpty {
-            Button("Delete all", role: .destructive) { confirmsRemoveAll = true }
-              .font(.subheadline.weight(.semibold))
-              .buttonStyle(.borderless)
-              .alert("Delete all finished downloads?", isPresented: $confirmsRemoveAll) {
-                Button("Cancel", role: .cancel) {}
-                Button("Delete all", role: .destructive) { Task { await removeAll() } }
-              } message: {
-                Text("Downloads in progress are kept.")
-              }
-          }
+      LiveStorageSummary(used: center.storageUsage, removesAll: finished.isEmpty ? nil : { confirmsRemoveAll = true })
+        .downloadRow()
+        .alert("Delete all finished downloads?", isPresented: $confirmsRemoveAll) {
+          Button("Cancel", role: .cancel) {}
+          Button("Delete all", role: .destructive) { Task { await removeAll() } }
+        } message: {
+          Text("Downloads in progress are kept.")
         }
-        .accessibilityElement(children: .combine)
-      }
       section("In progress", records: inProgress)
       section("Available offline", records: ready)
       section("Not finished", records: stopped)
     }
-    .liveGroupedList()
+    .listStyle(.plain)
+    .scrollContentBackground(.hidden)
+    .liveThemedPage()
+    .liveMotion(.natural, value: center.visibleRecords.map(\.id))
     .refreshable { await center.refresh() }
   }
 
+  // The title is a row: a section header of a plain list sticks to the top over the rows.
   @ViewBuilder
   private func section(_ title: LocalizedStringKey, records: [LiveManagedDownload]) -> some View {
     if !records.isEmpty {
-      LiveSection {
-        ForEach(records) { record in
-          LiveDownloadRow(
-            record: record,
-            artifactURL: center.artifactURL(for: record),
-            progress: center.progress(for: record),
-            saved: center.savingProgress[record.id],
-            onPlay: { play(record) },
-            onCancel: { run { try await center.cancel(id: record.id) } },
-            onRetry: { run { try await center.retry(id: record.id) } },
-            onRemove: { run { try await center.remove(id: record.id) } }
-          )
-          .liveBareRow()
-        }
-      } header: {
-        Text(title).liveSectionHeader()
+      Text(title).livePageSectionTitle().padding(.top, LiveSpace.tight).downloadRow()
+      ForEach(records) { record in
+        LiveDownloadRow(
+          record: record,
+          artifactURL: center.artifactURL(for: record),
+          progress: center.progress(for: record),
+          saved: center.savingProgress[record.id],
+          onPlay: { play(record) },
+          onCancel: { run { try await center.cancel(id: record.id) } },
+          onRetry: { run { try await center.retry(id: record.id) } },
+          onRemove: { run { try await center.remove(id: record.id) } }
+        )
+        .downloadRow()
       }
     }
   }
@@ -126,5 +111,13 @@ struct LiveDownloadsView: View {
       }
     }
     toasts?.show(String(localized: "Downloads deleted"))
+  }
+}
+
+private extension View {
+  func downloadRow() -> some View {
+    listRowInsets(EdgeInsets(top: LiveSpace.tight, leading: LiveSpace.regular, bottom: LiveSpace.tight, trailing: LiveSpace.regular))
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
   }
 }

@@ -9,7 +9,7 @@ struct LiveAccountPluginsView: View {
     List {
       LiveSection {
         Text("The admin of this server added these plugins. A plugin you turn on hears what you play and can act for you with what you give it. Turning it off deletes what you gave it.")
-          .font(.subheadline)
+          .liveText(.text)
           .foregroundStyle(.secondary)
         if let error = model.error {
           Label { Text(verbatim: error) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
@@ -55,15 +55,15 @@ struct LiveAccountPluginsView: View {
       get: { plugin.enabled },
       set: { if $0 { turningOn = plugin } else { turningOff = plugin } }
     )) {
-      HStack(spacing: 12) {
+      HStack(spacing: LiveSpace.small) {
         icon(plugin)
           .frame(width: 36, height: 36)
-          .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: plugin.name)
           if !plugin.description.isEmpty {
-            Text(verbatim: plugin.description).font(.footnote).foregroundStyle(.secondary)
+            Text(verbatim: plugin.description).liveText(.detail).foregroundStyle(.secondary)
           }
         }
       }

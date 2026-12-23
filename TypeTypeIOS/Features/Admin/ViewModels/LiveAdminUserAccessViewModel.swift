@@ -97,6 +97,6 @@ final class LiveAdminUserAccessViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "This user's access could not be updated."
+      ?? String(localized: "This user's access could not be updated.")
   }
 }

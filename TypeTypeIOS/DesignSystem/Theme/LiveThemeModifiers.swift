@@ -21,8 +21,8 @@ struct LiveChipButtonStyle: ButtonStyle {
       .foregroundStyle(foreground)
       .lineLimit(1)
       .minimumScaleFactor(0.8)
-      .padding(.horizontal, 14)
-      .padding(.vertical, 6)
+      .padding(.horizontal, LiveSpace.small)
+      .padding(.vertical, LiveSpace.tight)
       .frame(minHeight: minHeight)
       .background {
         if #available(iOS 26.0, *), !isFilled {
@@ -69,7 +69,7 @@ extension View {
   // Plain lists paint a system fill behind their headers: the page colour goes edge to edge to cover it.
   func liveThemedListHeader() -> some View {
     padding(.horizontal, 20)
-      .padding(.vertical, 6)
+      .padding(.vertical, LiveSpace.tight)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(ThemeRowFill())
       .listRowInsets(EdgeInsets())
@@ -81,6 +81,7 @@ private struct LiveThemedListModifier: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .tint(palette.accent)
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
       .background(palette.rowBackground)
@@ -109,11 +110,6 @@ extension View {
 
   // iOS 26 paints its own fill under control rows, above listRowBackground: the row colour bleeds past the insets to
   // cover it.
-  func liveRowFill() -> some View {
-    frame(maxWidth: .infinity, minHeight: 44)
-      .background(ThemeRowFill().padding(.horizontal, -20))
-      .liveRowBackground()
-  }
 }
 
 extension Color {
@@ -140,6 +136,7 @@ private struct LiveGroupedListModifier: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .tint(palette.accent)
       .listStyle(.insetGrouped)
       .scrollContentBackground(.hidden)
       .background(palette.background)
@@ -153,7 +150,7 @@ extension View {
 
   func liveGlassChip() -> some View {
     padding(.horizontal, 10)
-      .padding(.vertical, 5)
+      .padding(.vertical, LiveSpace.hair)
       .background(LiveGlassFill(shape: Capsule(style: .continuous), opacity: 0.5))
   }
 }

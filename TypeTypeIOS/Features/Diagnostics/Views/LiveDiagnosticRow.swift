@@ -2,16 +2,15 @@ import SwiftUI
 import UIKit
 
 struct LiveDiagnosticRow: View {
-  @Environment(\.themePalette) private var palette
   let entry: LiveDiagnosticEntry
   @Binding var copiedRequestID: String?
 
   private var status: String {
-    entry.statusCode.map(String.init) ?? "Network"
+    entry.statusCode.map(String.init) ?? String(localized: "Network")
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 5) {
+    VStack(alignment: .leading, spacing: LiveSpace.hair) {
       HStack(alignment: .firstTextBaseline) {
         Text("\(entry.method) \(entry.route)")
           .font(.subheadline.weight(.semibold).monospaced())
@@ -24,11 +23,11 @@ struct LiveDiagnosticRow: View {
       Text(
         "\(entry.durationMilliseconds) ms · \(entry.timestamp.formatted(date: .abbreviated, time: .standard))"
       )
-      .font(.caption)
+      .liveText(.detail)
       .foregroundStyle(.secondary)
       requestIDButton
     }
-    .padding(.vertical, 4)
+    .padding(.vertical, LiveSpace.hair)
   }
 
   @ViewBuilder private var requestIDButton: some View {
@@ -47,7 +46,7 @@ struct LiveDiagnosticRow: View {
           .lineLimit(1)
       }
       .buttonStyle(.plain)
-      .foregroundStyle(palette.accent)
+      .foregroundStyle(.secondary)
       .accessibilityLabel("Copy request ID \(requestID)")
     }
   }

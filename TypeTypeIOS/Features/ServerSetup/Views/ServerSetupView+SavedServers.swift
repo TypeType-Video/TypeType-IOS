@@ -2,71 +2,35 @@ import SwiftUI
 
 extension ServerSetupView {
   var savedServers: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text("Saved instances")
-        .font(.headline)
-
+    VStack(alignment: .leading, spacing: 0) {
+      Text("Saved instances").livePageSectionTitle()
       ForEach(coordinator.servers) { server in
-        HStack(spacing: 12) {
-          Button {
-            Task {
-              await coordinator.selectServer(server)
-            }
-          } label: {
-            HStack(spacing: 12) {
-              Image(systemName: "server.rack")
-                .font(.title3)
-                .foregroundStyle(palette.accent)
-                .frame(width: 32)
-              VStack(alignment: .leading, spacing: 3) {
-                Text(server.name)
-                  .font(.subheadline.weight(.semibold))
-                  .foregroundStyle(.primary)
-                Text(server.baseURLString)
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
-                  .lineLimit(1)
-              }
-              Spacer()
-              Image(systemName: "chevron.right")
-                .font(.caption.bold())
-                .foregroundStyle(.tertiary)
-            }
-            .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-
+        HStack(spacing: LiveSpace.small) {
+          Button { Task { await coordinator.selectServer(server) } } label: { row(server) }
+            .buttonStyle(.plain)
           Menu {
-            Button(role: .destructive) {
-              pendingRemoval = server
-            } label: {
-              Label("Remove instance", systemImage: "trash")
-            }
+            Button("Remove instance", systemImage: "trash", role: .destructive) { pendingRemoval = server }
           } label: {
-            Image(systemName: "ellipsis.circle")
-              .font(.title3)
+            Image(systemName: "ellipsis")
               .foregroundStyle(.secondary)
+              .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
+              .contentShape(Rectangle())
           }
+          .tint(.secondary)
+          .padding(.trailing, -LiveSpace.small)
           .accessibilityLabel("Options for \(server.name)")
-        }
-
-        if server.id != coordinator.servers.last?.id {
-          Divider()
         }
       }
     }
-    .liveCard()
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
-}
 
-extension View {
-  func liveCard() -> some View {
-    padding(20)
-      .background(.regularMaterial)
-      .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .strokeBorder(.primary.opacity(0.1))
-      }
+  private func row(_ server: ServerProfile) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(verbatim: server.name).liveText(.strong)
+      Text(verbatim: server.baseURL?.host() ?? server.baseURLString).liveText(.detail).foregroundStyle(.secondary).lineLimit(1)
+    }
+    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+    .contentShape(Rectangle())
   }
 }

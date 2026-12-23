@@ -18,7 +18,7 @@ struct LiveDiagnosticsView: View {
         Text(
           "Recent requests are stored only on this device. Routes are sanitized and never include query values, media URLs, tokens, or passwords."
         )
-        .font(.subheadline)
+        .liveText(.text)
         .foregroundStyle(.secondary)
       }
 
@@ -32,13 +32,9 @@ struct LiveDiagnosticsView: View {
         }
       } else if entries.isEmpty {
         LiveSection {
-          ContentUnavailableView(
-            "No diagnostics yet",
-            systemImage: "checkmark.shield",
-            description: Text(
+          LivePageNotice(.empty, title: "No diagnostics yet", message: Text(
               "Requests made to this TypeType instance will appear here."
-            )
-          ).liveThemedEmptyState()
+            ))
         }
       } else {
         LiveSection {
@@ -60,12 +56,14 @@ struct LiveDiagnosticsView: View {
           ShareLink(item: report) {
             Image(systemName: "square.and.arrow.up")
           }
+          .tint(.primary)
           .accessibilityLabel("Share diagnostics")
           Button(role: .destructive) {
             confirmsClear = true
           } label: {
             Image(systemName: "trash")
           }
+          .tint(.primary)
           .accessibilityLabel("Clear diagnostics")
           .liveConfirmPopover(
             isPresented: $confirmsClear,

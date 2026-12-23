@@ -43,12 +43,12 @@ struct LiveCommentsSectionView: View, Equatable {
   private var content: some View {
     switch viewModel.state {
     case .idle, .loading:
-      VStack(alignment: .leading, spacing: 14) {
+      VStack(alignment: .leading, spacing: LiveSpace.small) {
         ForEach(0..<4, id: \.self) { _ in
-          HStack(alignment: .top, spacing: 10) {
-            TypeTypeSkeleton(cornerRadius: 18)
+          HStack(alignment: .top, spacing: LiveSpace.small) {
+            TypeTypeSkeleton(cornerRadius: LiveRadius.card)
               .frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: LiveSpace.tight) {
               TypeTypeSkeleton(cornerRadius: 4)
                 .frame(width: 120, height: 10)
               TypeTypeSkeleton(cornerRadius: 4)
@@ -60,7 +60,7 @@ struct LiveCommentsSectionView: View, Equatable {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.top, 4)
+      .padding(.top, LiveSpace.hair)
       .accessibilityLabel("Loading comments")
     case .hidden:
       statusCard(
@@ -96,7 +96,7 @@ struct LiveCommentsSectionView: View, Equatable {
           systemImage: "bubble.left"
         )
       } else {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: LiveSpace.small) {
           searchField
           if search.isActive {
             searchResults

@@ -36,7 +36,8 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
     } catch is CancellationError {
       return
     } catch {
-      errorMessage = text(for: error)
+      // Nobody asked for this read: a message over the video would interrupt for nothing. The signs stay neutral.
+      isInWatchLater = false
     }
     isLoading = false
   }
@@ -54,11 +55,11 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
       if isInWatchLater {
         try await library.removeWatchLater(videoURL: video.url)
         isInWatchLater = false
-        message = "Removed from Watch later"
+        message = String(localized: "Removed from Watch later")
       } else {
         _ = try await library.addWatchLater(video: video)
         isInWatchLater = true
-        message = "Saved to Watch later"
+        message = String(localized: "Saved to Watch later")
       }
     }
   }
@@ -82,6 +83,6 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The library could not be updated."
+      ?? String(localized: "The library could not be updated.")
   }
 }

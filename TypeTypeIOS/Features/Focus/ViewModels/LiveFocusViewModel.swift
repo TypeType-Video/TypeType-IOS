@@ -25,12 +25,13 @@ final class LiveFocusViewModel: ObservableObject {
   func load() async {
     async let loadedGroups = try? subscriptions.groups()
     do {
-      settings = try await service.settings()
+      let loaded = try await service.settings()
+      groups = await loadedGroups ?? []
+      settings = loaded
       error = nil
     } catch {
       self.error = LiveUserError(error).message ?? String(localized: "Focus could not be loaded.")
     }
-    groups = await loadedGroups ?? []
   }
 
   func setEntertainment(_ id: String) async { await change(LiveFocusRequest(enabled: false, entertainmentGroupID: id)) }

@@ -3,7 +3,7 @@ import Foundation
 struct LivePortabilityNoopService: LivePortabilityServiceProtocol {
   struct Unavailable: LocalizedError {
     var errorDescription: String {
-      "Portability is unavailable in this context."
+      String(localized: "Portability is unavailable in this context.")
     }
   }
 

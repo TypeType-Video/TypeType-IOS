@@ -42,25 +42,12 @@ struct LiveAdminUsersView: View {
     case .idle, .loading:
       TypeTypeSkeletonList(layout: .settings, count: 8)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Users unavailable", systemImage: "person.3")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Users unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       List {
         LiveSection {
           ForEach(viewModel.users) { user in
-            Button {
-              selectedUser = user
-            } label: {
-              LiveAdminUserRow(user: user)
-            }
-            .buttonStyle(.plain)
+            LiveAdminLinkRow(action: { selectedUser = user }) { LiveAdminUserRow(user: user) }
           }
           LiveIncrementalLoadingTrigger(
             canLoadMore: viewModel.canLoadMore,
@@ -72,8 +59,7 @@ struct LiveAdminUsersView: View {
           }
         } header: { Text("\(viewModel.total) users").liveSectionHeader() }
       }
-        .liveGroupedList()
-      .listStyle(.plain)
+      .liveGroupedList()
       .refreshable { await viewModel.reload() }
     }
   }

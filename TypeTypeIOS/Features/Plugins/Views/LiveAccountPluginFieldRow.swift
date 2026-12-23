@@ -17,7 +17,7 @@ struct LiveAccountPluginFieldRow: View {
     case .secret:
       secret
     case .text:
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
         label
         input(TextField(text: $text) { Text(verbatim: field.label) })
           .onAppear { text = saved }
@@ -33,28 +33,33 @@ struct LiveAccountPluginFieldRow: View {
 
   // A secret never comes back from the server: the field only knows whether one is stored, and stays empty.
   private var secret: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       label
       input(SecureField(text: $text, prompt: stored ? Text("Saved, type to replace it") : nil) { Text(verbatim: field.label) })
         .textContentType(.oneTimeCode)
         .disabled(!plugin.canStoreSecrets)
         .onChange(of: text) { _, value in if value.count > 4_096 { text = String(value.prefix(4_096)) } }
-      HStack(spacing: 24) {
-        Spacer()
-        if stored {
-          Button("Clear") { save(.none) }
-            .buttonStyle(.borderless)
-            .disabled(model.isSaving)
-            .accessibilityHint(Text("Deletes the saved value of \(field.label)"))
-        }
-        saveButton(enabled: plugin.canStoreSecrets && !text.isEmpty) {
-          save(.text(text))
-          text = ""
-        }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: LiveSpace.wide) { secretButtons }
+        VStack(alignment: .trailing, spacing: LiveSpace.small) { secretButtons }
       }
+      .frame(maxWidth: .infinity, alignment: .trailing)
       if !plugin.canStoreSecrets {
-        Text(verbatim: LiveAccountPluginsModel.secretsUnavailable).font(.footnote)
+        Text(verbatim: LiveAccountPluginsModel.secretsUnavailable).liveText(.detail)
       }
+    }
+  }
+
+  @ViewBuilder private var secretButtons: some View {
+    if stored {
+      Button("Clear") { save(.none) }
+        .buttonStyle(.borderless)
+        .disabled(model.isSaving)
+        .accessibilityHint(Text("Deletes the saved value of \(field.label)"))
+    }
+    saveButton(enabled: plugin.canStoreSecrets && !text.isEmpty) {
+      save(.text(text))
+      text = ""
     }
   }
 
@@ -62,7 +67,7 @@ struct LiveAccountPluginFieldRow: View {
     VStack(alignment: .leading, spacing: 2) {
       Text(verbatim: field.label)
       if let description = field.description, !description.isEmpty {
-        Text(verbatim: description).font(.footnote).foregroundStyle(.secondary)
+        Text(verbatim: description).liveText(.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
     }
   }
@@ -74,9 +79,9 @@ struct LiveAccountPluginFieldRow: View {
     view
       .autocorrectionDisabled()
       .textInputAutocapitalization(.never)
-      .padding(.horizontal, 12)
+      .padding(.horizontal, LiveSpace.small)
       .frame(minHeight: 44)
-      .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
   }
 
   private func saveButton(enabled: Bool, action: @escaping () -> Void) -> some View {

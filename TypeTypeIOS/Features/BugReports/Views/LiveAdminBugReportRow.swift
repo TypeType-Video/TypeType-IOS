@@ -1,36 +1,27 @@
 import SwiftUI
 
 struct LiveAdminBugReportRow: View {
-  @Environment(\.themePalette) private var palette
   let report: LiveAdminBugReport
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack {
-        Text(report.category.replacingOccurrences(of: "_", with: " ").capitalized)
-          .font(.caption.weight(.semibold))
-        Spacer()
-        Text(report.status.replacingOccurrences(of: "_", with: " ").capitalized)
-          .font(.caption2.weight(.semibold))
-          .foregroundStyle(statusColor)
-      }
-      Text(report.description)
-        .font(.subheadline)
+    VStack(alignment: .leading, spacing: LiveSpace.hair) {
+      Text(verbatim: report.description)
         .lineLimit(3)
-      Text(report.userEmail)
-        .font(.caption)
+      (Text(LiveBugReportWords.status(report.status))
+        .fontWeight(.semibold)
+        .foregroundStyle(isDone ? Color.secondary : Color.primary)
+        + Text(verbatim: " · ")
+        + Text(LiveBugReportWords.category(report.category)))
+      .liveText(.detail)
+      .foregroundStyle(.secondary)
+      Text(verbatim: report.userEmail)
+        .liveText(.detail)
         .foregroundStyle(.secondary)
     }
-    .padding(.vertical, 5)
-    .contentShape(Rectangle())
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
     .accessibilityIdentifier("live.admin.bug-report")
   }
 
-  private var statusColor: Color {
-    switch report.status {
-    case "fixed", "closed": return .green
-    case "in_progress": return .orange
-    default: return palette.accent
-    }
-  }
+  private var isDone: Bool { ["fixed", "closed"].contains(report.status) }
 }

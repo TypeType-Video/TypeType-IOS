@@ -24,22 +24,6 @@ struct LiveHistoryDay: Equatable, Identifiable {
 
   func title(locale: Locale = .current, calendar: Calendar = .current) -> String {
     guard let date else { return String(localized: "Older") }
-    let formatter = DateFormatter()
-    formatter.locale = locale
-    formatter.calendar = calendar
-    guard calendar.isDateInToday(date) || calendar.isDateInYesterday(date) else {
-      let sameYear = calendar.isDate(date, equalTo: .now, toGranularity: .year)
-      formatter.setLocalizedDateFormatFromTemplate(sameYear ? "EEEEdMMMM" : "dMMMMyyyy")
-      return formatter.string(from: date).capitalizingFirstLetter
-    }
-    // The system's own words for today and yesterday.
-    formatter.dateStyle = .medium
-    formatter.timeStyle = .none
-    formatter.doesRelativeDateFormatting = true
-    return formatter.string(from: date).capitalizingFirstLetter
+    return LiveDayTitle.text(for: date, locale: locale, calendar: calendar)
   }
-}
-
-private extension String {
-  var capitalizingFirstLetter: String { prefix(1).localizedUppercase + dropFirst() }
 }

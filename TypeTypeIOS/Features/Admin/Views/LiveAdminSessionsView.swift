@@ -23,26 +23,17 @@ struct LiveAdminSessionsView: View {
     case .idle, .loading:
       TypeTypeSkeletonList(layout: .settings, count: 8)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Sessions unavailable", systemImage: "network.slash")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Sessions unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       if viewModel.sessions.isEmpty {
-        ContentUnavailableView(
-          "No active sessions",
-          systemImage: "dot.radiowaves.left.and.right"
-        ).liveThemedEmptyState()
+        LivePageNotice(.empty, title: "No active sessions")
       } else {
-        List(viewModel.sessions) { session in
-          LiveAdminSessionRow(session: session)
+        List {
+          LiveSection {
+            ForEach(viewModel.sessions) { LiveAdminSessionRow(session: $0) }
+          }
         }
-        .listStyle(.plain)
+        .liveGroupedList()
         .refreshable { await viewModel.reload() }
       }
     }

@@ -14,6 +14,7 @@ final class LivePodcastEpisodesViewModel: ObservableObject {
   @Published private(set) var podcast: LivePodcastItem
   @Published private(set) var episodes: [LiveVideoItem] = []
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
   @Published private(set) var canLoadMore = false
 
   private let service: LiveChannelServiceProtocol
@@ -36,6 +37,7 @@ final class LivePodcastEpisodesViewModel: ObservableObject {
     state = .loading
     nextPage = nil
     canLoadMore = false
+    moreFailed = false
     do {
       let page = try await service.podcastEpisodes(
         url: podcast.url,
@@ -50,10 +52,11 @@ final class LivePodcastEpisodesViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
-    guard canLoadMore, !isLoadingMore else { return }
+  func loadMore(retrying: Bool = false) async {
+    guard canLoadMore, !isLoadingMore, retrying || !moreFailed else { return }
     guard let nextPage, !nextPage.isEmpty else { return }
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await service.podcastEpisodes(
@@ -68,7 +71,7 @@ final class LivePodcastEpisodesViewModel: ObservableObject {
     } catch is CancellationError {
       return
     } catch {
-      canLoadMore = true
+      moreFailed = true
     }
   }
 
@@ -91,6 +94,6 @@ final class LivePodcastEpisodesViewModel: ObservableObject {
 
   private static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Podcast episodes could not be loaded."
+      ?? String(localized: "Podcast episodes could not be loaded.")
   }
 }

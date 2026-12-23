@@ -10,7 +10,7 @@ enum LivePortabilityFailure: LocalizedError {
 
   var errorDescription: String? {
     switch self {
-    case .fileMissing: return "Choose a backup file first."
+    case .fileMissing: return String(localized: "Choose a backup file first.")
     }
   }
 }

@@ -12,9 +12,10 @@ struct LiveHomeView: View {
   @Environment(\.horizontalSizeClass) var horizontalSizeClass
   @Environment(\.dynamicTypeSize) var dynamicTypeSize
   @State var destination: LiveHomeDestination?
-  @State var selectedVideo: LiveVideoItem?
   @State var selectedChannelURL: String?
   @State var selectedShort: LiveVideoItem?
+  @State var isPastHeading = false
+  @State var knownUnreadCount = 0
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -43,18 +44,9 @@ struct LiveHomeView: View {
     NavigationStack {
       content
         .loadsWatchProgress(viewModel.videos)
-        .navigationTitle("Home")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          brandToolbar
-          titleToolbar
-          accountsToolbar
-        }
-        .onChange(of: selectedVideo) { _, video in
-          guard let video else { return }
-          selectedVideo = nil
-          coordinator.dependencies.playbackCoordinator.open(video)
-        }
+        .livePageBar("Home", showsTitle: isPastHeading)
+        .toolbar { accountsToolbar }
+        .liveRoutes()
         .navigationDestination(item: $destination) { destination in
           LiveHomeDestinationView(destination: destination, coordinator: coordinator)
         }
@@ -69,9 +61,19 @@ struct LiveHomeView: View {
         }
     }
     .task {
+      knownUnreadCount = max(knownUnreadCount, notificationCenter.unreadCount)
       await viewModel.loadIfNeeded()
     }
     .task(id: viewModel.selectedServiceID) { await shortsFeed.reload() }
     .accessibilityIdentifier("live.home.screen")
+  }
+
+  func open(_ video: LiveVideoItem) {
+    coordinator.dependencies.playbackCoordinator.open(video)
+  }
+
+  func openChannel(_ url: String) {
+    guard !url.isEmpty else { return }
+    selectedChannelURL = url
   }
 }

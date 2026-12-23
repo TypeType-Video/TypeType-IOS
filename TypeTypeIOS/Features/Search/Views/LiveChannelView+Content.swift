@@ -3,163 +3,130 @@ import SwiftUI
 extension LiveChannelView {
   var content: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 20) {
-        if let channel = viewModel.channel, !channel.bannerURL.isEmpty {
-          LiveChannelBanner(url: channel.banner)
-            .padding(.horizontal, -16)
-            .padding(.top, -16)
-            .padding(.bottom, -28)
-        }
-        if let channel = viewModel.channel {
-          LiveChannelHeaderView(
-            channel: channel,
-            isSubscribed: viewModel.isSubscribed,
-            isChangingSubscription:
-              viewModel.isChangingSubscription,
-            isNotificationsAvailable:
-              viewModel.isNotificationsAvailable,
-            isNotificationsEnabled:
-              viewModel.isNotificationsEnabled,
-            isChangingNotifications:
-              viewModel.isChangingNotifications,
-            onNotifications: {
-              Task { await viewModel.toggleNotifications() }
-            },
-            onSubscription: {
-              Task { await viewModel.toggleSubscription() }
-            }
-          )
-        }
-
-        if let channel = viewModel.channel, managesFamilyList, let service = dependencies.allowedChannelsService {
-          LiveChannelFamilyButton(
-            channelURL: viewModel.channelURL,
-            name: channel.name,
-            avatarURL: channel.avatarURL,
-            service: service
-          )
-        }
-
-        if viewModel.selectedTab == .videos,
-          viewModel.isLoadingPodcasts || !viewModel.podcasts.isEmpty {
-          LiveChannelPodcastsView(
-            podcasts: viewModel.podcasts,
-            isLoading: viewModel.isLoadingPodcasts,
-            canLoadMore: viewModel.canLoadMorePodcasts,
-            onSelect: selectPodcast,
-            onLoadMore: {
-              Task { await viewModel.loadMorePodcasts() }
-            }
-          )
-        }
-
-        LiveChannelControlsView(viewModel: viewModel)
-        stateContent
+      VStack(alignment: .leading, spacing: LiveSpace.regular) {
+        header
+        LiveChannelTabs(viewModel: viewModel)
+          .liveSticksToTop(gutter: LiveSpace.regular)
+          .zIndex(1)
+        if showsPodcasts { podcasts }
+        section
       }
-      .padding(16)
+      .padding(.horizontal, LiveSpace.regular)
+      .padding(.bottom, LiveSpace.wide)
     }
     .background(LiveThemeBackground().ignoresSafeArea())
-    .refreshable {
-      if viewModel.selectedTab.listsPlaylists {
-        await viewModel.loadPlaylists()
-      } else {
-        await viewModel.reloadChannel()
+    .refreshable { await reload() }
+  }
+
+  @ViewBuilder private var header: some View {
+    if let channel = viewModel.channel {
+      VStack(alignment: .leading, spacing: LiveSpace.small) {
+        if !channel.bannerURL.isEmpty {
+          LiveChannelBanner(url: channel.banner)
+            .padding(.horizontal, -LiveSpace.regular)
+            .padding(.bottom, -LiveSpace.section)
+        }
+        LiveChannelHeaderView(channel: channel, viewModel: viewModel)
+        if managesFamilyList, let service = dependencies.allowedChannelsService {
+          LiveChannelFamilyButton(
+            channelURL: viewModel.channelURL, name: channel.name, avatarURL: channel.avatarURL, service: service
+          )
+        }
       }
+      .background(alignment: .top) { LiveChannelLight(url: channel.bannerURL.isEmpty ? channel.avatar : channel.banner) }
+      .onGeometryChange(for: Bool.self) {
+        $0.frame(in: .scrollView(axis: .vertical)).maxY < LiveTarget.minimum
+      } action: { isPastHeader = $0 }
     }
   }
 
-  @ViewBuilder
-  private var stateContent: some View {
-    if viewModel.selectedTab == .posts {
-      LiveChannelPostsView(channelURL: viewModel.channelURL, service: viewModel.channelService, onOpenURL: routeLink)
+  private var showsPodcasts: Bool { viewModel.selectedTab == .playlists && !viewModel.podcasts.isEmpty }
+
+  private var podcasts: some View {
+    LiveChannelPodcastsView(
+      podcasts: viewModel.podcasts,
+      isLoading: viewModel.isLoadingPodcasts,
+      canLoadMore: viewModel.canLoadMorePodcasts,
+      hasFailed: viewModel.morePodcastsFailed,
+      onSelect: { selectedPodcast = $0 },
+      onLoadMore: { retrying in Task { await viewModel.loadMorePodcasts(retrying: retrying) } }
+    )
+  }
+
+  private func reload() async {
+    if viewModel.selectedTab.listsPlaylists {
+      await viewModel.loadPlaylists()
     } else {
-      channelStateContent
+      await viewModel.reloadChannel()
     }
   }
 
-  @ViewBuilder
-  private var channelStateContent: some View {
-    switch viewModel.state {
-    case .idle, .loading:
-      TypeTypeSkeletonList(layout: .cards, count: 3, scrolls: false)
-    case let .failed(message):
-      ContentUnavailableView {
-        LiveReactionLabel("Channel unavailable")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task {
-            if viewModel.selectedTab.listsPlaylists {
-              await viewModel.loadPlaylists()
-            } else {
-              await viewModel.reloadChannel()
-            }
-          }
-        }
-      }
-    case .empty:
-      ContentUnavailableView(
-        emptyTitle,
-        systemImage: emptySystemImage,
-        description: Text(emptyDescription)
-      ).liveThemedEmptyState()
-      .padding(.vertical, 50)
-    case .loaded:
-      if viewModel.selectedTab == .about {
-        aboutContent
-      } else {
-        loadedContent
+  @ViewBuilder private var section: some View {
+    if viewModel.selectedTab == .posts {
+      LiveChannelPostsView(
+        channelURL: viewModel.channelURL, service: viewModel.channelService, onOpenURL: dependencies.linkRouter.open
+      )
+    } else {
+      switch viewModel.state {
+      case .idle, .loading:
+        TypeTypeSkeletonList(layout: .rows, count: 5, scrolls: false) { Task { await reload() } }
+      case let .failed(message):
+        LivePageNotice.failure("Channel unavailable", message: message) { Task { await reload() } }
+      case .empty where showsPodcasts:
+        EmptyView()
+      case .empty:
+        LivePageNotice(
+          .empty, title: viewModel.selectedTab == .playlists ? "No playlists" : viewModel.selectedTab == .courses ? "No courses" : "No videos",
+          message: Text("This channel has no content in the selected section.")
+        )
+      case .loaded:
+        if viewModel.selectedTab == .about { about } else { list }
       }
     }
   }
 
-  private var loadedContent: some View {
-    LazyVGrid(
-      columns: [
-        GridItem(
-          .adaptive(minimum: 300, maximum: 520),
-          spacing: 20,
-          alignment: .top
-        ),
-      ],
-      alignment: .leading,
-      spacing: 24
-    ) {
+  @ViewBuilder private var list: some View {
+    Group {
       if viewModel.selectedTab.listsPlaylists {
-        ForEach(viewModel.playlists) { playlist in
-          LiveSearchPlaylistCard(playlist: playlist) {
-            selectedPlaylist = playlist
-          }
-        }
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: 150, maximum: 230), spacing: LiveSpace.regular, alignment: .top)],
+          alignment: .leading, spacing: LiveSpace.wide
+        ) { ForEach(viewModel.playlists, content: playlist) }
       } else {
-        LiveHiddenVideosReader(dependencies.hiddenVideos) { hidden in
-          ForEach(hidden.visible(viewModel.videos)) { video in
-            LiveVideoCard(
-              video: video,
-              deArrowStore: dependencies.deArrowStore,
-              action: { selectedVideo = video }
-            )
-            .liveVideoQuickActions(
-              video: video,
-              dependencies: dependencies
-            )
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: 300, maximum: 520), spacing: LiveSpace.wide, alignment: .top)],
+          alignment: .leading, spacing: LiveSpace.regular
+        ) {
+          LiveHiddenVideosReader(dependencies.hiddenVideos) { hidden in
+            ForEach(hidden.visible(viewModel.videos), content: video)
           }
         }
       }
+    }
+    LazyVStack {
       LiveIncrementalLoadingTrigger(
         canLoadMore: viewModel.canLoadMore,
         isLoading: viewModel.isLoadingMore,
+        hasFailed: viewModel.moreFailed,
         label: "Loading more channel content",
-        identifier: "live.channel.loading-more"
+        identifier: "live.channel.loading-more",
+        retry: { Task { await viewModel.loadMore(retrying: true) } }
       ) {
         Task { await viewModel.loadMore() }
       }
     }
   }
 
-  private func selectPodcast(_ podcast: LivePodcastItem) {
-    selectedPodcast = podcast
+  private func video(_ video: LiveVideoItem) -> some View {
+    LiveVideoCard(video: video, format: .row, showsChannel: false, deArrowStore: dependencies.deArrowStore) {
+      dependencies.playbackCoordinator.open(video)
+    }
+    .liveVideoQuickActions(video: video, dependencies: dependencies)
   }
 
+  private func playlist(_ playlist: LivePlaylistResult) -> some View {
+    LivePlaylistCard(
+      title: playlist.title, cover: playlist.thumbnail, count: Int(playlist.streamCount), identifier: "live.channel.playlist"
+    ) { dependencies.linkRouter.show(.playlist(playlist)) }
+  }
 }

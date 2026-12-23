@@ -12,6 +12,7 @@ final class LiveChannelPostsViewModel: ObservableObject {
   @Published private(set) var state = State.loading
   @Published private(set) var posts: [LiveCommunityPost] = []
   @Published private(set) var isLoadingMore = false
+  @Published private(set) var moreFailed = false
 
   private let channelURL: String
   private let service: LiveChannelServiceProtocol
@@ -29,6 +30,7 @@ final class LiveChannelPostsViewModel: ObservableObject {
     generation += 1
     let current = generation
     state = .loading
+    moreFailed = false
     do {
       let page = try await service.posts(url: channelURL, nextPage: nil)
       guard current == generation else { return }
@@ -43,10 +45,11 @@ final class LiveChannelPostsViewModel: ObservableObject {
     }
   }
 
-  func loadMore() async {
-    guard !isLoadingMore, let nextPage else { return }
+  func loadMore(retrying: Bool = false) async {
+    guard !isLoadingMore, retrying || !moreFailed, let nextPage else { return }
     let current = generation
     isLoadingMore = true
+    moreFailed = false
     defer { isLoadingMore = false }
     do {
       let page = try await service.posts(url: channelURL, nextPage: nextPage)
@@ -57,7 +60,7 @@ final class LiveChannelPostsViewModel: ObservableObject {
       return
     } catch {
       guard current == generation else { return }
-      self.nextPage = nil
+      moreFailed = true
     }
   }
 
