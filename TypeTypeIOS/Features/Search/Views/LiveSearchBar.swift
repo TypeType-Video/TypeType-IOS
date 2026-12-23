@@ -7,41 +7,31 @@ struct LiveSearchBar: View {
   let onSubmit: () -> Void
 
   var body: some View {
-    HStack(spacing: 10) {
-      HStack(spacing: 8) {
-        Image(systemName: "magnifyingglass")
-          .foregroundStyle(.secondary)
-          .accessibilityHidden(true)
-        TextField("Videos, channels, playlists", text: $viewModel.query)
-          .focused(isFocused)
-          .submitLabel(.search)
-          .onSubmit(onSubmit)
-          .autocorrectionDisabled()
-          .textInputAutocapitalization(.never)
-          .accessibilityLabel(Text("Search"))
-          .accessibilityIdentifier("live.search.field")
-        if !viewModel.query.isEmpty {
-          Button {
-            viewModel.query = ""
-            viewModel.queryDidChange()
-          } label: {
-            Image(systemName: "xmark.circle.fill")
-              .foregroundStyle(.secondary)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel(Text("Clear search"))
-        }
+    HStack(spacing: LiveSpace.tight) {
+      LiveSearchField(prompt: "Videos, channels, playlists", text: $viewModel.query, focus: isFocused, onSubmit: onSubmit)
+      if viewModel.services.count > 1 { serviceMenu }
+      // The keyboard covers the tabs: there has to be a way out of it.
+      if isFocused.wrappedValue {
+        Button("Cancel") { isFocused.wrappedValue = false }
+          .liveText(.body)
+          .frame(minHeight: LiveTarget.minimum)
+          .transition(.opacity.combined(with: .move(edge: .trailing)))
+          .accessibilityIdentifier("live.search.cancel")
       }
-      .padding(.horizontal, 12)
-      .frame(height: 44)
-      .background(palette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-      if viewModel.services.count > 1 {
-        serviceMenu
+      if offersFilters {
+        LiveSearchFilterMenu(viewModel: viewModel)
+          .transition(.opacity.combined(with: .scale(scale: 0.8)))
       }
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 8)
+    .padding(.horizontal, LiveSpace.regular)
+    .padding(.vertical, LiveSpace.tight)
+    .liveMotion(.quick, value: offersFilters)
+    .liveMotion(.quick, value: isFocused.wrappedValue)
+  }
+
+  private var offersFilters: Bool {
+    guard !viewModel.submittedQuery.isEmpty, !isFocused.wrappedValue else { return false }
+    return viewModel.state == .loaded || viewModel.state == .empty
   }
 
   private var serviceMenu: some View {
@@ -57,18 +47,11 @@ struct LiveSearchBar: View {
       }
       .pickerStyle(.inline)
     } label: {
-      HStack(spacing: 4) {
-        if let selectedService {
-          LiveServiceLogo(service: selectedService)
-        }
-        Image(systemName: "chevron.down")
-          .font(.caption2.weight(.bold))
-          .foregroundStyle(.secondary)
+      Group {
+        if let selectedService { LiveServiceLogo(service: selectedService) }
       }
-      .foregroundStyle(palette.accent)
-      .padding(.horizontal, 12)
-      .frame(height: 44)
-      .background(palette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
+      .background(palette.groupedSurface, in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
     }
     .accessibilityLabel(Text("Service"))
     .accessibilityValue(Text(verbatim: selectedService?.name ?? ""))
