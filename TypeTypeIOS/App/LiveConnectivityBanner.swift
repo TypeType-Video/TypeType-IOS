@@ -1,53 +1,44 @@
 import SwiftUI
 
+// One quiet line above every page while the network or the instance is away.
 struct LiveConnectivityBanner: View {
   let instanceUnavailable: Bool
   let onOpenDownloads: () -> Void
   let onRetry: () -> Void
+  @Environment(\.verticalSizeClass) private var heightClass
+  @Environment(\.themePalette) private var palette
 
   var body: some View {
-    HStack(spacing: 10) {
-      Image(
-        systemName: instanceUnavailable
-          ? "server.rack"
-          : "wifi.slash"
-      )
-        .foregroundStyle(.orange)
-
-      VStack(alignment: .leading, spacing: 1) {
-        Text(
-          instanceUnavailable
-            ? "Instance unavailable"
-            : "No network connection"
-        )
-          .font(.subheadline.weight(.semibold))
+    if heightClass != .compact {
+      HStack(spacing: LiveSpace.tight) {
+        LiveLittleTelevision(state: instanceUnavailable ? .snow : .unplugged, size: 26)
+        Text(instanceUnavailable ? "Instance unavailable" : "You are offline")
+          .liveText(.strong)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+          .frame(maxWidth: .infinity, alignment: .leading)
           .accessibilityIdentifier("live.connectivity.banner")
-        Text("Downloaded media stays available.")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
-
-      Spacer(minLength: 4)
-
-      Button("Downloads", action: onOpenDownloads)
-        .liveProminentButton()
-        .controlSize(.small)
-
-      if instanceUnavailable {
-        Button(action: onRetry) {
-          Image(systemName: "arrow.clockwise")
+        if instanceUnavailable {
+          button("Try again", action: onRetry).accessibilityLabel("Retry instance connection")
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .accessibilityLabel("Retry instance connection")
+        button("Downloads", action: onOpenDownloads)
       }
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      .padding(.horizontal, LiveSpace.regular)
+      .background { palette.surface.ignoresSafeArea(edges: .top) }
+      .accessibilityElement(children: .contain)
     }
-    .padding(.horizontal, 12)
-    .padding(.vertical, 8)
-    .background(.bar)
-    .overlay(alignment: .bottom) {
-      Divider()
+  }
+
+  private func button(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Text(title)
+        .liveText(.strong)
+        .foregroundStyle(palette.accent)
+        .padding(.horizontal, LiveSpace.tight)
+        .frame(minHeight: LiveTarget.minimum)
+        .contentShape(Rectangle())
     }
-    .accessibilityElement(children: .contain)
+    .buttonStyle(.plain)
   }
 }

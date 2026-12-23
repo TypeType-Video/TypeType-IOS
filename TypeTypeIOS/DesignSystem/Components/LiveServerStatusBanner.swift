@@ -5,7 +5,7 @@ struct LiveServerStatusBanner: View {
 
   var body: some View {
     if let message = monitor.message {
-      HStack(spacing: 8) {
+      HStack(spacing: LiveSpace.tight) {
         if monitor.isWaiting {
           ProgressView().controlSize(.small).tint(.white)
         } else if monitor.status.notice != nil {
@@ -13,14 +13,14 @@ struct LiveServerStatusBanner: View {
         } else {
           Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         }
-        Text(verbatim: message).font(.footnote.weight(.medium)).multilineTextAlignment(.leading)
+        Text(verbatim: message).liveText(.detail).fontWeight(.semibold).multilineTextAlignment(.leading)
       }
       .foregroundStyle(.white)
-      .padding(.horizontal, 14)
-      .padding(.vertical, 9)
+      .padding(.horizontal, LiveSpace.small)
+      .padding(.vertical, LiveSpace.tight)
       .background(Color.black.opacity(0.85), in: Capsule())
       .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
-      .padding(.horizontal, 16)
+      .padding(.horizontal, LiveSpace.regular)
       .transition(.move(edge: .top).combined(with: .opacity))
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.updatesFrequently)
