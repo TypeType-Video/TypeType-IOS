@@ -3,7 +3,7 @@ import SwiftUI
 extension Text {
   func liveSettingsFooter() -> some View {
     self
-      .font(.footnote)
+      .liveText(.detail)
       .foregroundStyle(.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
   }

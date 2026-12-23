@@ -53,7 +53,6 @@ struct LiveOptionMenu<Option: Hashable>: View {
   var body: some View {
     row
       .disabled(disabledReason != nil)
-      .liveRowFill()
   }
 
   @ViewBuilder
@@ -62,7 +61,7 @@ struct LiveOptionMenu<Option: Hashable>: View {
       NavigationLink {
         LiveOptionListPage(title: title, selection: $selection, options: options)
       } label: {
-        HStack(spacing: 12) {
+        HStack(spacing: LiveSpace.small) {
           LiveSettingText(title: LocalizedStringKey(title), detail: disabledReason ?? help)
           Spacer(minLength: 8)
           Text(currentLabel)
@@ -71,7 +70,7 @@ struct LiveOptionMenu<Option: Hashable>: View {
         }
       }
     } else {
-      HStack(spacing: 12) {
+      HStack(spacing: LiveSpace.small) {
         LiveSettingText(title: LocalizedStringKey(title), detail: disabledReason ?? help)
         Spacer(minLength: 8)
         Menu {
@@ -84,7 +83,7 @@ struct LiveOptionMenu<Option: Hashable>: View {
           }
           .pickerStyle(.inline)
         } label: {
-          HStack(spacing: 4) {
+          HStack(spacing: LiveSpace.hair) {
             if let icon = currentIcon {
               icon.image
                 .resizable()
@@ -93,11 +92,12 @@ struct LiveOptionMenu<Option: Hashable>: View {
             }
             Text(currentLabel)
             Image(systemName: "chevron.up.chevron.down")
-              .font(.footnote.weight(.semibold))
+              .liveText(.detail).fontWeight(.semibold)
           }
           .lineLimit(1)
           .fixedSize()
         }
+        .tint(.secondary)
         .accessibilityLabel(Text(LocalizedStringKey(title)))
         .accessibilityValue(Text(currentLabel))
       }
@@ -135,7 +135,7 @@ struct LiveSettingText: View {
       Text(title)
       if let detail {
         Text(detail)
-          .font(.footnote)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -163,7 +163,6 @@ struct LiveOptionListPage<Option: Hashable>: View {
               Spacer()
               if options[index].value == selection {
                 Image(systemName: "checkmark")
-                  .foregroundStyle(.tint)
               }
             }
           }

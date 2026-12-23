@@ -3,11 +3,11 @@ import SwiftUI
 extension Text {
   func liveSectionHeader() -> some View {
     self
-      .font(.subheadline.weight(.semibold))
+      .liveText(.strong)
       .textCase(nil)
       .foregroundStyle(.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.top, 4)
-      .padding(.bottom, 6)
+      .padding(.top, LiveSpace.hair)
+      .padding(.bottom, LiveSpace.tight)
   }
 }

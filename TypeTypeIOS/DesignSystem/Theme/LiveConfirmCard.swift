@@ -10,20 +10,20 @@ struct LiveConfirmCard: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      VStack(spacing: 8) {
+      VStack(spacing: LiveSpace.tight) {
         Text(LocalizedStringKey(title))
-          .font(.headline)
+          .liveText(.title)
           .multilineTextAlignment(.center)
         if let message, !message.isEmpty {
           Text(LocalizedStringKey(message))
-            .font(.footnote)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
         }
       }
-      .padding(.horizontal, 20)
-      .padding(.top, 20)
-      .padding(.bottom, 16)
+      .padding(.horizontal, LiveSpace.regular)
+      .padding(.top, LiveSpace.regular)
+      .padding(.bottom, LiveSpace.regular)
 
       Divider()
 
