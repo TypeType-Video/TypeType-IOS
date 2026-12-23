@@ -14,7 +14,7 @@ struct LiveSearchTermRow: View {
         HStack(spacing: LiveSpace.small) {
           Image(systemName: icon)
             .foregroundStyle(.secondary)
-            .frame(width: LiveSpace.wide)
+            .frame(minWidth: LiveSpace.wide)
           text.lineLimit(1)
           Spacer(minLength: 0)
         }
