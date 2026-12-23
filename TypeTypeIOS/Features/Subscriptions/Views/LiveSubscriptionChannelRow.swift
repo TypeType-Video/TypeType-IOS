@@ -9,26 +9,26 @@ struct LiveSubscriptionChannelRow<GroupActions: View>: View {
   @ViewBuilder let groupActions: () -> GroupActions
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       Button(action: onOpen) {
-        HStack(spacing: 12) {
+        HStack(spacing: LiveSpace.small) {
           LiveRemoteImage(url: URL(string: channel.avatarURL))
             .frame(width: 44, height: 44)
             .clipShape(Circle())
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 3) {
             Text(channel.name)
-              .font(.body.weight(.semibold))
+              .liveText(.title)
               .foregroundStyle(.primary)
               .lineLimit(1)
-            HStack(spacing: 5) {
+            HStack(spacing: LiveSpace.hair) {
               if let service {
                 LiveServiceLogo(service: service, size: 13)
               }
               Text(subtitle)
                 .lineLimit(1)
             }
-            .font(.footnote)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
           }
           Spacer(minLength: 0)
@@ -44,7 +44,7 @@ struct LiveSubscriptionChannelRow<GroupActions: View>: View {
         Image(systemName: "ellipsis")
           .font(.body.weight(.semibold))
           .foregroundStyle(.secondary)
-          .frame(width: 32, height: 44)
+          .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)
           .contentShape(Rectangle())
       }
       .accessibilityLabel(Text("More actions for \(channel.name)"))
