@@ -78,8 +78,10 @@ struct LiveServerStatusPill: View {
           .frame(width: 6, height: 6)
         Text(title)
           .liveText(.detail).fontWeight(.semibold)
+          .lineLimit(1)
           .foregroundStyle(.secondary)
       }
+      .fixedSize()
       .padding(.horizontal, LiveSpace.tight)
       .padding(.vertical, 3)
       .background(color.opacity(0.12), in: Capsule())

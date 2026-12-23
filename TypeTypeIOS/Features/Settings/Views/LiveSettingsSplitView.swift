@@ -24,7 +24,7 @@ struct LiveSettingsSplitView: View {
         }
       } else {
         NavigationSplitView {
-          sidebar
+          sidebar.navigationSplitViewColumnWidth(320)
         } detail: {
           NavigationStack { detail }
         }
