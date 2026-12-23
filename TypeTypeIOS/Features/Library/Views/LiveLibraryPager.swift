@@ -39,6 +39,11 @@ struct LiveLibraryPager<Page: View>: View {
         .scrollTargetBehavior(.paging)
         .scrollIndicators(.hidden)
         .scrollPosition(id: $shown)
+        // Pages of a new width leave the scroll between two of them: the open one is asked for again.
+        .onChange(of: proxy.size.width) {
+          shown = nil
+          Task { shown = section }
+        }
         .ignoresSafeArea(.container, edges: .bottom)
       }
     }
