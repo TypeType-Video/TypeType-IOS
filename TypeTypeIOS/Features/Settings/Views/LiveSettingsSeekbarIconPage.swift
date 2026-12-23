@@ -73,7 +73,6 @@ struct LiveSettingsSeekbarIconPage: View {
         Spacer()
         if shown == choice {
           Image(systemName: "checkmark")
-            .foregroundStyle(.tint)
             .accessibilityHidden(true)
         }
       }
@@ -97,7 +96,7 @@ struct LiveSettingsSeekbarIconPage: View {
       if icons.isBusy {
         ProgressView().frame(maxWidth: .infinity, alignment: .leading)
       } else if let failure = icons.failure {
-        Text(Self.message(failure)).font(.footnote).foregroundStyle(.red)
+        Text(Self.message(failure)).liveText(.detail).foregroundStyle(.red)
       } else {
         Text("PNG, JPEG, GIF or WebP, 2 MB at most. GIFs stay animated.").liveSettingsFooter()
       }
@@ -131,7 +130,7 @@ struct LiveSeekbarIconPreview: View {
       ZStack(alignment: .leading) {
         Capsule().fill(.secondary.opacity(0.35)).frame(height: 4)
         Capsule().fill(.tint).frame(width: proxy.size.width * 0.4, height: 4)
-        LiveSeekbarThumb(icon: icon, isScrubbing: false)
+        LiveSeekbarThumb(icon: icon, isScrubbing: false, tint: .primary)
           .offset(x: proxy.size.width * 0.4 - thumb / 2)
       }
       .frame(maxHeight: .infinity)

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct LiveAppearancePreview: View {
   @Environment(\.themePalette) private var palette
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(spacing: 0) {
@@ -18,7 +17,7 @@ struct LiveAppearancePreview: View {
       RoundedRectangle(cornerRadius: 26, style: .continuous)
         .strokeBorder(palette.separator, lineWidth: 1)
     }
-    .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: palette)
+    .liveMotion(.natural, value: palette)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("Preview of the selected appearance"))
     .accessibilityIdentifier("live.settings.appearance.preview")
@@ -27,19 +26,13 @@ struct LiveAppearancePreview: View {
   private var videoCard: some View {
     VStack(alignment: .leading, spacing: 10) {
       ZStack(alignment: .bottomLeading) {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-          .fill(
-            LinearGradient(
-              colors: [palette.accent.opacity(0.85), palette.accent.opacity(0.35)],
-              startPoint: .topLeading,
-              endPoint: .bottomTrailing
-            )
-          )
+        lake
           .overlay {
             Image(systemName: "play.fill")
               .font(.title2)
-              .foregroundStyle(.white.opacity(0.9))
+              .foregroundStyle(.white)
           }
+          .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
         ProgressView(value: 0.42)
           .tint(palette.accent)
           .padding(10)
@@ -66,6 +59,25 @@ struct LiveAppearancePreview: View {
     .background(palette.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
   }
 
+  // The video of the preview keeps its own colours, as real ones do.
+  private var lake: some View {
+    VStack(spacing: 0) {
+      LinearGradient(
+        colors: [Color(red: 0.19, green: 0.18, blue: 0.40), Color(red: 0.72, green: 0.36, blue: 0.45), Color(red: 0.97, green: 0.66, blue: 0.42)],
+        startPoint: .top, endPoint: .bottom
+      )
+      .overlay(alignment: .bottomTrailing) {
+        Circle().fill(Color(red: 1, green: 0.87, blue: 0.66)).frame(width: 44, height: 44).offset(x: -52, y: 20)
+      }
+      .clipped()
+      .frame(maxHeight: .infinity)
+      LinearGradient(
+        colors: [Color(red: 0.60, green: 0.34, blue: 0.44), Color(red: 0.12, green: 0.13, blue: 0.29)], startPoint: .top, endPoint: .bottom
+      )
+      .frame(height: 38)
+    }
+  }
+
   private var tabBar: some View {
     HStack {
       ForEach(Array(Self.tabs.enumerated()), id: \.offset) { index, symbol in
@@ -79,5 +91,5 @@ struct LiveAppearancePreview: View {
     .background(palette.elevatedSurface)
   }
 
-  private static let tabs = ["house.fill", "rectangle.stack", "clock", "ellipsis.circle"]
+  private static let tabs = ["house.fill", "play.square.stack", "dot.radiowaves.left.and.right", "rectangle.stack.badge.play", "magnifyingglass"]
 }

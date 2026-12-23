@@ -40,14 +40,14 @@ struct LiveSettingsSplitView: View {
       LiveSection {
         sidebarRow(.accounts) { LiveSettingsAccountSummary(coordinator: coordinator) }
       }
-      ForEach(Array(coordinator.settingsGroups.enumerated()), id: \.offset) { _, pages in
+      ForEach(coordinator.settingsGroups) { group in
         LiveSection {
-          ForEach(pages) { page in
+          ForEach(group.pages) { page in
             sidebarRow(page) {
               LiveSettingsPageLabel(page: page, downloads: coordinator.dependencies.downloadCenter)
             }
           }
-        }
+        } header: { Text(LocalizedStringKey(group.title)).liveSectionHeader() }
       }
     }
     .liveGroupedList()
@@ -69,7 +69,7 @@ struct LiveSettingsSplitView: View {
   }
 
   private func rowBackground(_ page: LiveSettingsPage) -> Color {
-    selection == page ? palette.accent.opacity(0.16) : palette.rowBackground
+    selection == page ? palette.elevatedSurface : palette.rowBackground
   }
 
   @ViewBuilder
@@ -79,35 +79,11 @@ struct LiveSettingsSplitView: View {
       LiveSettingsDestination(page: page, coordinator: coordinator, viewModel: viewModel, preferences: preferences)
         .id(page)
     case (.failed(let message), _):
-      ContentUnavailableView {
-        Label("Settings unavailable", systemImage: "gear.badge.xmark")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") { Task { await viewModel.reload() } }
-      }
+      LivePageNotice.failure("Settings unavailable", message: message) { Task { await viewModel.reload() } }
     case (.loaded, nil):
-      ContentUnavailableView("Choose a setting", systemImage: "gearshape")
+      LivePageNotice(.empty, title: "Choose a setting")
     default:
       ProgressView()
-    }
-  }
-}
-
-struct LiveSettingsEntry<Label: View>: View {
-  @ObservedObject var coordinator: RootCoordinator
-  @ViewBuilder let label: () -> Label
-  @Environment(\.horizontalSizeClass) private var sizeClass
-
-  var body: some View {
-    if sizeClass == .regular {
-      Button { coordinator.presentsSettings = true } label: { label() }
-    } else {
-      NavigationLink {
-        LiveSettingsView(coordinator: coordinator)
-      } label: {
-        label()
-      }
     }
   }
 }

@@ -15,7 +15,7 @@ struct DemoVideoSettingsView: View {
           )
         }
 
-        Toggle("DeArrow titles and thumbnails", isOn: binding(\.deArrow)).liveRowFill()
+        Toggle("DeArrow titles and thumbnails", isOn: binding(\.deArrow))
 
         if session.preferences.deArrow {
           picker(
@@ -42,9 +42,9 @@ struct DemoVideoSettingsView: View {
       } header: { Text("Community enhancements").liveSectionHeader() }
 
       Section {
-        Toggle("Autoplay next video", isOn: binding(\.autoplay)).liveRowFill()
-        Toggle("Related videos", isOn: binding(\.showsRelated)).liveRowFill()
-        Toggle("Comments and danmaku", isOn: binding(\.loadsComments)).liveRowFill()
+        Toggle("Autoplay next video", isOn: binding(\.autoplay))
+        Toggle("Related videos", isOn: binding(\.showsRelated))
+        Toggle("Comments and danmaku", isOn: binding(\.loadsComments))
       } header: { Text("Watch page").liveSectionHeader() }
     }
     .navigationTitle("Video")

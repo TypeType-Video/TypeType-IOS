@@ -15,7 +15,7 @@ struct DemoPrivacyView: View {
   var body: some View {
     Form {
       Section {
-        Toggle("Watch history tracking", isOn: tracksHistory).liveRowFill()
+        Toggle("Watch history tracking", isOn: tracksHistory)
       } header: { Text("Privacy").liveSectionHeader() }
 
       Section {

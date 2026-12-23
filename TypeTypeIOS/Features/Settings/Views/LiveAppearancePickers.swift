@@ -6,14 +6,14 @@ struct LiveAppearanceThemeTiles: View {
 
   var body: some View {
     ScrollView(.horizontal) {
-      HStack(alignment: .top, spacing: 12) {
+      HStack(alignment: .top, spacing: LiveSpace.small) {
         ForEach(LiveAppearanceTheme.allCases) { theme in
           LiveAppearanceThemeTile(theme: theme, isDark: isDark, isSelected: selection == theme) {
             selection = theme
           }
         }
       }
-      .padding(.vertical, 8)
+      .padding(.vertical, LiveSpace.tight)
     }
     .scrollIndicators(.hidden)
     .accessibilityIdentifier("live.settings.appearance.themes")
@@ -29,11 +29,11 @@ struct LiveAppearanceThemeTile: View {
 
   var body: some View {
     Button(action: select) {
-      VStack(spacing: 6) {
+      VStack(spacing: LiveSpace.tight) {
         LiveAppearanceMiniScreen(theme: theme, isDark: isDark)
           .frame(width: 66, height: 96)
           .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous)
               .strokeBorder(palette.accent, lineWidth: isSelected ? 2.5 : 0)
           }
         Text(theme.title)
@@ -56,10 +56,10 @@ struct LiveAppearanceMiniScreen: View {
 
   var body: some View {
     let preview = ThemePalette(theme: theme, accent: palette.accent, amoled: false, isDark: isDark)
-    return RoundedRectangle(cornerRadius: 12, style: .continuous)
+    return RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous)
       .fill(preview.background)
       .overlay(alignment: .topLeading) {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: LiveSpace.hair) {
           RoundedRectangle(cornerRadius: 4, style: .continuous)
             .fill(preview.groupedSurface)
             .frame(height: 26)
@@ -73,10 +73,10 @@ struct LiveAppearanceMiniScreen: View {
             .fill(preview.accent)
             .frame(width: 22, height: 7)
         }
-        .padding(7)
+        .padding(LiveSpace.tight)
       }
       .overlay {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous)
           .strokeBorder(preview.elevatedSurface, lineWidth: 1)
       }
       .accessibilityHidden(true)
@@ -127,7 +127,7 @@ struct LiveAppearanceAccentDots: View {
         }
       }
     }
-    .padding(.vertical, 8)
+    .padding(.vertical, LiveSpace.tight)
     .accessibilityIdentifier("live.settings.appearance.accent")
   }
 

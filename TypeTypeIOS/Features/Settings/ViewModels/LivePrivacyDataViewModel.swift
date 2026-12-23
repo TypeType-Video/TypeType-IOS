@@ -58,19 +58,19 @@ final class LivePrivacyDataViewModel: ObservableObject {
   }
 
   func clearHistory() async {
-    await perform(success: "Watch history cleared.") {
+    await perform(success: String(localized: "Watch history cleared.")) {
       try await history.clear()
     }
   }
 
   func clearSearchHistory() async {
-    await perform(success: "Search history cleared.") {
+    await perform(success: String(localized: "Search history cleared.")) {
       try await searchHistory.clear()
     }
   }
 
   func unsubscribeAll() async {
-    await perform(success: "All channels unsubscribed.") {
+    await perform(success: String(localized: "All channels unsubscribed.")) {
       for subscription in subscriptions {
         try Task.checkCancellation()
         try await subscriptionService.unsubscribe(
@@ -98,6 +98,6 @@ final class LivePrivacyDataViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Stored data could not be updated."
+      ?? String(localized: "Stored data could not be updated.")
   }
 }

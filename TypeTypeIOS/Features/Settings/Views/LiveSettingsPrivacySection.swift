@@ -30,7 +30,7 @@ struct LiveSettingsSessionSection: View {
 
   var body: some View {
     LiveSection {
-      HStack(spacing: 12) {
+      HStack(spacing: LiveSpace.small) {
         Text("Device name")
           .layoutPriority(1)
         TextField("Device name", text: $name)
@@ -39,7 +39,6 @@ struct LiveSettingsSessionSection: View {
           .submitLabel(.done)
           .onSubmit { save() }
       }
-      .liveRowFill()
     } header: {
       Text("Active session").liveSectionHeader()
     } footer: {

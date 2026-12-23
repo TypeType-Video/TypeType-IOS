@@ -34,9 +34,9 @@ struct LiveSettingsOfflineNotice: View {
     Label {
       VStack(alignment: .leading, spacing: 2) {
         Text("Offline")
-          .font(.headline)
+          .liveText(.title)
         Text("Account settings can be changed again once you are connected.")
-          .font(.footnote)
+          .liveText(.detail)
           .foregroundStyle(.secondary)
       }
     } icon: {

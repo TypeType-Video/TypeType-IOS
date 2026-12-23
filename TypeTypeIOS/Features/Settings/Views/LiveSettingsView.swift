@@ -43,21 +43,13 @@ struct LiveSettingsView: View {
     case .idle, .loading:
       TypeTypeSkeletonList(layout: .settings, count: 9)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Settings unavailable", systemImage: "gear.badge.xmark")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Settings unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       if query.trimmingCharacters(in: .whitespaces).isEmpty {
         settingsList
       } else {
         LiveSettingsSearchResults(
-          results: LiveSettingsSearchIndex.search(query, in: LiveSettingsSearchIndex.entries(pages: coordinator.settingsGroups.flatMap { $0 })),
+          results: LiveSettingsSearchIndex.search(query, in: LiveSettingsSearchIndex.entries(pages: coordinator.settingsGroups.flatMap(\.pages))),
           coordinator: coordinator, viewModel: viewModel, preferences: preferences
         )
       }
@@ -69,23 +61,13 @@ struct LiveSettingsView: View {
       LiveSection {
         LiveSettingsAccountCard(coordinator: coordinator)
       }
-      ForEach(Array(coordinator.settingsGroups.enumerated()), id: \.offset) { index, pages in
-        group(pages, title: LiveSettingsPage.groupTitles[index])
+      ForEach(coordinator.settingsGroups) { group in
+        LiveSection { rows(group.pages) } header: { Text(LocalizedStringKey(group.title)).liveSectionHeader() }
       }
     }
     .contentMargins(.top, 8, for: .scrollContent)
-    .padding(.bottom, playbackCoordinator.showsMiniPlayer ? 82 : 0)
     .liveGroupedList()
     .tint(preferences.preferences.accent)
-  }
-
-  @ViewBuilder
-  private func group(_ pages: [LiveSettingsPage], title: String?) -> some View {
-    if let title {
-      LiveSection { rows(pages) } header: { Text(LocalizedStringKey(title)).liveSectionHeader() }
-    } else {
-      LiveSection { rows(pages) }
-    }
   }
 
   private func rows(_ pages: [LiveSettingsPage]) -> some View {
