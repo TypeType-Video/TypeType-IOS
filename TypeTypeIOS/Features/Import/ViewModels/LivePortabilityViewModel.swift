@@ -82,7 +82,7 @@ final class LivePortabilityViewModel: ObservableObject {
         format.capabilities.contains { $0.directions.contains(mode.rawValue) }
       }
       selectedFormat = formats.first
-      selectedCategories = []
+      selectAll()
       state = .loaded
     } catch {
       state = .failed(message(for: error))
@@ -101,8 +101,13 @@ final class LivePortabilityViewModel: ObservableObject {
 
   func selectFormat(_ format: LivePortabilityFormat) {
     selectedFormat = format
-    selectedCategories = []
+    selectAll()
     job = nil
+  }
+
+  // Everything goes unless told otherwise.
+  func selectAll() {
+    selectedCategories = Set(activeCategories.map(\.rawValue))
   }
 
   func toggle(_ category: LiveTypeTypeBackupCategory) {
@@ -172,7 +177,7 @@ final class LivePortabilityViewModel: ObservableObject {
   func reset() async {
     let oldJob = job
     job = nil
-    selectedCategories = []
+    selectAll()
     selectedFileURL = nil
     selectedFileName = nil
     watchTask?.cancel()

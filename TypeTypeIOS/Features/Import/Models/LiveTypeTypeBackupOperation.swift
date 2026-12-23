@@ -83,6 +83,6 @@ enum LiveTypeTypeBackupOperationError: LocalizedError {
   case cannotCreateStagedFile
 
   var errorDescription: String? {
-    "The backup could not be prepared for restore."
+    String(localized: "The backup could not be prepared for restore.")
   }
 }

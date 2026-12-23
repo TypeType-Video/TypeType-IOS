@@ -19,7 +19,7 @@ extension LivePortabilityView {
           )
         }
         if job.state == .failed {
-          Text(job.errorMessage ?? "The operation failed.")
+          Text(job.errorMessage ?? String(localized: "The operation failed."))
             .foregroundStyle(.red)
         }
       } header: { Text("Job").liveSectionHeader() }
@@ -40,7 +40,7 @@ extension LivePortabilityView {
             VStack(alignment: .leading) {
               Text(issue.message)
               Text("\(issue.count) item(s) · \(issue.code)")
-                .font(.caption)
+                .liveText(.detail)
                 .foregroundStyle(.secondary)
             }
           }

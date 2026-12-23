@@ -19,19 +19,6 @@ struct LivePortabilityView: View {
 
   var body: some View {
     Form {
-      LiveSection {
-        NavigationLink {
-          LiveImportView(service: importService)
-        } label: {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("Import & restore")
-            Text("PipePipe, YouTube Takeout, TypeType backups")
-              .font(.caption)
-              .foregroundStyle(.secondary)
-          }
-        }
-      } header: { Text("Tools").liveSectionHeader() }
-      headerSection
       modeSection
       if jobActive {
         jobSection
@@ -77,28 +64,35 @@ struct LivePortabilityView: View {
     viewModel.job != nil
   }
 
-  private var headerSection: some View {
-    LiveSection {
-      VStack(alignment: .leading, spacing: 6) {
-        Text("Data portability")
-          .font(.headline)
-        Text("Move account data into TypeType or create a backup for another supported app.")
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+  // One question first: bring data in, or take a copy out.
+  private var modeSection: some View {
+    Section {
+      VStack(alignment: .leading, spacing: LiveSpace.small) {
+        Picker("Direction", selection: modeBinding) {
+          ForEach(LivePortabilityViewModel.Mode.allCases) { mode in
+            Text(mode.title).tag(mode)
+          }
+        }
+        .pickerStyle(.segmented)
+        Text(viewModel.mode == .import
+          ? "Brings your subscriptions, playlists and history here from a file."
+          : "Makes a file with your data, to keep or to use elsewhere.")
+          .liveText(.detail)
+          .foregroundStyle(.secondary)
       }
-      .padding(.vertical, 2)
+      .liveBareRow()
     }
   }
 
-  private var modeSection: some View {
+  var otherAppsSection: some View {
     LiveSection {
-      Picker("Direction", selection: modeBinding) {
-        ForEach(LivePortabilityViewModel.Mode.allCases) { mode in
-          Text(mode.title).tag(mode)
-        }
+      NavigationLink {
+        LiveImportView(service: importService)
+      } label: {
+        LiveSettingText(title: "From another app", detail: "PipePipe, YouTube Takeout, TypeType backups")
       }
-      .pickerStyle(.segmented)
-    } header: { Text("Direction").liveSectionHeader() }
+      .accessibilityIdentifier("live.data.import")
+    }
   }
 
   private var errorBinding: Binding<Bool> {
