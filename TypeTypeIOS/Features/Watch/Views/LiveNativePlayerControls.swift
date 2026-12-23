@@ -63,10 +63,7 @@ struct LiveNativePlayerControls: View {
     }
   }
 
-  // AVPlayer has no first-frame flag here: once it drives the page, a seek or a stall keeps the bar readable.
-  private var hasStarted: Bool {
-    controller.nativePlayback?.hasStarted == true || controller.nativePlayback == nil
-  }
+  private var hasStarted: Bool { controller.hasStartedPlaying }
 
   private var corners: some View {
     VStack(spacing: 0) {
