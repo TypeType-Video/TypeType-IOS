@@ -68,7 +68,11 @@ struct LiveSubscriptionsView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     case let .failed(message):
-      LivePageNotice.failure("Subscriptions unavailable", message: message) { Task { await viewModel.reload() } }
+      LiveHeadedNotice(refresh: { await viewModel.reload() }) {
+        LivePageHeading(title: "Subscriptions", hasChoices: false, isPast: $isPastHeading) { EmptyView() }
+      } notice: {
+        LivePageNotice.failure("Subscriptions unavailable", message: message) { Task { await viewModel.reload() } }
+      }
     case .loaded:
       feed
     }

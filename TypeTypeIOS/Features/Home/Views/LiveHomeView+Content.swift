@@ -8,10 +8,12 @@ extension LiveHomeView {
       TypeTypeSkeletonList(layout: .cards) { Task { await viewModel.reload() } }
         .accessibilityIdentifier("live.home.loading")
     case .empty:
-      emptyView
+      LiveHeadedNotice(refresh: refresh) { heading } notice: { emptyView }
     case let .failed(message):
-      LivePageNotice.failure("Recommendations unavailable", message: message) { reload() }
-        .accessibilityIdentifier("live.home.error")
+      LiveHeadedNotice(refresh: refresh) { heading } notice: {
+        LivePageNotice.failure("Recommendations unavailable", message: message) { reload() }
+          .accessibilityIdentifier("live.home.error")
+      }
     case .loaded:
       feed
     }
