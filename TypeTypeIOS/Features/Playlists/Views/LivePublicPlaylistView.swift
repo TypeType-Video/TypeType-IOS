@@ -3,19 +3,12 @@ import SwiftUI
 struct LivePublicPlaylistView: View {
   let dependencies: AppDependencies
   @StateObject var viewModel: LivePublicPlaylistViewModel
-  @State var selectedVideo: LiveVideoItem?
-  @State var selectedChannelURL: String?
+  @State private var isPastHeader = false
 
-  init(
-    playlist: LivePlaylistResult,
-    dependencies: AppDependencies
-  ) {
+  init(playlist: LivePlaylistResult, dependencies: AppDependencies) {
     self.dependencies = dependencies
     _viewModel = StateObject(
-      wrappedValue: LivePublicPlaylistViewModel(
-        playlist: playlist,
-        service: dependencies.playlistsService
-      )
+      wrappedValue: LivePublicPlaylistViewModel(playlist: playlist, service: dependencies.playlistsService)
     )
   }
 
@@ -23,19 +16,8 @@ struct LivePublicPlaylistView: View {
     content
       .liveThemedPage()
       .loadsWatchProgress(viewModel.videos)
-      .navigationTitle("Playlist")
-      .navigationBarTitleDisplayMode(.inline)
-      .onChange(of: selectedVideo) { _, video in
-        guard let video else { return }
-        selectedVideo = nil
-        dependencies.playbackCoordinator.open(video)
-      }
-      .navigationDestination(item: $selectedChannelURL) { channelURL in
-        LiveChannelView(
-          channelURL: channelURL,
-          dependencies: dependencies
-        )
-      }
+      .liveRoutes()
+      .liveAlbumBar(viewModel.playlist.title, showsTitle: isPastHeader)
       .task { await viewModel.prepare() }
       .alert("Playlist", isPresented: errorBinding) {
         Button("OK") { viewModel.dismissError() }
@@ -45,22 +27,13 @@ struct LivePublicPlaylistView: View {
       .accessibilityIdentifier("live.public-playlist.screen")
   }
 
-  @ViewBuilder
-  private var content: some View {
+  @ViewBuilder private var content: some View {
     switch viewModel.state {
     case .idle, .loading:
-      TypeTypeSkeletonList(layout: .rows, count: 8)
+      TypeTypeSkeletonList(layout: .rows, count: 8) { Task { await viewModel.reload() } }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
-      ContentUnavailableView {
-        LiveReactionLabel("Playlist unavailable")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Playlist unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
       loadedContent
     }
@@ -68,102 +41,93 @@ struct LivePublicPlaylistView: View {
 
   private var loadedContent: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 24) {
-        LivePublicPlaylistHeader(
-          playlist: viewModel.playlist,
-          isSaved: viewModel.savedID != nil,
-          isPreparingPlayback: viewModel.isPreparingPlayback,
-          onPlayAll: {
-            startPlayback()
-          },
-          onShuffle: {
-            Task { await startShuffled() }
-          },
-          onToggleSaved: {
-            Task { await viewModel.toggleSaved() }
-          }
-        )
+      // A plain stack: a lazy list inside a lazy stack can lay itself out without end and freeze the page.
+      VStack(alignment: .leading, spacing: LiveSpace.wide) {
+        header
         if viewModel.videos.isEmpty {
-          ContentUnavailableView(
-            "No videos",
-            systemImage: "rectangle.stack"
-          ).liveThemedEmptyState()
-          .frame(maxWidth: .infinity)
-          .padding(.top, 50)
+          LivePageNotice(.empty, title: "No videos")
         } else {
-          LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
-            LiveHiddenVideosReader(dependencies.hiddenVideos) { hidden in
-              ForEach(hidden.visible(viewModel.videos)) { video in
-                LiveVideoCard(
-                  video: video,
-                  deArrowStore: dependencies.deArrowStore,
-                  onChannel: {
-                    guard !video.uploaderURL.isEmpty else { return }
-                    selectedChannelURL = video.uploaderURL
-                  },
-                  action: { startPlayback(from: video) }
-                )
-                .liveVideoQuickActions(
-                  video: video,
-                  dependencies: dependencies,
-                  onOpenChannel: {
-                    guard !video.uploaderURL.isEmpty else { return }
-                    selectedChannelURL = video.uploaderURL
-                  }
-                )
-              }
-            }
-            LiveIncrementalLoadingTrigger(
-              canLoadMore: viewModel.canLoadMore,
-              isLoading: viewModel.isLoadingMore,
-              label: "Loading more playlist videos",
-              identifier: "live.public-playlist.loading-more"
-            ) {
-              Task { await viewModel.loadMore() }
-            }
-          }
+          videos
         }
       }
-      .padding(16)
+      .padding(.horizontal, LiveSpace.regular)
+      .padding(.bottom, LiveSpace.wide)
     }
     .refreshable { await viewModel.reload() }
     .background(LiveThemeBackground().ignoresSafeArea())
   }
 
-  private var columns: [GridItem] {
-    [
-      GridItem(
-        .adaptive(minimum: 330, maximum: 520),
-        spacing: 22,
-        alignment: .top
-      ),
-    ]
+  // The time of a long playlist is known once all its pages are read: until then only the count is shown.
+  private var header: some View {
+    LiveAlbumHeader(
+      title: viewModel.playlist.title, author: viewModel.playlist.uploaderName, cover: viewModel.playlist.thumbnail,
+      count: max(Int(viewModel.playlist.streamCount), viewModel.videos.count),
+      seconds: viewModel.canLoadMore ? 0 : viewModel.videos.reduce(0) { $0 + max($1.duration, 0) },
+      isBusy: viewModel.isPreparingPlayback,
+      isPast: $isPastHeader, onPlay: { play() }, onShuffle: { Task { await shuffle() } }
+    ) {
+      Button { Task { await viewModel.toggleSaved() } } label: {
+        LiveActionButtonLabel(
+          icon: viewModel.savedID == nil ? "bookmark" : "bookmark.fill", title: nil, isActive: viewModel.savedID != nil
+        )
+      }
+      .accessibilityLabel(viewModel.savedID == nil ? "Save" : "Saved")
+      .accessibilityIdentifier("live.public-playlist.save")
+    }
   }
 
-  private var errorBinding: Binding<Bool> {
-    Binding(
-      get: { viewModel.errorMessage != nil },
-      set: { if !$0 { viewModel.dismissError() } }
+  private var videos: some View {
+    LazyVGrid(
+      columns: [GridItem(.adaptive(minimum: 300, maximum: 520), spacing: LiveSpace.wide, alignment: .top)],
+      alignment: .leading, spacing: LiveSpace.regular
+    ) {
+      LiveHiddenVideosReader(dependencies.hiddenVideos) { hidden in
+        ForEach(hidden.visible(viewModel.videos), content: row)
+      }
+      LiveIncrementalLoadingTrigger(
+        canLoadMore: viewModel.canLoadMore,
+        isLoading: viewModel.isLoadingMore,
+        hasFailed: viewModel.moreFailed,
+        label: "Loading more playlist videos",
+        identifier: "live.public-playlist.loading-more",
+        retry: { Task { await viewModel.loadMore(retrying: true) } }
+      ) {
+        Task { await viewModel.loadMore() }
+      }
+    }
+  }
+
+  private func row(_ video: LiveVideoItem) -> some View {
+    LiveVideoCard(
+      video: video, format: .row, deArrowStore: dependencies.deArrowStore,
+      onChannel: { dependencies.openChannel(video.uploaderURL) }, action: { play(from: video) }
+    )
+    .liveVideoQuickActions(
+      video: video, dependencies: dependencies, onOpenChannel: { dependencies.openChannel(video.uploaderURL) }
     )
   }
 
-  private func startPlayback(from video: LiveVideoItem? = nil) {
+  private var errorBinding: Binding<Bool> {
+    Binding(get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.dismissError() } })
+  }
+
+  private func play(from video: LiveVideoItem? = nil) {
     let hidden = dependencies.hiddenVideos
-    selectedVideo = dependencies.playbackCoordinator.startQueue(
+    let first = dependencies.playbackCoordinator.startQueue(
       title: viewModel.playlist.title,
       videos: hidden.visible(viewModel.videos),
       startingAt: video,
       shuffle: false,
       more: viewModel.queueSource(keeping: hidden.visible)
     )
+    if let first { dependencies.playbackCoordinator.open(first) }
   }
 
-  private func startShuffled() async {
+  private func shuffle() async {
     guard let videos = await viewModel.videosForPlayback() else { return }
-    selectedVideo = dependencies.playbackCoordinator.startQueue(
-      title: viewModel.playlist.title,
-      videos: dependencies.hiddenVideos.visible(videos),
-      shuffle: true
+    let first = dependencies.playbackCoordinator.startQueue(
+      title: viewModel.playlist.title, videos: dependencies.hiddenVideos.visible(videos), shuffle: true
     )
+    if let first { dependencies.playbackCoordinator.open(first) }
   }
 }
