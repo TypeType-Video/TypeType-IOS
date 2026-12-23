@@ -19,13 +19,7 @@ struct LiveReportIssueView: View {
     Form {
       if let created = viewModel.created {
         Section {
-          ContentUnavailableView(
-            "Report submitted",
-            systemImage: "checkmark.circle.fill",
-            description: Text(
-              "Reference \(created.id) · \(created.status)"
-            )
-          ).liveThemedEmptyState()
+          LivePageNotice(.done, title: "Report submitted", message: Text("Reference \(created.id) · \(created.status)"))
         }
       } else {
         LiveSection {
@@ -36,6 +30,7 @@ struct LiveReportIssueView: View {
             Text("Interface").tag("ui")
             Text("Functionality").tag("functionality")
           }
+          .tint(.secondary)
           TextField(
             "Describe what happened",
             text: $viewModel.description,
@@ -48,7 +43,9 @@ struct LiveReportIssueView: View {
           )
           .keyboardType(.URL)
           .textInputAutocapitalization(.never)
-        } header: { Text("Issue").liveSectionHeader() }
+        } footer: {
+          Text("Say what you did and what you saw: 20 characters at least.").liveSettingsFooter()
+        }
         Section {
           Button {
             Task { await viewModel.submit() }
@@ -60,6 +57,7 @@ struct LiveReportIssueView: View {
             }
           }
           .liveProminentButton()
+          .liveBareRow()
           .disabled(
             viewModel.description
               .trimmingCharacters(in: .whitespacesAndNewlines)

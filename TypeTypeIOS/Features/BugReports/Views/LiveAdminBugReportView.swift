@@ -36,16 +36,12 @@ struct LiveAdminBugReportView: View {
     case .idle, .loading:
       ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
-      ContentUnavailableView(
-        "Report unavailable",
-        systemImage: "ladybug",
-        description: Text(message)
-      ).liveThemedEmptyState()
+      LivePageNotice(.empty, title: "Report unavailable", message: Text(message))
     case .loaded:
       if let detail = viewModel.detail {
         Form {
           LiveSection {
-            LabeledContent("Category", value: detail.category)
+            LabeledContent("Category") { Text(LiveBugReportWords.category(detail.category)) }
             LabeledContent("User", value: detail.userEmail)
             Text(detail.description)
               .textSelection(.enabled)
@@ -59,22 +55,19 @@ struct LiveAdminBugReportView: View {
             LabeledContent("Client", value: detail.context.userAgent)
             if let videoURL = detail.context.videoURL {
               Text(videoURL)
-                .font(.caption.monospaced())
+                .liveText(.detail).monospaced()
                 .textSelection(.enabled)
             }
           } header: { Text("Context").liveSectionHeader() }
           LiveSection {
             Picker("Status", selection: $viewModel.status) {
-              Text("New").tag("new")
-              Text("Triaged").tag("triaged")
-              Text("In progress").tag("in_progress")
-              Text("Fixed").tag("fixed")
-              Text("Closed").tag("closed")
+              ForEach(LiveBugReportWords.statuses, id: \.self) { Text(LiveBugReportWords.status($0)).tag($0) }
             }
-            Button("Update status") {
-              Task { await viewModel.saveStatus() }
+            .tint(.secondary)
+            if viewModel.status != detail.status {
+              Button("Update status") { Task { await viewModel.saveStatus() } }
+                .disabled(viewModel.isBusy)
             }
-            .disabled(viewModel.isBusy)
           } header: { Text("Workflow").liveSectionHeader() }
           LiveSection {
             if let url = viewModel.githubURL {

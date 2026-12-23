@@ -77,6 +77,6 @@ final class LiveAdminBugReportsViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Bug reports could not be loaded."
+      ?? String(localized: "Bug reports could not be loaded.")
   }
 }

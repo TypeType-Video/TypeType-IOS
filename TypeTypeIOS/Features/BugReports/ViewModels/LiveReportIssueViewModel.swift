@@ -35,7 +35,7 @@ final class LiveReportIssueViewModel: ObservableObject {
       )
     } catch {
       errorMessage = (error as? LocalizedError)?.errorDescription
-        ?? "The report could not be submitted."
+        ?? String(localized: "The report could not be submitted.")
     }
   }
 
