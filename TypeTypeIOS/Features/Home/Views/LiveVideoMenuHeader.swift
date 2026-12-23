@@ -31,6 +31,7 @@ struct LiveVideoMenuHeader: View {
 
 // The four actions people reach for, on one line under the thumb.
 struct LiveVideoMenuTiles: View {
+  let video: LiveVideoItem
   let isInWatchLater: Bool
   let onWatchLater: () -> Void
   let onPlaylist: () -> Void
@@ -45,11 +46,13 @@ struct LiveVideoMenuTiles: View {
     let large = dynamicTypeSize.isAccessibilitySize
     let layout = large ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: LiveSpace.tight))
     layout {
-      tile(isInWatchLater ? "Saved" : "Later", isInWatchLater ? "clock.badge.checkmark" : "clock", action: onWatchLater)
-        .accessibilityLabel(isInWatchLater ? "Remove from Watch later" : "Add to Watch later")
-      tile("Playlist", "rectangle.stack.badge.plus", action: onPlaylist)
-        .accessibilityLabel("Save to playlist")
-      tile("Download", "arrow.down.circle", action: onDownload)
+      if video.belongsToLibrary {
+        tile(isInWatchLater ? "Saved" : "Later", isInWatchLater ? "clock.badge.checkmark" : "clock", action: onWatchLater)
+          .accessibilityLabel(isInWatchLater ? "Remove from Watch later" : "Add to Watch later")
+        tile("Playlist", "rectangle.stack.badge.plus", action: onPlaylist)
+          .accessibilityLabel("Save to playlist")
+      }
+      if video.isDownloadable { tile("Download", "arrow.down.circle", action: onDownload) }
       if shareURL != nil {
         Menu {
           LiveShareLinks(typeTypeURL: shareURL, originalURL: originalURL) { url in

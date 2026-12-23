@@ -86,9 +86,11 @@ struct LiveWatchActions: View {
       .accessibilityLabel("Save")
       .accessibilityIdentifier("live.video.save")
 
-      Button { presentsDownload = true } label: { LiveBareActionLabel(icon: "arrow.down.to.line") }
-        .accessibilityLabel("Download")
-        .accessibilityIdentifier("live.video.download")
+      if video.isDownloadable {
+        Button { presentsDownload = true } label: { LiveBareActionLabel(icon: "arrow.down.to.line") }
+          .accessibilityLabel("Download")
+          .accessibilityIdentifier("live.video.download")
+      }
 
       if let shareURL {
         Menu {

@@ -27,7 +27,7 @@ struct LiveTwitchWatchPage: View {
               VStack(alignment: .leading, spacing: 0) {
                 LiveTwitchWatchHeader(
                   controller: controller, video: video, dependencies: dependencies, linkVisits: linkVisits,
-                  onChannel: onChannel, onLink: link
+                  onRewind: onRewind, onChannel: onChannel, onLink: link
                 )
                 infos
               }
@@ -43,7 +43,7 @@ struct LiveTwitchWatchPage: View {
           playerSpace
           LiveTwitchWatchHeader(
             controller: controller, video: video, dependencies: dependencies, offersQueue: hasChat,
-            linkVisits: linkVisits, onChannel: onChannel, onLink: link
+            linkVisits: linkVisits, onRewind: onRewind, onChannel: onChannel, onLink: link
           )
           if hasChat {
             chat

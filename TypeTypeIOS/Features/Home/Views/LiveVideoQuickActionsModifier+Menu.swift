@@ -6,6 +6,7 @@ extension LiveVideoQuickActionsModifier {
   var quickActions: some View {
     LiveVideoMenuHeader(video: viewModel.video, branding: branding)
     LiveVideoMenuTiles(
+      video: viewModel.video,
       isInWatchLater: viewModel.isInWatchLater,
       onWatchLater: { Task { await viewModel.toggleWatchLater() } },
       onPlaylist: { afterMenu = { presentsPlaylists = true } },
@@ -22,15 +23,17 @@ extension LiveVideoQuickActionsModifier {
 
     LivePlayOnTVButton(video: viewModel.video) { afterMenu = { presentsTVs = true } }
 
-    Button {
-      Task { await viewModel.toggleWatched() }
-    } label: {
-      Label(
-        viewModel.isWatched ? "Mark as unwatched" : "Mark as watched",
-        systemImage: viewModel.isWatched
-          ? "eye.slash"
-          : "checkmark.circle"
-      )
+    if viewModel.video.canBeMarkedWatched {
+      Button {
+        Task { await viewModel.toggleWatched() }
+      } label: {
+        Label(
+          viewModel.isWatched ? "Mark as unwatched" : "Mark as watched",
+          systemImage: viewModel.isWatched
+            ? "eye.slash"
+            : "checkmark.circle"
+        )
+      }
     }
 
     if let onOpenChannel, !viewModel.video.uploaderURL.isEmpty {

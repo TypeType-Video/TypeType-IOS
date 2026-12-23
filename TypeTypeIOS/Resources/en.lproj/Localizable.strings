@@ -1415,8 +1415,7 @@
 "A notification when a channel you follow on Twitch goes live." = "A notification when a channel you follow on Twitch goes live.";
 "Switch a channel off to stop its live notifications. You keep following it." = "Switch a channel off to stop its live notifications. You keep following it.";
 "No followed channels" = "No followed channels";
-"Turn off live notifications" = "Turn off live notifications";
-"Notify me when live" = "Notify me when live";
+"Start over" = "Start over";
 "Live notifications on" = "Live notifications on";
 "Live notifications off" = "Live notifications off";
 "Stops the notifications when this channel goes live." = "Stops the notifications when this channel goes live.";
@@ -1548,8 +1547,6 @@
 "Liked" = "Liked";
 "Dislike" = "Dislike";
 "Disliked" = "Disliked";
-"Remove like" = "Remove like";
-"Remove dislike" = "Remove dislike";
 "This instance cannot save dislikes yet. It needs an update." = "This instance cannot save dislikes yet. It needs an update.";
 "Nothing to watch later" = "Nothing to watch later";
 "Your home page is being prepared. It will show up by itself." = "Your home page is being prepared. It will show up by itself.";
