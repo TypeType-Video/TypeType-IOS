@@ -11,11 +11,11 @@ enum OIDCWebAuthenticationError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .alreadyRunning:
-      return "An identity-provider sign-in is already running."
+      return String(localized: "An identity-provider sign-in is already running.")
     case .couldNotStart:
-      return "The identity-provider sign-in could not start."
+      return String(localized: "The identity-provider sign-in could not start.")
     case .invalidCallback:
-      return "The identity provider returned an invalid callback."
+      return String(localized: "The identity provider returned an invalid callback.")
     case let .provider(message):
       return message
     }

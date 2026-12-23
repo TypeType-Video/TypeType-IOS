@@ -7,9 +7,9 @@ enum OIDCAuthenticationError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .disabled:
-      return "OIDC is disabled on this TypeType instance."
+      return String(localized: "OIDC is disabled on this TypeType instance.")
     case .invalidRedirectURI:
-      return "The TypeType OIDC callback URL is invalid."
+      return String(localized: "The TypeType OIDC callback URL is invalid.")
     }
   }
 }
