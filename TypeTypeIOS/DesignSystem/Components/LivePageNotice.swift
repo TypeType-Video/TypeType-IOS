@@ -8,7 +8,17 @@ private struct LiveTabOpenerKey: EnvironmentKey {
   static let defaultValue: ((LiveAuthenticatedTab) -> Void)? = nil
 }
 
+private struct LiveReturnsKey: EnvironmentKey {
+  static let defaultValue = 0
+}
+
 extension EnvironmentValues {
+  // Counts the times the network or the server came back.
+  var liveReturns: Int {
+    get { self[LiveReturnsKey.self] }
+    set { self[LiveReturnsKey.self] = newValue }
+  }
+
   var liveIsOffline: Bool {
     get { self[LiveOfflineKey.self] }
     set { self[LiveOfflineKey.self] = newValue }
@@ -34,6 +44,7 @@ struct LivePageNotice: View {
   var actionTitle: LocalizedStringKey?
   var action: (() -> Void)?
   @Environment(\.liveIsOffline) private var isOffline
+  @Environment(\.liveReturns) private var returns
   @Environment(\.verticalSizeClass) private var heightClass
 
   init(
@@ -80,5 +91,6 @@ struct LivePageNotice: View {
       }
     }
     .liveThemedEmptyState()
+    .onChange(of: returns) { if kind == .failure { action?() } }
   }
 }
