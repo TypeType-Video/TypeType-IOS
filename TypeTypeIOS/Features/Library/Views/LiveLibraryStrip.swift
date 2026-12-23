@@ -6,32 +6,34 @@ struct LiveLibraryStrip: View {
   let position: LivePagerPosition
   let count: (LiveLibrarySection) -> Int?
   let onSelect: (LiveLibrarySection) -> Void
-  @State private var centered: LiveLibrarySection?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    ScrollView(.horizontal) {
-      HStack(spacing: LiveSpace.hair) {
-        ForEach(sections, id: \.self) { item in
-          chip(item)
-            .anchorPreference(key: LiveChipFrames.self, value: .bounds) { [item: $0] }
+    ScrollViewReader { reader in
+      ScrollView(.horizontal) {
+        HStack(spacing: LiveSpace.hair) {
+          ForEach(sections, id: \.self) { item in
+            chip(item)
+              .anchorPreference(key: LiveChipFrames.self, value: .bounds) { [item: $0] }
+          }
+        }
+        .backgroundPreferenceValue(LiveChipFrames.self) { frames in
+          GeometryReader { proxy in
+            LiveStripLight(position: position, sections: sections, frames: frames.mapValues { proxy[$0] })
+          }
+        }
+        .padding(.horizontal, LiveSpace.regular)
+        // The counts arrive after the names and push the last ones out of sight.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+          reader.scrollTo(section, anchor: .center)
         }
       }
-      .scrollTargetLayout()
-      .backgroundPreferenceValue(LiveChipFrames.self) { frames in
-        GeometryReader { proxy in
-          LiveStripLight(position: position, sections: sections, frames: frames.mapValues { proxy[$0] })
-        }
+      .scrollIndicators(.hidden)
+      .onChange(of: section) { _, new in
+        withAnimation(LiveMotion.natural.animation(reduced: reduceMotion)) { reader.scrollTo(new, anchor: .center) }
       }
-      .padding(.horizontal, LiveSpace.regular)
     }
-    .scrollIndicators(.hidden)
-    .scrollPosition(id: $centered, anchor: .center)
     .padding(.vertical, LiveSpace.hair)
-    .onAppear { centered = section }
-    .onChange(of: section) { _, new in
-      withAnimation(LiveMotion.natural.animation(reduced: reduceMotion)) { centered = new }
-    }
     .accessibilityIdentifier("live.library.strip")
   }
 

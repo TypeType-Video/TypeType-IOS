@@ -1998,3 +1998,6 @@
 "Network" = "Réseau";
 "Stopped for the night" = "Arrêtée pour la nuit";
 "%@ could not be updated." = "%@ : la modification n’a pas pu être enregistrée.";
+"One page for each section" = "Une page par section";
+"History first" = "L’historique d’abord";
+"Presentation" = "Présentation";

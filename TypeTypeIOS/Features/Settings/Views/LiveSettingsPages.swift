@@ -50,12 +50,13 @@ struct LiveSettingsOfflineNotice: View {
 struct LiveSettingsContentView: View {
   let dependencies: AppDependencies
   @ObservedObject var viewModel: LiveSettingsViewModel
+  @Environment(\.horizontalSizeClass) private var sizeClass
 
   var body: some View {
     LiveSettingsEditingPage(viewModel: viewModel, scope: .mixed) {
       LiveSection {
         NavigationLink {
-          LiveLibraryLayoutEditor()
+          LiveLibraryLayoutEditor(offersStyles: sizeClass != .regular)
         } label: {
           LiveSettingText(title: "Library sections", detail: "Choose their order and the ones the Library shows.")
         }

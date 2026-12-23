@@ -12,8 +12,7 @@ struct LiveLibraryView: View {
   @StateObject var favoritesModel: LiveCollectionViewModel
   @StateObject var watchLaterModel: LiveCollectionViewModel
   @StateObject var playlistsModel: LivePlaylistsViewModel
-  // Two ways to go through the library, until one is chosen.
-  @AppStorage("typetype.library.style") var style = LiveLibraryStyle.overview
+  @AppStorage(LiveLibraryStyle.storageKey) var style = LiveLibraryStyle.standard
   @State var isPastHeading = false
   @State var historyConfirmsClear = false
   @State var createsPlaylist = false
@@ -63,8 +62,13 @@ struct LiveLibraryView: View {
         }
       }
     }
+    .onChange(of: style) { _, chosen in
+      if chosen == .overview { section = nil }
+    }
     .sheet(isPresented: $editsSections) {
-      LiveLibraryLayoutSheet(detents: sizeClass == .regular ? [.large] : [.fraction(0.7), .large])
+      LiveLibraryLayoutSheet(
+        detents: sizeClass == .regular ? [.large] : [.fraction(0.7), .large], offersStyles: sizeClass != .regular
+      )
     }
     .accessibilityIdentifier("live.library.screen")
   }
