@@ -15,6 +15,11 @@ actor TypeTypeImagePipeline {
     memory.image(for: Self.key(url, maxPixelSize))
   }
 
+  // The same picture kept for another size: a card that grows shows it until the sharper one arrives.
+  nonisolated func standIn(for url: URL) -> UIImage? {
+    Self.buckets.reversed().lazy.compactMap { self.memory.image(for: Self.key(url, $0)) }.first
+  }
+
   func image(for url: URL, maxPixelSize: CGFloat) async -> UIImage? {
     let key = Self.key(url, maxPixelSize)
     if let cached = memory.image(for: key) { return cached }
@@ -33,9 +38,10 @@ actor TypeTypeImagePipeline {
     return image
   }
 
+  private static let buckets: [CGFloat] = [160, 320, 640, 960, 1_280, 1_920]
+
   private static func bucket(_ size: CGFloat) -> CGFloat {
-    for limit: CGFloat in [160, 320, 640, 960, 1_280] where size <= limit { return limit }
-    return 1_920
+    buckets.first { size <= $0 } ?? 1_920
   }
 
   private static func key(_ url: URL, _ size: CGFloat) -> String {
