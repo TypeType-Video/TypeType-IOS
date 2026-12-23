@@ -21,6 +21,7 @@ struct LivePodcastEpisodesView: View {
 
   var body: some View {
     content
+      .liveRoutes()
       .navigationTitle("Podcast")
       .navigationBarTitleDisplayMode(.inline)
       .onChange(of: selectedVideo) { _, video in
@@ -45,21 +46,9 @@ struct LivePodcastEpisodesView: View {
       TypeTypeSkeletonList(layout: .rows, count: 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
-      ContentUnavailableView {
-        Label("Podcast unavailable", systemImage: "mic.slash")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Podcast unavailable", message: message) { Task { await viewModel.reload() } }
     case .empty:
-      ContentUnavailableView(
-        "No episodes",
-        systemImage: "mic",
-        description: Text("This podcast has no published episodes.")
-      ).liveThemedEmptyState()
+      LivePageNotice(.empty, title: "No episodes", message: Text("This podcast has no published episodes."))
     case .loaded:
       loadedContent
     }
@@ -67,12 +56,14 @@ struct LivePodcastEpisodesView: View {
 
   private var loadedContent: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 24) {
+      // A plain stack: a lazy list inside a lazy stack can lay itself out without end and freeze the page.
+      VStack(alignment: .leading, spacing: LiveSpace.wide) {
         header
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: LiveSpace.regular) {
           ForEach(viewModel.episodes) { video in
             LiveVideoCard(
               video: video,
+              format: .row,
               deArrowStore: dependencies.deArrowStore,
               onChannel: {
                 guard !video.uploaderURL.isEmpty else { return }
@@ -92,46 +83,47 @@ struct LivePodcastEpisodesView: View {
           LiveIncrementalLoadingTrigger(
             canLoadMore: viewModel.canLoadMore,
             isLoading: viewModel.isLoadingMore,
+            hasFailed: viewModel.moreFailed,
             label: "Loading more podcast episodes",
-            identifier: "live.podcast-episodes.loading-more"
+            identifier: "live.podcast-episodes.loading-more",
+            retry: { Task { await viewModel.loadMore(retrying: true) } }
           ) {
             Task { await viewModel.loadMore() }
           }
         }
       }
-      .padding(16)
+      .padding(LiveSpace.regular)
     }
     .refreshable { await viewModel.reload() }
     .background(LiveThemeBackground().ignoresSafeArea())
   }
 
   private var header: some View {
-    HStack(alignment: .center, spacing: 16) {
+    HStack(alignment: .center, spacing: LiveSpace.regular) {
       LiveRemoteImage(url: URL(string: viewModel.podcast.thumbnailURL))
-        .frame(width: 84, height: 84)
-        .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-      VStack(alignment: .leading, spacing: 5) {
-        Label("Podcast", systemImage: "mic.fill")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.secondary)
-        Text(viewModel.podcast.title)
-          .font(.title3.weight(.bold))
-          .lineLimit(2)
-        Text(viewModel.podcast.uploaderName)
-          .font(.subheadline)
+        .frame(width: 96, height: 96)
+        .clipShape(RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: LiveSpace.hair) {
+        Text(verbatim: viewModel.podcast.title)
+          .liveText(.section)
+          .lineLimit(3)
+          .accessibilityAddTraits(.isHeader)
+        Text(verbatim: viewModel.podcast.uploaderName)
+          .liveText(.text)
           .foregroundStyle(.secondary)
           .lineLimit(1)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .background(alignment: .top) { LiveChannelLight(url: URL(string: viewModel.podcast.thumbnailURL)) }
   }
 
   private var columns: [GridItem] {
     [
       GridItem(
         .adaptive(minimum: 300, maximum: 520),
-        spacing: 20,
+        spacing: LiveSpace.wide,
         alignment: .top
       ),
     ]

@@ -4,64 +4,46 @@ struct LiveChannelPodcastsView: View {
   let podcasts: [LivePodcastItem]
   let isLoading: Bool
   let canLoadMore: Bool
+  let hasFailed: Bool
   let onSelect: (LivePodcastItem) -> Void
-  let onLoadMore: () -> Void
+  let onLoadMore: (_ retrying: Bool) -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 11) {
-      HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          Text("Podcasts")
-            .font(.headline)
-          Text("Podcast playlists from this channel")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        Spacer()
-        if canLoadMore {
-          Button(
-            isLoading ? "Loading…" : "Load more",
-            action: onLoadMore
-          )
-          .font(.caption.weight(.semibold))
-          .disabled(isLoading)
-        }
-      }
-
-      if isLoading, podcasts.isEmpty {
-        TypeTypeSkeletonList(layout: .rows, count: 6, scrolls: false)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 24)
-      } else {
-        ScrollView(.horizontal) {
-          LazyHStack(alignment: .top, spacing: 13) {
-            ForEach(podcasts) { podcast in
-              Button {
-                onSelect(podcast)
-              } label: {
-                VStack(alignment: .leading, spacing: 7) {
-                  LiveRemoteImage(
-                    url: URL(string: podcast.thumbnailURL)
-                  )
-                  .frame(width: 130, height: 130)
-                  .clipped()
-                  .clipShape(
-                    RoundedRectangle(cornerRadius: 14)
-                  )
-                  Text(podcast.title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .frame(width: 130, alignment: .leading)
-                }
-              }
-              .buttonStyle(.plain)
-            }
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
+      Text("Podcasts")
+        .liveText(.section)
+        .accessibilityAddTraits(.isHeader)
+      ScrollView(.horizontal) {
+        LazyHStack(alignment: .top, spacing: LiveSpace.small) {
+          ForEach(podcasts) { podcast in
+            tile(podcast)
+              .onAppear { if canLoadMore, !isLoading, podcast.id == podcasts.last?.id { onLoadMore(false) } }
           }
+          if isLoading { ProgressView().frame(width: LiveTarget.minimum, height: 150) }
+          if hasFailed { LiveRetryMoreButton { onLoadMore(true) }.frame(height: 150) }
         }
-        .scrollIndicators(.hidden)
+        .padding(.horizontal, LiveSpace.regular)
+      }
+      .scrollIndicators(.hidden)
+      .padding(.horizontal, -LiveSpace.regular)
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("live.channel.podcasts")
+  }
+
+  private func tile(_ podcast: LivePodcastItem) -> some View {
+    Button { onSelect(podcast) } label: {
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
+        LiveRemoteImage(url: URL(string: podcast.thumbnailURL))
+          .frame(width: 150, height: 150)
+          .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
+        Text(verbatim: podcast.title)
+          .liveText(.strong)
+          .multilineTextAlignment(.leading)
+          .lineLimit(2)
+          .frame(width: 150, alignment: .leading)
       }
     }
-    .accessibilityIdentifier("live.channel.podcasts")
+    .buttonStyle(.plain)
   }
 }

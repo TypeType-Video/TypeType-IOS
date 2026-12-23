@@ -21,19 +21,11 @@ struct LiveChannelPostsView: View {
     case .loading:
       TypeTypeSkeletonList(layout: .cards, count: 2, scrolls: false)
     case .empty:
-      ContentUnavailableView("No posts", systemImage: "text.bubble", description: Text("This channel has not posted anything."))
-        .liveThemedEmptyState()
-        .padding(.vertical, 50)
+      LivePageNotice(.empty, title: "No posts", message: Text("This channel has not posted anything."))
     case let .failed(message):
-      ContentUnavailableView {
-        LiveReactionLabel("Posts unavailable")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") { Task { await viewModel.load() } }
-      }
+      LivePageNotice.failure("Posts unavailable", message: message) { Task { await viewModel.load() } }
     case .loaded:
-      LazyVStack(alignment: .leading, spacing: 14) {
+      LazyVStack(alignment: .leading, spacing: LiveSpace.small) {
         ForEach(viewModel.posts) { post in
           LiveCommunityPostCard(
             post: post,
@@ -44,8 +36,10 @@ struct LiveChannelPostsView: View {
         LiveIncrementalLoadingTrigger(
           canLoadMore: viewModel.canLoadMore,
           isLoading: viewModel.isLoadingMore,
+          hasFailed: viewModel.moreFailed,
           label: "Loading more posts",
-          identifier: "live.channel.posts.loading-more"
+          identifier: "live.channel.posts.loading-more",
+          retry: { Task { await viewModel.loadMore(retrying: true) } }
         ) {
           Task { await viewModel.loadMore() }
         }
