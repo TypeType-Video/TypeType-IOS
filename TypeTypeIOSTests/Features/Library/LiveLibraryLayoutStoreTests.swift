@@ -94,10 +94,10 @@ final class LiveLibraryLayoutStoreTests: XCTestCase {
     XCTAssertEqual(service.saves.last?.dropFirst().map(\.id), LiveLibrarySection.allCases.map(\.layoutID))
   }
 
-  func testAHiddenSectionCannotBeOpened() {
+  func testOpeningAHiddenSectionFallsBackToTheFirstVisibleOne() {
     let store = makeStore(LayoutServiceStub(items: nil))
     store.toggle(.history)
-    XCTAssertNil(store.opening(.history))
+    XCTAssertEqual(store.opening(.history), .favorites)
     XCTAssertEqual(store.opening(.downloads), .downloads)
   }
 

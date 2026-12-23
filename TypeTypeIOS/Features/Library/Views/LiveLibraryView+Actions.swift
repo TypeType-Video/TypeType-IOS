@@ -2,7 +2,7 @@ import SwiftUI
 
 extension LiveLibraryView {
   @ViewBuilder
-  func action(for section: LiveLibrarySection) -> some View {
+  var sectionAction: some View {
     switch section {
     case .history:
       Button {
