@@ -12,8 +12,9 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
   @State var presentsDownload = false
   @State var presentsPlaylists = false
   @State var presentsTVs = false
-  @State var presentsShareChoice = false
-  @State var shareSheetURL: URL?
+  @State var sharedURL: URL?
+  // Run once the menu is gone: anything presented while it still closes comes out broken.
+  @State var afterMenu: (() -> Void)?
   @ObservedObject var deArrowStore: LiveDeArrowStore
   @ObservedObject var playbackCoordinator: LivePlaybackCoordinator
   let dependencies: AppDependencies
@@ -55,6 +56,10 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
               )
               _ = await (actions, branding)
             }
+            .onDisappear {
+              afterMenu?()
+              afterMenu = nil
+            }
         )
       )
       .sheet(isPresented: $presentsPlaylists) {
@@ -69,41 +74,7 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
           dependencies: dependencies
         )
       }
-      .popover(
-        isPresented: $presentsShareChoice,
-        attachmentAnchor: .point(.init(x: 0.5, y: 1.0)),
-        arrowEdge: .top
-      ) {
-        LiveShareChoiceCard(
-          hasOriginal: LiveShareURLBuilder.original(
-            sourceURL: viewModel.video.url
-          ) != nil,
-          onTypeType: {
-            shareSheetURL = LiveShareURLBuilder.video(
-              serverURL: dependencies.serverStore.selectedServer()?.baseURL,
-              sourceURL: viewModel.video.url
-            )
-          },
-          onOriginal: {
-            shareSheetURL = LiveShareURLBuilder.original(
-              sourceURL: viewModel.video.url
-            )
-          },
-          onCancel: { presentsShareChoice = false }
-        )
-      }
-      .sheet(isPresented: shareSheetBinding) {
-        if let shareSheetURL {
-          LiveShareActivityView(url: shareSheetURL)
-        }
-      }
-  }
-
-  private var shareSheetBinding: Binding<Bool> {
-    Binding(
-      get: { shareSheetURL != nil },
-      set: { if !$0 { shareSheetURL = nil } }
-    )
+      .liveShareSheet(url: $sharedURL)
   }
 }
 
