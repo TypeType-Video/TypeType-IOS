@@ -39,22 +39,27 @@ struct LiveAccountPluginFieldRow: View {
         .textContentType(.oneTimeCode)
         .disabled(!plugin.canStoreSecrets)
         .onChange(of: text) { _, value in if value.count > 4_096 { text = String(value.prefix(4_096)) } }
-      HStack(spacing: LiveSpace.wide) {
-        Spacer()
-        if stored {
-          Button("Clear") { save(.none) }
-            .buttonStyle(.borderless)
-            .disabled(model.isSaving)
-            .accessibilityHint(Text("Deletes the saved value of \(field.label)"))
-        }
-        saveButton(enabled: plugin.canStoreSecrets && !text.isEmpty) {
-          save(.text(text))
-          text = ""
-        }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: LiveSpace.wide) { secretButtons }
+        VStack(alignment: .trailing, spacing: LiveSpace.small) { secretButtons }
       }
+      .frame(maxWidth: .infinity, alignment: .trailing)
       if !plugin.canStoreSecrets {
         Text(verbatim: LiveAccountPluginsModel.secretsUnavailable).liveText(.detail)
       }
+    }
+  }
+
+  @ViewBuilder private var secretButtons: some View {
+    if stored {
+      Button("Clear") { save(.none) }
+        .buttonStyle(.borderless)
+        .disabled(model.isSaving)
+        .accessibilityHint(Text("Deletes the saved value of \(field.label)"))
+    }
+    saveButton(enabled: plugin.canStoreSecrets && !text.isEmpty) {
+      save(.text(text))
+      text = ""
     }
   }
 
@@ -62,7 +67,7 @@ struct LiveAccountPluginFieldRow: View {
     VStack(alignment: .leading, spacing: 2) {
       Text(verbatim: field.label)
       if let description = field.description, !description.isEmpty {
-        Text(verbatim: description).liveText(.detail).foregroundStyle(.secondary)
+        Text(verbatim: description).liveText(.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
     }
   }

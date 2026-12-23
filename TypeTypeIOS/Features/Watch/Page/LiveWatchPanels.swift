@@ -71,6 +71,7 @@ private struct LiveWatchPanelSheet<Content: View>: View {
         Button { dismiss() } label: {
           Image(systemName: "xmark")
             .liveText(.strong)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(.secondary)
             .frame(width: 30, height: 30)
             .background(.quaternary, in: Circle())

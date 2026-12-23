@@ -81,8 +81,10 @@ extension LiveDownloadSheet {
           .liveText(.strong)
       }
       .foregroundStyle(selected ? palette.background : .primary)
-      .frame(maxWidth: .infinity)
-      .frame(height: 72)
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .padding(.vertical, LiveSpace.tight)
+      .frame(maxWidth: .infinity, minHeight: 72)
       .background(
         selected ? Color.primary : palette.rowBackground,
         in: RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous)
@@ -98,9 +100,9 @@ extension LiveDownloadSheet {
     selection: Binding<String>,
     values: [(String, String)]
   ) -> some View {
-    HStack {
+    LiveValueRow {
       LivePlayerOptionLabel(title, icon: icon)
-      Spacer(minLength: 8)
+    } value: {
       Menu {
         Picker(selection: selection) {
           ForEach(values, id: \.0) { value in

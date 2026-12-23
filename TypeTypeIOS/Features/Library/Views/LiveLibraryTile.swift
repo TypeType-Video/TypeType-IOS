@@ -13,7 +13,7 @@ struct LiveLibraryTile: View {
           .symbolVariant(.fill)
           .liveText(.title)
           .foregroundStyle(section.tint)
-          .frame(width: LiveSpace.wide)
+          .frame(minWidth: LiveSpace.wide)
         VStack(alignment: .leading, spacing: 0) {
           Text(section.title)
             .liveText(.strong)

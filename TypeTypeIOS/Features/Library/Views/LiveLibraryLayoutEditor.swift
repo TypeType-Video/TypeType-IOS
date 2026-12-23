@@ -50,6 +50,7 @@ struct LiveLibraryLayoutEditor: View {
 private struct LiveLibraryLayoutRowView: View {
   @EnvironmentObject private var layout: LiveLibraryLayoutStore
   @Environment(\.themePalette) private var palette
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let row: LiveLibraryLayoutRow
 
   var body: some View {
@@ -57,8 +58,9 @@ private struct LiveLibraryLayoutRowView: View {
       Label {
         Text(row.section.title)
       } icon: {
-        Image(systemName: row.section.systemImage)
-          .foregroundStyle(palette.accent)
+        if !dynamicTypeSize.isAccessibilitySize {
+          Image(systemName: row.section.systemImage).foregroundStyle(palette.accent)
+        }
       }
       .opacity(row.isVisible ? 1 : 0.45)
     }

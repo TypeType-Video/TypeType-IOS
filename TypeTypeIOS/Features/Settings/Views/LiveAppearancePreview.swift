@@ -11,6 +11,7 @@ struct LiveAppearancePreview: View {
       tabBar
     }
     .frame(height: 252)
+    .dynamicTypeSize(.large)
     .background(palette.background)
     .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     .overlay {

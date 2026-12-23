@@ -40,12 +40,14 @@ struct LiveLibraryOverview: View {
   @ViewBuilder private var historySection: some View {
     VStack(alignment: .leading, spacing: LiveSpace.tight) {
       Button { onOpen(.history) } label: {
-        HStack(spacing: LiveSpace.tight) {
-          Text("History").liveText(.section)
-          Image(systemName: "chevron.right").liveText(.title).foregroundStyle(.secondary)
-          Spacer(minLength: LiveSpace.tight)
+        LiveValueRow {
+          HStack(spacing: LiveSpace.tight) {
+            Text("History").liveText(.section)
+            Image(systemName: "chevron.right").liveText(.title).foregroundStyle(Color.secondary)
+          }
+        } value: {
           if let count = count(.history) {
-            Text("\(count) plays").liveText(.detail).monospacedDigit().foregroundStyle(.secondary)
+            Text("\(count) plays").liveText(.detail).monospacedDigit().foregroundStyle(Color.secondary)
           }
         }
         .foregroundStyle(Color.primary)

@@ -57,6 +57,7 @@ struct LiveProfileAvatarSection: View {
             .overlay(alignment: .bottomTrailing) {
               Image(systemName: isBusy ? "ellipsis" : "pencil")
                 .liveText(.strong)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(palette.background)
                 .frame(width: 32, height: 32)
                 .background(.primary, in: Circle())

@@ -50,9 +50,9 @@ extension LiveHistoryView {
   }
 
   private var filterBar: some View {
-    HStack(spacing: LiveSpace.small) {
+    LiveValueRow {
       count.liveText(.detail).foregroundStyle(.secondary)
-      Spacer(minLength: 0)
+    } value: {
       Menu {
         Button("All dates") { viewModel.setFilter(.all) }
         Button("Today") { viewModel.setFilter(.today) }

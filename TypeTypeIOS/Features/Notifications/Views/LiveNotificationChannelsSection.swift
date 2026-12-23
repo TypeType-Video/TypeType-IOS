@@ -4,6 +4,7 @@ struct LiveNotificationChannelsSection: View {
   @ObservedObject var viewModel: LiveNotificationSettingsViewModel
   let channels: [LiveNotificationChannel]
   @Environment(\.themePalette) private var palette
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     LiveSection {
@@ -22,7 +23,7 @@ struct LiveNotificationChannelsSection: View {
         .accessibilityIdentifier("live.notification-settings.\(channel.id)")
       }
     } header: {
-      HStack(spacing: LiveSpace.small) {
+      headerLayout {
         Text("Channels").liveSectionHeader()
         bulkButton("Turn all on", enabled: viewModel.canEnableAll) {
           Task { await viewModel.setAllEnabled(true) }
@@ -33,11 +34,18 @@ struct LiveNotificationChannelsSection: View {
         }
         .accessibilityIdentifier("live.notification-settings.disable-all")
       }
+      .textCase(nil)
     } footer: {
       if !channels.contains(where: { $0.preference.enabled }) {
         Text("No channel is on yet: turn on the channels whose new videos should reach this phone.")
       }
     }
+  }
+
+  private var headerLayout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: LiveSpace.small))
+      : AnyLayout(HStackLayout(spacing: LiveSpace.small))
   }
 
   private func bulkButton(

@@ -4,6 +4,7 @@ struct LiveNotificationRow: View {
   let notification: LiveNotification
   @ObservedObject private var deArrowStore: LiveDeArrowStore
   let onOpen: () -> Void
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(
     notification: LiveNotification,
@@ -15,39 +16,49 @@ struct LiveNotificationRow: View {
     self.onOpen = onOpen
   }
 
+  private var isStacked: Bool { dynamicTypeSize.isAccessibilitySize }
+
   var body: some View {
+    let layout = isStacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: LiveSpace.tight))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: LiveSpace.small))
     Button(action: onOpen) {
-      HStack(alignment: .top, spacing: LiveSpace.small) {
+      layout {
         thumbnail
           .frame(width: LiveVideoCardMetrics.rowPicture, height: LiveVideoCardMetrics.rowPicture * 9 / 16)
           .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: notification.live == nil ? branding.title : kindLabel)
             .liveText(.strong)
-            .lineLimit(2)
+            .lineLimit(isStacked ? nil : 2)
             .multilineTextAlignment(.leading)
             .padding(.bottom, 2)
           Group {
-            Text(verbatim: subject).lineLimit(1)
+            Text(verbatim: subject).lineLimit(isStacked ? 3 : 1)
             Text(dateLine)
           }
           .liveText(.detail)
           .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        Circle()
-          .fill(.tint)
-          .frame(width: 8, height: 8)
-          .padding(.top, LiveSpace.tight)
-          .opacity(notification.read ? 0 : 1)
-          .accessibilityHidden(true)
+        if !isStacked { unreadDot }
       }
+      .overlay(alignment: .topTrailing) { if isStacked { unreadDot } }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("live.notifications.row")
     .accessibilityValue(notification.read ? Text("Read") : Text("Unread"))
     .task { await deArrowStore.prepare(notification.video) }
+  }
+
+  private var unreadDot: some View {
+    Circle()
+      .fill(.tint)
+      .frame(width: 8, height: 8)
+      .padding(.top, LiveSpace.tight)
+      .opacity(notification.read ? 0 : 1)
+      .accessibilityHidden(true)
   }
 
   private var subject: String {
