@@ -86,7 +86,7 @@ struct LiveCollectionView: View {
       onOpenChannel: { dependencies.openChannel(item.channelURL) },
       removal: LiveVideoRemoval(title: "Remove from collection") { pendingRemoval = item }
     )
-    .liveConfirmPopover(
+    .liveConfirm(
       isPresented: Binding(get: { pendingRemoval?.id == item.id }, set: { if !$0 { pendingRemoval = nil } }),
       title: String(localized: "Remove from \(viewModel.kind.title)?"),
       confirmTitle: "Remove"

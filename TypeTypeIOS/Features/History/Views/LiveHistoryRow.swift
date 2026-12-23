@@ -22,7 +22,7 @@ struct LiveHistoryRow: View {
       onOpenChannel: { dependencies.openChannel(item.channelURL) },
       removal: LiveVideoRemoval(title: "Remove from history") { confirmsRemoval = true }
     )
-    .liveConfirmPopover(isPresented: $confirmsRemoval, title: "Remove from history?", confirmTitle: "Remove") {
+    .liveConfirm(isPresented: $confirmsRemoval, title: "Remove from history?", confirmTitle: "Remove") {
       confirmsRemoval = false
       onRemove()
     }

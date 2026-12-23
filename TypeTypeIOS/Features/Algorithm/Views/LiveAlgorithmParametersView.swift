@@ -28,8 +28,12 @@ struct LiveAlgorithmParametersView: View {
     .liveGroupedList()
     .navigationTitle(Text("\(algorithm.name) settings"))
     .navigationBarTitleDisplayMode(.inline)
-    .confirmationDialog(Text("Restore \(algorithm.name) defaults?"), isPresented: $confirmsReset, titleVisibility: .visible) {
-      Button("Restore \(algorithm.name) defaults", role: .destructive) { model.resetValues() }
+    .liveConfirm(
+      isPresented: $confirmsReset,
+      title: String(localized: "Restore \(algorithm.name) defaults?"),
+      confirmTitle: String(localized: "Restore \(algorithm.name) defaults")
+    ) {
+      model.resetValues()
     }
   }
 

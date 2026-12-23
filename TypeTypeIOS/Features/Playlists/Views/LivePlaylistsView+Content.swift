@@ -56,7 +56,7 @@ extension LivePlaylistsView {
       identifier: "live.playlists.card", onOpen: { destination = .playlist(playlist) },
       onRemove: { pendingDeletion = playlist }
     )
-    .liveConfirmPopover(
+    .liveConfirm(
       isPresented: Binding(get: { pendingDeletion?.id == playlist.id }, set: { if !$0 { pendingDeletion = nil } }),
       title: "Delete playlist?", message: "This action cannot be undone.", confirmTitle: "Delete"
     ) {
@@ -71,7 +71,7 @@ extension LivePlaylistsView {
       identifier: "live.saved-playlist.card", onOpen: { destination = .saved(playlist) },
       removeTitle: "Remove from library", onRemove: { pendingSaved = playlist }
     )
-    .liveConfirmPopover(
+    .liveConfirm(
       isPresented: Binding(get: { pendingSaved?.id == playlist.id }, set: { if !$0 { pendingSaved = nil } }),
       title: "Remove saved playlist?", message: "Only the saved reference is removed from your library.",
       confirmTitle: "Remove"

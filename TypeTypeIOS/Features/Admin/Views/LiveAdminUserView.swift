@@ -68,7 +68,7 @@ struct LiveAdminUserView: View {
         }
         .tint(.primary)
         .disabled(viewModel.isBusy)
-        .liveConfirmPopover(
+        .liveConfirm(
           isPresented: $confirmsReset,
           title: "Create token?",
           message: "The reset token is shown in diagnostics logs and expires after 15 minutes.",
@@ -84,7 +84,7 @@ struct LiveAdminUserView: View {
           confirmsSuspension = true
         }
         .disabled(isCurrentUser || viewModel.isBusy)
-        .liveConfirmPopover(
+        .liveConfirm(
           isPresented: $confirmsSuspension,
           title: viewModel.user.suspended ? "Restore user?" : "Suspend user?",
           confirmTitle: viewModel.user.suspended ? "Restore" : "Suspend",

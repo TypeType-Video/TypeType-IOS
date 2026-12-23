@@ -100,7 +100,7 @@ struct LiveSettingsAccountsView: View {
             .frame(maxWidth: .infinity, minHeight: LiveTarget.minimum)
         }
         .accessibilityIdentifier("live.account.sign-out")
-        .liveConfirmPopover(
+        .liveConfirm(
           isPresented: $confirmsSignOut,
           title: "Sign out of this server?",
           message: "You can sign back in any time.",

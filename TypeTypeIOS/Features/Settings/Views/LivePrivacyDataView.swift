@@ -83,7 +83,7 @@ struct LivePrivacyDataView: View {
         confirmation = action
       }
       .disabled(count == 0 || viewModel.isBusy)
-      .liveConfirmPopover(
+      .liveConfirm(
         isPresented: Binding(
           get: { confirmation == action },
           set: { if !$0 { confirmation = nil } }
