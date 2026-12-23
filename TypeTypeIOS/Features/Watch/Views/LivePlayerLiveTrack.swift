@@ -4,13 +4,14 @@ import SwiftUI
 // opens the recording at that moment, as on the web; without a recording only the live badge and the time remain.
 struct LivePlayerLiveTrack: View {
   @ObservedObject var controller: LivePlayerController
-  @ObservedObject var controls: LiveNativeControlsState
+  var tint: Color = .white
+  var onHold: (Bool) -> Void = { _ in }
   let onRewind: (LiveTwitchArchive, TimeInterval) -> Void
   @State private var scrubPosition: TimeInterval?
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 1)) { context in
-      HStack(spacing: 10) {
+      HStack(spacing: LiveSpace.small) {
         if let scrubPosition, let range = rewindRange(now: context.date) {
           Text(verbatim: "-" + LiveTwitchFormat.clock(max(0, range - scrubPosition)))
             .frame(minWidth: 44, alignment: .leading)
@@ -41,28 +42,33 @@ struct LivePlayerLiveTrack: View {
   private var liveBadge: some View {
     LivePlayerLiveBadge(behind: controller.isBehindLiveEdge) {
       controller.goToLiveEdge()
-      controls.scheduleHide()
+      onHold(false)
     }
   }
 
   private func track(archive: LiveTwitchArchive, range: TimeInterval) -> some View {
-    LivePlayerTimelineBar(
+    LiveTimeline(
       position: scrubPosition ?? range,
       duration: range,
       icon: LiveSeekbarIcon(settings: controller.settings),
       isScrubbing: scrubPosition != nil,
-      onScrub: { target in
-        if scrubPosition == nil { controls.keepVisible() }
+      tint: tint,
+      onScrub: { target, _ in
+        if scrubPosition == nil { onHold(true) }
         scrubPosition = target
       },
       onScrubEnded: { target in
         scrubPosition = nil
-        controls.scheduleHide()
+        onHold(false)
         if let position = LiveTwitchArchiveTime.rewindTarget(target, range: range) {
           onRewind(archive, position)
         }
       },
-      marks: { EmptyView() }
+      onScrubCancelled: {
+        guard scrubPosition != nil else { return }
+        scrubPosition = nil
+        onHold(false)
+      }
     )
     .accessibilityLabel(Text("Go back in the live"))
     .accessibilityValue(Text("Live"))
@@ -95,7 +101,7 @@ struct LivePlayerLiveBadge: View {
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 5) {
+      HStack(spacing: LiveSpace.hair) {
         Circle()
           .fill(behind ? Color.white.opacity(0.7) : Color.red)
           .frame(width: 7, height: 7)
@@ -104,11 +110,11 @@ struct LivePlayerLiveBadge: View {
           .lineLimit(1)
       }
       .fixedSize()
-      .padding(.horizontal, 9)
-      .padding(.vertical, 5)
+      .padding(.horizontal, LiveSpace.tight)
+      .padding(.vertical, LiveSpace.hair)
       .background(.ultraThinMaterial, in: Capsule())
       .environment(\.colorScheme, .dark)
-      .padding(.vertical, 8)
+      .padding(.vertical, LiveSpace.tight)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
