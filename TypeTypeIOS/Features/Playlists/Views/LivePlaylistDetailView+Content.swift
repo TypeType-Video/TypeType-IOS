@@ -5,117 +5,85 @@ extension LivePlaylistDetailView {
   var content: some View {
     switch viewModel.state {
     case .idle, .loading:
-      TypeTypeSkeletonList(layout: .rows, count: 8)
+      TypeTypeSkeletonList(layout: .rows, count: 8) { Task { await viewModel.reload() } }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case let .failed(message):
-      ContentUnavailableView {
-        LiveReactionLabel("Playlist unavailable")
-      } description: {
-        Text(message)
-      } actions: {
-        Button("Try again") {
-          Task { await viewModel.reload() }
-        }
-      }
+      LivePageNotice.failure("Playlist unavailable", message: message) { Task { await viewModel.reload() } }
     case .loaded:
-      loadedContent
+      if let playlist = viewModel.playlist { loaded(playlist) }
     }
   }
 
   @ViewBuilder
-  private var loadedContent: some View {
-    if let playlist = viewModel.playlist {
-      if playlist.videos.isEmpty {
-        ContentUnavailableView(
-          "No videos",
-          systemImage: "rectangle.stack.badge.plus",
-          description: Text(
-            "Add videos from their details page using Save to playlist."
-          )
-        ).liveThemedEmptyState()
-      } else {
-        List {
-          if !playlist.description.isEmpty {
-            Section {
-              Text(playlist.description)
-                .foregroundStyle(.secondary)
-            }
-            .liveRowBackground()
-          }
-          Section {
-            HStack(spacing: 12) {
-              Button {
-                startPlayback()
-              } label: {
-                Label("Play all", systemImage: "play.fill")
-                  .frame(maxWidth: .infinity)
-              }
-              .liveProminentButton()
-
-              Button {
-                startPlayback(shuffle: true)
-              } label: {
-                Label("Shuffle", systemImage: "shuffle")
-                  .frame(maxWidth: .infinity)
-              }
-              .buttonStyle(.bordered)
-            }
-          }
-          .liveRowBackground()
-          Section {
-            ForEach(viewModel.videos) { video in
-              LivePlaylistVideoRow(
-                video: video,
-                dependencies: dependencies,
-                onOpen: { startPlayback(from: video.video) },
-                onChannel: {
-                  guard !video.channelURL.isEmpty else { return }
-                  selectedChannelURL = video.channelURL
-                },
-                onRemove: { pendingRemoval = video }
-              )
-              .liveConfirmPopover(
-                isPresented: Binding(
-                  get: { pendingRemoval?.id == video.id },
-                  set: { if !$0 { pendingRemoval = nil } }
-                ),
-                title: "Remove video?",
-                confirmTitle: "Remove"
-              ) {
-                Task { await viewModel.remove(video) }
-                pendingRemoval = nil
-              }
-            }
-            .onMove { source, destination in
-              Task {
-                await viewModel.move(
-                  from: source,
-                  to: destination
-                )
-              }
-            }
-          } header: { Text("\(playlist.videoCount) videos").liveSectionHeader().liveThemedListHeader() }
-          .liveRowBackground()
+  private func loaded(_ playlist: LivePlaylist) -> some View {
+    if playlist.videos.isEmpty {
+      LivePageNotice(
+        .empty, title: "No videos", message: Text("Add videos from their details page using Save to playlist.")
+      )
+    } else {
+      let videos = viewModel.videos
+      List {
+        if !editMode.isEditing {
+          LiveAlbumHeader(
+            title: playlist.name, about: playlist.description, cover: videos.first.flatMap { URL(string: $0.thumbnail) },
+            count: videos.count, seconds: videos.reduce(0) { $0 + max($1.duration, 0) },
+            isPast: $isPastHeader, onPlay: { play() }, onShuffle: { play(shuffle: true) }
+          ) { EmptyView() }
+            .albumRow(bottom: LiveSpace.small)
         }
-          .liveThemedList()
-        .refreshable { await viewModel.reload() }
+        ForEach(videos) { video in
+          row(video).albumRow(bottom: LiveSpace.tight)
+        }
+        .onMove { source, destination in
+          Task { await viewModel.move(from: source, to: destination) }
+        }
       }
+      .listStyle(.plain)
+      .scrollContentBackground(.hidden)
+      .refreshable { await viewModel.reload() }
+      .liveMotion(.natural, value: editMode.isEditing)
     }
   }
 
-  var errorBinding: Binding<Bool> {
-    Binding(
-      get: { viewModel.errorMessage != nil },
-      set: { if !$0 { viewModel.dismissError() } }
+  private func row(_ video: LivePlaylistVideo) -> some View {
+    LiveVideoCard(
+      video: video.video, format: .row, deArrowStore: dependencies.deArrowStore,
+      onChannel: { dependencies.openChannel(video.channelURL) }, action: { play(from: video.video) }
     )
+    .liveVideoQuickActions(
+      video: video.video,
+      dependencies: dependencies,
+      onOpenChannel: { dependencies.openChannel(video.channelURL) },
+      removal: LiveVideoRemoval(title: "Remove from playlist") { pendingRemoval = video }
+    )
+    .moveDisabled(!editMode.isEditing)
+    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+      Button("Remove", systemImage: "trash") { pendingRemoval = video }.tint(.red)
+    }
+    .liveConfirmPopover(
+      isPresented: Binding(get: { pendingRemoval?.id == video.id }, set: { if !$0 { pendingRemoval = nil } }),
+      title: "Remove video?", confirmTitle: "Remove"
+    ) {
+      Task { await viewModel.remove(video) }
+      pendingRemoval = nil
+    }
   }
 
-  private func startPlayback(from video: LiveVideoItem? = nil, shuffle: Bool = false) {
-    selectedVideo = dependencies.playbackCoordinator.startQueue(
+  private func play(from video: LiveVideoItem? = nil, shuffle: Bool = false) {
+    let first = dependencies.playbackCoordinator.startQueue(
       title: viewModel.playlist?.name ?? "",
       videos: viewModel.videos.map(\.video),
       startingAt: video,
       shuffle: shuffle
     )
+    if let first { dependencies.playbackCoordinator.open(first) }
+  }
+}
+
+private extension View {
+  func albumRow(bottom: CGFloat) -> some View {
+    listRowInsets(EdgeInsets(top: LiveSpace.tight, leading: LiveSpace.regular, bottom: bottom, trailing: LiveSpace.regular))
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
   }
 }
