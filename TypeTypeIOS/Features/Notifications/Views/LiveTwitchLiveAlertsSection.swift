@@ -53,12 +53,16 @@ struct LiveTwitchLiveChannelsView: View {
             get: { model.alerts?.notifies(channel.login) ?? false },
             set: { value in Task { await model.set(channel.login, notifies: value, account: account) } }
           )) {
-            HStack(spacing: 12) {
+            HStack(spacing: LiveSpace.small) {
               LiveTwitchAvatar(url: channel.avatarURL, size: 32)
               Text(verbatim: channel.name).lineLimit(1)
             }
           }
           .onAppear { if channel.id == follows.items.last?.id { Task { await follows.loadMore() } } }
+        }
+        if follows.moreFailed {
+          LiveRetryMoreButton { Task { await follows.loadMore(retrying: true) } }
+            .frame(maxWidth: .infinity)
         }
       } footer: {
         Text("Switch a channel off to stop its live notifications. You keep following it.")
@@ -67,7 +71,7 @@ struct LiveTwitchLiveChannelsView: View {
     .liveGroupedList()
     .overlay {
       if follows.items.isEmpty, follows.state == .loaded {
-        ContentUnavailableView("No followed channels", systemImage: "person.2.slash")
+        LivePageNotice(.empty, title: "No followed channels")
       }
     }
     .searchable(text: $search, prompt: Text("Search channels"))

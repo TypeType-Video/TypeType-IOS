@@ -9,7 +9,7 @@ struct LiveNotificationChannelsSection: View {
     LiveSection {
       ForEach(channels) { channel in
         Toggle(isOn: binding(for: channel.preference)) {
-          HStack(spacing: 12) {
+          HStack(spacing: LiveSpace.small) {
             LiveRemoteImage(url: channel.avatarURL)
               .frame(width: 32, height: 32)
               .clipShape(Circle())
@@ -18,12 +18,11 @@ struct LiveNotificationChannelsSection: View {
               .lineLimit(1)
           }
         }
-        .liveRowFill()
         .disabled(viewModel.isBulkUpdating || viewModel.updatingURLs.contains(channel.id))
         .accessibilityIdentifier("live.notification-settings.\(channel.id)")
       }
     } header: {
-      HStack(spacing: 12) {
+      HStack(spacing: LiveSpace.small) {
         Text("Channels").liveSectionHeader()
         bulkButton("Turn all on", enabled: viewModel.canEnableAll) {
           Task { await viewModel.setAllEnabled(true) }
@@ -48,7 +47,7 @@ struct LiveNotificationChannelsSection: View {
   ) -> some View {
     Button(action: action) {
       Text(title)
-        .font(.footnote.weight(.semibold))
+        .liveText(.detail).fontWeight(.semibold)
         .foregroundStyle(enabled ? palette.accent : Color.secondary)
         .fixedSize()
     }
@@ -87,16 +86,16 @@ struct LiveNotificationPermissionSection: View {
         Label("Notifications allowed", systemImage: "checkmark.circle.fill")
           .foregroundStyle(.green)
       case .denied:
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: LiveSpace.tight) {
           Label("Notifications are off for TypeType in iOS", systemImage: "bell.slash")
           Button("Open iOS Settings", action: openSettings)
         }
       }
       if UIApplication.shared.backgroundRefreshStatus != .available {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: LiveSpace.tight) {
           Label("Background App Refresh is off for TypeType", systemImage: "arrow.clockwise.circle")
           Text("Without it, iOS cannot look for new videos and lives while TypeType is closed.")
-            .font(.footnote)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
           Button("Open iOS Settings", action: openSettings)
         }
