@@ -3,17 +3,12 @@ import SwiftUI
 struct LiveTwitchFollowedChannels: View {
   @ObservedObject var model: LiveTwitchFollowedModel
   @Environment(\.liveTwitchAccount) private var account
+  @Environment(\.liveTwitchPlay) private var play
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      if let failure = model.failure, let account {
-        if model.isEmpty {
-          LiveTwitchMessage(text: Text(verbatim: failure), systemImage: "exclamationmark.triangle") {
-            Task { await model.load(account) }
-          }
-        } else {
-          LiveTwitchRefreshFailure(message: failure)
-        }
+    VStack(alignment: .leading, spacing: LiveSpace.regular) {
+      if let failure = model.failure {
+        LiveTwitchRefreshFailure(message: failure)
       }
       if model.needsRelink {
         LiveTwitchLinkCard(
@@ -39,22 +34,35 @@ struct LiveTwitchFollowedChannels: View {
 
   private var channels: some View {
     ScrollView(.horizontal, showsIndicators: false) {
-      LazyHStack(spacing: 12) {
+      LazyHStack(spacing: LiveSpace.small) {
         ForEach(channelsLiveFirst, id: \.user.login) { user, isLive in
-          NavigationLink(value: LiveTwitchRoute.channel(user.login)) {
-            LiveChannelRingLabel(
-              name: user.displayName,
-              url: LiveImageURLResolver.resolve(user.avatarURL),
-              ring: isLive ? .live : .none
-            )
-          }
-          .buttonStyle(.plain)
+          channel(user, isLive: isLive)
         }
       }
     }
     .scrollClipDisabled()
     .accessibilityLabel("Channels you follow")
     .accessibilityIdentifier("live.twitch.channels")
+  }
+
+  // A channel that is on air is one touch away; its page stays under a long press.
+  @ViewBuilder private func channel(_ user: LiveTwitchUser, isLive: Bool) -> some View {
+    let label = LiveChannelRingLabel(
+      name: user.displayName, url: LiveImageURLResolver.resolve(user.avatarURL), ring: isLive ? .live : .none
+    )
+    if let stream = model.live.first(where: { $0.user.login == user.login }) {
+      Button { play(LiveTwitchPlayback.item(live: stream)) } label: { label }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Plays the live."))
+        .contextMenu {
+          NavigationLink(value: LiveTwitchRoute.channel(user.login)) {
+            Label("Open channel", systemImage: "person.crop.circle")
+          }
+          .tint(.primary)
+        }
+    } else {
+      NavigationLink(value: LiveTwitchRoute.channel(user.login)) { label }.buttonStyle(.plain)
+    }
   }
 
   // Live channels first, the rest keep the server order.
@@ -71,10 +79,10 @@ struct LiveTwitchFollowedVideos: View {
 
   var body: some View {
     if !videos.isEmpty {
-      VStack(alignment: .leading, spacing: 12) {
-        Text("Past broadcasts from channels you follow").livePageSectionTitle()
+      VStack(alignment: .leading, spacing: LiveSpace.small) {
+        Text("Past broadcasts").livePageSectionTitle()
         ScrollView(.horizontal, showsIndicators: false) {
-          LazyHStack(alignment: .top, spacing: 14) {
+          LazyHStack(alignment: .top, spacing: LiveSpace.small) {
             ForEach(videos) { video in
               Button { play(LiveTwitchPlayback.item(video: video)) } label: { card(video) }
                 .buttonStyle(.plain)
@@ -88,15 +96,13 @@ struct LiveTwitchFollowedVideos: View {
   }
 
   private func card(_ video: LiveTwitchVideo) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
       LiveTwitchThumbnail(url: video.previewURL) { EmptyView() } trailing: {
-        LiveTwitchBadge(
-          text: Text(verbatim: LiveTwitchFormat.clock(TimeInterval(video.lengthSeconds))), tint: .black.opacity(0.75)
-        )
+        LiveThumbnailBadge(text: Text(verbatim: LiveTwitchFormat.clock(TimeInterval(video.lengthSeconds))))
       }
-      Text(verbatim: video.title).font(.footnote.weight(.semibold)).lineLimit(2)
-      Text(verbatim: video.owner.name).font(.caption).foregroundStyle(.secondary)
+      Text(verbatim: video.title).liveText(.strong).lineLimit(2).multilineTextAlignment(.leading)
+      Text(verbatim: video.owner.name).liveText(.detail).foregroundStyle(.secondary)
     }
-    .frame(width: 240, alignment: .leading)
+    .frame(width: LiveVideoCardMetrics.smallCard, alignment: .leading)
   }
 }

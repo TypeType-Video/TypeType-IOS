@@ -19,7 +19,7 @@ struct LiveTwitchLinkSection: View {
         Button("Unlink", role: .destructive) { Task { await model.unlink() } }
           .disabled(model.isBusy)
       } else if let device = model.device {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: LiveSpace.tight) {
           Text("Enter this code on twitch.tv/activate:")
           Text(verbatim: device.userCode)
             .font(.title.monospaced().weight(.bold))
@@ -40,11 +40,11 @@ struct LiveTwitchLinkSection: View {
     } header: {
       Text("Twitch").liveSectionHeader()
     } footer: {
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
         if let error = model.error { Text(verbatim: error).foregroundStyle(.red) }
         Text("To chat, vote in polls and follow channels with your Twitch account.")
       }
-      .font(.footnote)
+      .liveText(.detail)
       .foregroundStyle(.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
     }

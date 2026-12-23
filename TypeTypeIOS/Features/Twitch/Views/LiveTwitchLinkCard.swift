@@ -4,28 +4,28 @@ struct LiveTwitchLinkCard: View {
   let title: LocalizedStringKey
   let message: LocalizedStringKey
   var systemImage = "person.crop.circle.badge.plus"
-  var tint = Color.purple
+  var tint = Color.primary
 
   var body: some View {
     NavigationLink(value: LiveTwitchRoute.linkAccount) {
-      HStack(spacing: 14) {
+      HStack(spacing: LiveSpace.small) {
         Image(systemName: systemImage)
           .font(.title2)
           .foregroundStyle(tint)
           .frame(width: 44, height: 44)
-          .background(tint.opacity(0.15), in: Circle())
+          .background(tint.opacity(0.1), in: Circle())
         VStack(alignment: .leading, spacing: 2) {
-          Text(title).font(.subheadline.weight(.semibold))
+          Text(title).liveText(.strong)
           Text(message)
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)
         }
         Spacer(minLength: 0)
-        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+        Image(systemName: "chevron.right").liveText(.detail).fontWeight(.semibold).foregroundStyle(.tertiary)
       }
-      .padding(14)
-      .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 16))
+      .padding(LiveSpace.small)
+      .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
