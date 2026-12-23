@@ -30,10 +30,10 @@ struct LiveAdminUserView: View {
         TextField("Email", text: $viewModel.email)
           .keyboardType(.emailAddress)
           .textInputAutocapitalization(.never)
-        Button("Save identity") {
-          Task { await viewModel.saveIdentity() }
+        if viewModel.name != viewModel.user.name || viewModel.email != viewModel.user.email {
+          Button("Save identity") { Task { await viewModel.saveIdentity() } }
+            .disabled(viewModel.isBusy)
         }
-        .disabled(viewModel.isBusy)
       } header: { Text("Identity").liveSectionHeader() }
 
       LiveSection {
@@ -42,10 +42,12 @@ struct LiveAdminUserView: View {
           Text("Moderator").tag("moderator")
           Text("Admin").tag("admin")
         }
-        Button("Save role") {
-          Task { await viewModel.saveRole() }
+        .tint(.secondary)
+        .disabled(isCurrentUser)
+        if viewModel.role != viewModel.user.role {
+          Button("Save role") { Task { await viewModel.saveRole() } }
+            .disabled(isCurrentUser || viewModel.isBusy)
         }
-        .disabled(isCurrentUser || viewModel.isBusy)
         LabeledContent(
           "Content access",
           value: viewModel.user.accessMode == "allow_list"
@@ -65,6 +67,20 @@ struct LiveAdminUserView: View {
       } header: { Text("Permissions").liveSectionHeader() }
 
       LiveSection {
+        Button("Create password reset token") {
+          confirmsReset = true
+        }
+        .tint(.primary)
+        .disabled(viewModel.isBusy)
+        .liveConfirmPopover(
+          isPresented: $confirmsReset,
+          title: "Create token?",
+          message: "The reset token is shown in diagnostics logs and expires after 15 minutes.",
+          confirmTitle: "Create token",
+          destructive: false
+        ) {
+          Task { await viewModel.generateResetToken() }
+        }
         Button(
           viewModel.user.suspended ? "Restore user" : "Suspend user",
           role: viewModel.user.suspended ? nil : .destructive
@@ -80,28 +96,15 @@ struct LiveAdminUserView: View {
         ) {
           Task { await viewModel.toggleSuspended() }
         }
-        Button("Create password reset token") {
-          confirmsReset = true
-        }
-        .disabled(viewModel.isBusy)
-        .liveConfirmPopover(
-          isPresented: $confirmsReset,
-          title: "Create token?",
-          message: "The reset token is shown in diagnostics logs and expires after 15 minutes.",
-          confirmTitle: "Create token",
-          destructive: false
-        ) {
-          Task { await viewModel.generateResetToken() }
-        }
       } header: { Text("Security").liveSectionHeader() }
 
       if let token = viewModel.resetToken {
         LiveSection {
           Text(token)
-            .font(.caption.monospaced())
+            .liveText(.detail).monospaced()
             .textSelection(.enabled)
           Text("This token is sensitive and should only be shared securely.")
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
         } header: { Text("Password reset token").liveSectionHeader() }
       }
@@ -109,7 +112,6 @@ struct LiveAdminUserView: View {
       if let message = viewModel.message {
         LiveSection {
           Label(message, systemImage: "checkmark.circle.fill")
-            .foregroundStyle(.green)
         }
       }
     }

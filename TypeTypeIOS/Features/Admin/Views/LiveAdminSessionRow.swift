@@ -1,47 +1,51 @@
 import SwiftUI
 
 struct LiveAdminSessionRow: View {
-  @Environment(\.themePalette) private var palette
   let session: LiveAdminSession
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack {
-        Label(
-          session.username ?? "Anonymous",
-          systemImage: deviceSymbol
-        )
-        .font(.headline)
-        Spacer()
-        Text(activityDate.formatted(.relative(presentation: .named)))
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
-      if let client = session.clientName {
-        Text(
-          [client, session.clientVersion]
-            .compactMap { $0 }
-            .joined(separator: " · ")
-        )
-        .font(.subheadline)
-      }
-      if let address = session.remoteAddress {
-        Text(address)
-          .font(.caption.monospaced())
-          .foregroundStyle(.secondary)
-      }
+    HStack(alignment: .top, spacing: LiveSpace.small) {
       if let playing = session.nowPlaying {
-        Label(
-          "\(playing.paused ? "Paused" : "Playing"): \(playing.title)",
-          systemImage: playing.paused ? "pause.fill" : "play.fill"
-        )
-        .font(.caption)
-        .foregroundStyle(palette.accent)
-        .lineLimit(2)
+        LiveRemoteImage(url: playing.thumbnail.flatMap(URL.init(string:)))
+          .frame(width: 96, height: 54)
+          .clipShape(RoundedRectangle(cornerRadius: LiveSpace.tight, style: .continuous))
+          .accessibilityHidden(true)
+      } else {
+        Image(systemName: deviceSymbol)
+          .font(.title3)
+          .foregroundStyle(.secondary)
+          .frame(width: 96, height: 54)
+          .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: LiveSpace.tight, style: .continuous))
+          .accessibilityHidden(true)
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline) {
+          Text(session.username ?? String(localized: "Anonymous")).liveText(.strong)
+          Spacer(minLength: LiveSpace.tight)
+          Text(activityDate.formatted(.relative(presentation: .named)))
+            .liveText(.detail)
+            .foregroundStyle(.secondary)
+        }
+        if let playing = session.nowPlaying {
+          Text("\(Image(systemName: playing.paused ? "pause.fill" : "play.fill")) \(playing.title)")
+            .liveText(.detail)
+            .lineLimit(2)
+            .accessibilityLabel(playing.paused ? Text("Paused: \(playing.title)") : Text("Playing: \(playing.title)"))
+        }
+        Text(verbatim: details)
+          .liveText(.detail)
+          .foregroundStyle(.secondary)
       }
     }
-    .padding(.vertical, 6)
+    .accessibilityElement(children: .combine)
     .accessibilityIdentifier("live.admin.session")
+  }
+
+  private var details: String {
+    [session.deviceName, [session.clientName, session.clientVersion].compactMap { $0 }.joined(separator: " "), session.remoteAddress]
+      .compactMap { $0 }
+      .filter { !$0.isEmpty }
+      .joined(separator: " · ")
   }
 
   private var activityDate: Date {

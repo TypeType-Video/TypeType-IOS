@@ -19,13 +19,7 @@ struct LiveAdminUserAccessView: View {
       case .idle, .loading:
         TypeTypeSkeletonList(layout: .settings, count: 6, scrolls: false)
       case let .failed(message):
-        ContentUnavailableView {
-          Label("Access unavailable", systemImage: "person.crop.circle.badge.exclamationmark")
-        } description: {
-          Text(message)
-        } actions: {
-          Button("Try again") { Task { await viewModel.reload() } }
-        }
+        LivePageNotice.failure("Access unavailable", message: message) { Task { await viewModel.reload() } }
       case .loaded:
         list
       }
@@ -56,7 +50,7 @@ struct LiveAdminUserAccessView: View {
               Task { await viewModel.setRestricted(value) }
             }
           )
-        ).liveRowFill()
+        )
         .disabled(viewModel.isBusy)
       } header: { Text("User").liveSectionHeader() }
 
@@ -93,41 +87,45 @@ struct LiveAdminUserAccessView: View {
     .refreshable { await viewModel.reload() }
   }
 
-  private func channels(
+  @ViewBuilder private func channels(
     _ title: String,
     items: [LiveContentControlItem],
     removable: Bool
   ) -> some View {
-    Section(title) {
-      ForEach(items) { item in
-        LiveAdminAllowedChannelRow(item: item)
-          .swipeActions {
-            if removable {
-              Button("Remove", role: .destructive) {
-                Task { await viewModel.removeChannel(item) }
+    if !items.isEmpty {
+      LiveSection {
+        ForEach(items) { item in
+          LiveAdminAllowedChannelRow(item: item)
+            .swipeActions {
+              if removable {
+                Button("Remove", role: .destructive) {
+                  Task { await viewModel.removeChannel(item) }
+                }
               }
             }
-          }
-      }
+        }
+      } header: { Text(LocalizedStringKey(title)).liveSectionHeader() }
     }
   }
 
-  private func playlists(
+  @ViewBuilder private func playlists(
     _ title: String,
     items: [LiveAllowedPlaylistItem],
     removable: Bool
   ) -> some View {
-    Section(title) {
-      ForEach(items) { item in
-        LiveAdminAllowedPlaylistRow(item: item)
-          .swipeActions {
-            if removable {
-              Button("Remove", role: .destructive) {
-                Task { await viewModel.removePlaylist(item) }
+    if !items.isEmpty {
+      LiveSection {
+        ForEach(items) { item in
+          LiveAdminAllowedPlaylistRow(item: item)
+            .swipeActions {
+              if removable {
+                Button("Remove", role: .destructive) {
+                  Task { await viewModel.removePlaylist(item) }
+                }
               }
             }
-          }
-      }
+        }
+      } header: { Text(LocalizedStringKey(title)).liveSectionHeader() }
     }
   }
 

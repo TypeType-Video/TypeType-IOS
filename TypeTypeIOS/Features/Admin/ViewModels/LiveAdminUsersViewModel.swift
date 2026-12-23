@@ -67,6 +67,6 @@ final class LiveAdminUsersViewModel: ObservableObject {
 
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "Users could not be loaded."
+      ?? String(localized: "Users could not be loaded.")
   }
 }

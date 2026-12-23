@@ -67,7 +67,7 @@ final class LiveAdminUserViewModel: ObservableObject {
       self.message = message
     } catch {
       errorMessage = (error as? LocalizedError)?.errorDescription
-        ?? "The user could not be updated."
+        ?? String(localized: "The user could not be updated.")
     }
   }
 

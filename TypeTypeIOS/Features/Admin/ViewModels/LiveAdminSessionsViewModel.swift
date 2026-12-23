@@ -32,7 +32,7 @@ final class LiveAdminSessionsViewModel: ObservableObject {
       state = .loaded
     } catch {
       let message = (error as? LocalizedError)?.errorDescription
-        ?? "Active sessions could not be loaded."
+        ?? String(localized: "Active sessions could not be loaded.")
       state = .failed(message)
     }
   }
