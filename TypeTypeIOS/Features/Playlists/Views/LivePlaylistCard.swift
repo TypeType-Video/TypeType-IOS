@@ -1,46 +1,35 @@
 import SwiftUI
 
+// A pile of videos: the sheets behind the picture tell it from a single one.
 struct LivePlaylistCard: View {
-  let playlist: LivePlaylist
+  let title: String
+  var detail = ""
+  let cover: URL?
+  let count: Int
+  let identifier: String
   let onOpen: () -> Void
-  let onDelete: () -> Void
+  var removeTitle: LocalizedStringKey = "Delete"
+  var onRemove: (() -> Void)?
+  @Environment(\.themePalette) private var palette
 
   var body: some View {
     Button(action: onOpen) {
-      VStack(alignment: .leading, spacing: 9) {
-        ZStack(alignment: .bottomTrailing) {
-          Color.clear
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay {
-              LiveRemoteImage(
-                url: URL(string: playlist.videos.first?.thumbnail ?? "")
-              )
-              .frame(maxWidth: .infinity, maxHeight: .infinity)
-              .clipped()
+      VStack(alignment: .leading, spacing: LiveSpace.tight) {
+        VStack(spacing: 2) {
+          sheet(inset: 20)
+          sheet(inset: 10)
+          LivePlaylistCover(url: cover)
+            .overlay(alignment: .bottomTrailing) {
+              LiveThumbnailBadge(text: Text(count, format: .number)).padding(LiveSpace.tight)
             }
-            .clipShape(
-              RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
-          Text(String(playlist.videoCount))
-            .font(.caption.weight(.semibold))
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .frame(minWidth: 36, minHeight: 24)
-          .background(.black.opacity(0.78), in: Capsule())
-          .foregroundStyle(.white)
-          .padding(8)
         }
-        Text(playlist.name)
-          .font(.headline)
-          .foregroundStyle(.primary)
-          .lineLimit(2)
-        if !playlist.description.isEmpty {
-          Text(playlist.description)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: title).liveText(.strong).foregroundStyle(.primary).lineLimit(2)
+          if !detail.isEmpty {
+            Text(verbatim: detail).liveText(.detail).foregroundStyle(.secondary).lineLimit(1)
+          }
         }
+        .multilineTextAlignment(.leading)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
@@ -48,15 +37,43 @@ struct LivePlaylistCard: View {
     .buttonStyle(.plain)
     .contextMenu {
       Button("Open", systemImage: "rectangle.stack", action: onOpen)
-      Button(
-        "Delete",
-        systemImage: "trash",
-        role: .destructive,
-        action: onDelete
-      )
+      if let onRemove {
+        Button(removeTitle, systemImage: "trash", role: .destructive, action: onRemove)
+      }
     }
-    .accessibilityIdentifier("live.playlists.card")
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(playlist.name), \(playlist.videoCount) videos")
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(title), \(count) videos")
+    .accessibilityAddTraits(.isButton)
+    .accessibilityAction(.default, onOpen)
+    .accessibilityIdentifier(identifier)
+  }
+
+  private func sheet(inset: CGFloat) -> some View {
+    UnevenRoundedRectangle(topLeadingRadius: LiveSpace.hair, topTrailingRadius: LiveSpace.hair, style: .continuous)
+      .fill(palette.elevatedSurface)
+      .frame(height: 3)
+      .padding(.horizontal, inset)
+  }
+}
+
+struct LivePlaylistCover: View {
+  let url: URL?
+  var cornerRadius = LiveRadius.thumbnail
+  @Environment(\.themePalette) private var palette
+
+  var body: some View {
+    Color.clear
+      .aspectRatio(16 / 9, contentMode: .fit)
+      .overlay {
+        if let url {
+          LiveRemoteImage(url: url)
+        } else {
+          ZStack {
+            palette.surface
+            Image(systemName: "rectangle.stack").font(.title2).foregroundStyle(.secondary)
+          }
+        }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
   }
 }
