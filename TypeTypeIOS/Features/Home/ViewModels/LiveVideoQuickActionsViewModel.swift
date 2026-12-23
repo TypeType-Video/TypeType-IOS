@@ -62,8 +62,8 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
       isInWatchLater.toggle()
       presentMessage(
         isInWatchLater
-          ? "Added to Watch later"
-          : "Removed from Watch later"
+          ? String(localized: "Added to Watch later")
+          : String(localized: "Removed from Watch later")
       )
     }
   }
@@ -74,7 +74,7 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
         try await history.remove(id: historyItem.id)
         self.historyItem = nil
         isWatched = false
-        presentMessage("Marked as unwatched")
+        presentMessage(String(localized: "Marked as unwatched"))
       } else {
         let item = try await history.add(
           video: video,
@@ -82,13 +82,13 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
         )
         self.historyItem = item
         isWatched = true
-        presentMessage("Marked as watched")
+        presentMessage(String(localized: "Marked as watched"))
       }
     }
   }
 
   func blockVideo() async {
-    await block(.blockedVideos, item: LiveContentControlItem(url: video.url), done: "Video blocked")
+    await block(.blockedVideos, item: LiveContentControlItem(url: video.url), done: String(localized: "Video blocked"))
   }
 
   func blockChannel() async {
@@ -100,7 +100,7 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
         name: video.uploaderName,
         thumbnailURL: video.uploaderAvatarURL
       ),
-      done: "Channel blocked"
+      done: String(localized: "Channel blocked")
     )
   }
 
@@ -139,7 +139,7 @@ final class LiveVideoQuickActionsViewModel: ObservableObject {
   private func presentFailure(_ error: Error) {
     toasts.show(
       (error as? LocalizedError)?.errorDescription
-        ?? "The action could not be completed.",
+        ?? String(localized: "The action could not be completed."),
       tone: .failure
     )
   }

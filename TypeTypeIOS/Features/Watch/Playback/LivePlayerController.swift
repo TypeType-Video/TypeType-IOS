@@ -207,7 +207,7 @@ final class LivePlayerController: ObservableObject {
   }
 
   var transportLabel: String {
-    guard let preparation else { return "Preparing playback" }
+    guard let preparation else { return String(localized: "Preparing playback") }
     if preparation.isSABR {
       return preparation.audioOnly
         ? "SABR · audio"
@@ -216,7 +216,7 @@ final class LivePlayerController: ObservableObject {
     if preparation.providerPlayback != nil {
       return "Native · \(preparation.video?.displayName ?? "automatic")"
     }
-    return "Native media"
+    return String(localized: "Native media")
   }
 
   var accessibilityStatus: String {

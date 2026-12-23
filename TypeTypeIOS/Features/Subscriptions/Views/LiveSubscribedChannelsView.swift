@@ -72,6 +72,6 @@ struct LiveSubscribedChannelsView: View {
           )
         }
       }
-    } header: { Text("Groups") }
+    } header: { Text("Groups").liveSectionHeader() }
   }
 }

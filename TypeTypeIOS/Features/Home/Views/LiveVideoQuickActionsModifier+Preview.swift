@@ -11,17 +11,17 @@ extension LiveVideoQuickActionsModifier {
     let message: String
     switch result {
     case .added:
-      message = "Added to playback queue"
+      message = String(localized: "Added to playback queue")
     case .moved:
-      message = "Moved to play next"
+      message = String(localized: "Moved to play next")
     case .alreadyQueued:
-      message = "Already in playback queue"
+      message = String(localized: "Already in playback queue")
     case .alreadyPlaying:
-      message = "Already playing"
+      message = String(localized: "Already playing")
     case .noActivePlayback:
-      message = "Start a video before building a queue"
+      message = String(localized: "Start a video before building a queue")
     case .invalidVideo:
-      message = "This video cannot be queued"
+      message = String(localized: "This video cannot be queued")
     }
     viewModel.presentMessage(message)
   }

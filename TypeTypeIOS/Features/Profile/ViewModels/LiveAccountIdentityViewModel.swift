@@ -53,7 +53,7 @@ final class LiveAccountIdentityViewModel: ObservableObject {
         currentPassword: currentPassword
       )
       currentPassword = ""
-      message = "Account identity updated"
+      message = String(localized: "Account identity updated")
     } catch {
       errorMessage = text(for: error)
     }

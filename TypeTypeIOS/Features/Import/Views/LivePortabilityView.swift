@@ -70,7 +70,7 @@ struct LivePortabilityView: View {
       VStack(alignment: .leading, spacing: LiveSpace.small) {
         Picker("Direction", selection: modeBinding) {
           ForEach(LivePortabilityViewModel.Mode.allCases) { mode in
-            Text(mode.title).tag(mode)
+            Text(LocalizedStringKey(mode.title)).tag(mode)
           }
         }
         .pickerStyle(.segmented)

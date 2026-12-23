@@ -54,7 +54,7 @@ final class LiveProfileViewModel: ObservableObject {
   }
 
   func saveProfile() async {
-    await perform(success: "Profile updated") {
+    await perform(success: String(localized: "Profile updated")) {
       try await service.updateProfile(
         publicUsername: publicUsername.trimmed.nilIfEmpty,
         bio: bio.trimmed.nilIfEmpty
@@ -63,7 +63,7 @@ final class LiveProfileViewModel: ObservableObject {
   }
 
   func setEmoji(code: String) async {
-    await perform(success: "Avatar updated") {
+    await perform(success: String(localized: "Avatar updated")) {
       try await service.setEmojiAvatar(code: code)
     }
   }
@@ -73,7 +73,7 @@ final class LiveProfileViewModel: ObservableObject {
       errorMessage = String(localized: "Choose an image smaller than 10 MB.")
       return
     }
-    await perform(success: "Avatar updated") {
+    await perform(success: String(localized: "Avatar updated")) {
       _ = try await service.uploadAvatar(
         data: data,
         mediaType: mediaType
@@ -82,7 +82,7 @@ final class LiveProfileViewModel: ObservableObject {
   }
 
   func clearAvatar() async {
-    await perform(success: "Avatar cleared") {
+    await perform(success: String(localized: "Avatar cleared")) {
       try await service.clearAvatar()
     }
   }

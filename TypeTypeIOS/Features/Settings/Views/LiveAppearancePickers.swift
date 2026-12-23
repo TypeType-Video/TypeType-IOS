@@ -121,7 +121,7 @@ struct LiveAppearanceAccentDots: View {
               .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(accent.title)
+          .accessibilityLabel(Text(LocalizedStringKey(accent.title)))
           .accessibilityAddTraits(accent == selection ? .isSelected : [])
           .accessibilityIdentifier("live.settings.appearance.accent.\(accent.id)")
         }

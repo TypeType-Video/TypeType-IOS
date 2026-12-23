@@ -39,11 +39,7 @@ extension LiveSubscriptionGroupsView {
             .liveText(.strong)
             .lineLimit(1)
           VStack(alignment: .leading, spacing: 2) {
-            Text(
-              group.channelCount == 1
-                ? "1 channel"
-                : "\(group.channelCount) channels"
-            )
+            Text("\(group.channelCount) channels")
             if group.hiddenFromAll == true {
               Text("Hidden from All subscriptions")
             }
@@ -123,7 +119,7 @@ extension LiveSubscriptionGroupsView {
               }
             }
           }
-        } header: { Text("Groups") }
+        } header: { Text("Groups").liveSectionHeader() }
       } label: {
         Image(systemName: "folder.badge.plus")
           .frame(width: LiveTarget.minimum, height: LiveTarget.minimum)

@@ -14,7 +14,7 @@ extension LivePlayerOptionsSheet {
         Picker(selection: binding(\.selectedAudioSourceID, setter: controller.selectAudioSource)) {
           Text("Default").tag(String?.none)
           ForEach(controller.availableAudioSources) { source in
-            Text(source.displayName).tag(Optional(source.id))
+            Text(Self.named(source.displayName)).tag(Optional(source.id))
           }
         } label: {
           LivePlayerOptionLabel("Audio track", icon: "waveform")
@@ -47,6 +47,10 @@ extension LivePlayerOptionsSheet {
     }
   }
 
+  private static func named(_ track: String) -> String {
+    Bundle.main.localizedString(forKey: track, value: nil, table: nil)
+  }
+
   private var streamInformation: some View {
     LiveSection {
       LabeledContent {
@@ -56,14 +60,14 @@ extension LivePlayerOptionsSheet {
       }
       if let video = controller.preparation?.video {
         LabeledContent {
-          Text([video.displayName, video.codec].compactMap { $0 }.joined(separator: " · "))
+          Text([Self.named(video.displayName), video.codec].compactMap { $0 }.joined(separator: " · "))
         } label: {
           LivePlayerOptionLabel("Video", icon: "film")
         }
       }
       if let audio = controller.preparation?.audio {
         LabeledContent {
-          Text([audio.displayName, audio.codec].compactMap { $0 }.joined(separator: " · "))
+          Text([Self.named(audio.displayName), audio.codec].compactMap { $0 }.joined(separator: " · "))
         } label: {
           LivePlayerOptionLabel("Audio", icon: "speaker.wave.2")
         }

@@ -21,7 +21,7 @@ struct LivePlayerSponsorBlockOptionsView: View {
       LiveSection {
         Picker("Global behavior", selection: modeBinding) {
           ForEach(LiveSponsorBlockMode.allCases) { mode in
-            Text(mode.title).tag(mode.rawValue)
+            Text(LocalizedStringKey(mode.title)).tag(mode.rawValue)
           }
         }
         Stepper(

@@ -76,7 +76,7 @@ extension LiveVideoQuickActionsModifier {
     if playbackCoordinator.isQueued(viewModel.video) {
       Button {
         playbackCoordinator.remove(viewModel.video)
-        viewModel.presentMessage("Removed from playback queue")
+        viewModel.presentMessage(String(localized: "Removed from playback queue"))
       } label: {
         Label(
           "Remove from queue",

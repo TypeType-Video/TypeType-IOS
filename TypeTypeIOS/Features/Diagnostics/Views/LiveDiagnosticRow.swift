@@ -6,7 +6,7 @@ struct LiveDiagnosticRow: View {
   @Binding var copiedRequestID: String?
 
   private var status: String {
-    entry.statusCode.map(String.init) ?? "Network"
+    entry.statusCode.map(String.init) ?? String(localized: "Network")
   }
 
   var body: some View {

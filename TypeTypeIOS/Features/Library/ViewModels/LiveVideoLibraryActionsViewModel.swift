@@ -55,11 +55,11 @@ final class LiveVideoLibraryActionsViewModel: ObservableObject {
       if isInWatchLater {
         try await library.removeWatchLater(videoURL: video.url)
         isInWatchLater = false
-        message = "Removed from Watch later"
+        message = String(localized: "Removed from Watch later")
       } else {
         _ = try await library.addWatchLater(video: video)
         isInWatchLater = true
-        message = "Saved to Watch later"
+        message = String(localized: "Saved to Watch later")
       }
     }
   }

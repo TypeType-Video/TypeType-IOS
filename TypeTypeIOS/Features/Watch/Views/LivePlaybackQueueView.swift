@@ -19,7 +19,7 @@ struct LivePlaybackQueueView: View {
           VStack(alignment: .leading, spacing: 3) {
             Text(
               coordinator.queue.title.isEmpty
-                ? "Playback queue"
+                ? String(localized: "Playback queue")
                 : coordinator.queue.title
             )
             .liveText(.title)

@@ -34,14 +34,14 @@ struct LivePlaylistEditorSheet: View {
         )
         .lineLimit(3...6)
       }
-      .navigationTitle(title)
+      .navigationTitle(LocalizedStringKey(title))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel") { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(actionTitle) {
+          Button(LocalizedStringKey(actionTitle)) {
             onSave(
               name.trimmingCharacters(in: .whitespacesAndNewlines),
               description.trimmingCharacters(
