@@ -6,8 +6,8 @@ struct LiveYouTubeImportArchiveRow: View {
   let isActive: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 9) {
-      HStack(spacing: 12) {
+    VStack(alignment: .leading, spacing: LiveSpace.tight) {
+      HStack(spacing: LiveSpace.small) {
         Image(systemName: icon)
           .foregroundStyle(iconColor)
           .frame(width: 24)
@@ -15,10 +15,10 @@ struct LiveYouTubeImportArchiveRow: View {
 
         VStack(alignment: .leading, spacing: 2) {
           Text(archive.fileName)
-            .font(.subheadline.weight(.semibold))
+            .liveText(.strong)
             .lineLimit(1)
           Text(statusTitle)
-            .font(.caption)
+            .liveText(.detail)
             .foregroundStyle(statusColor)
         }
         Spacer(minLength: 8)
@@ -72,19 +72,19 @@ struct LiveYouTubeImportArchiveRow: View {
   private var statusTitle: String {
     switch archive.state {
     case .queued:
-      return "Waiting"
+      return String(localized: "Waiting")
     case .uploading:
-      return "Uploading archive"
+      return String(localized: "Uploading archive")
     case .previewing:
-      return "Reading Takeout data"
+      return String(localized: "Reading Takeout data")
     case .committing:
-      return "Preparing synchronization"
+      return String(localized: "Preparing synchronization")
     case .importing:
       return archive.job?.phase
         .replacingOccurrences(of: "_", with: " ")
-        .capitalized ?? "Importing"
+        .capitalized ?? String(localized: "Importing")
     case .completed:
-      return "Completed"
+      return String(localized: "Completed")
     case let .failed(message):
       return message
     }
@@ -123,7 +123,7 @@ struct LiveYouTubeImportArchiveRow: View {
   ) -> some View {
     ForEach(values, id: \.self) { value in
       Label(value, systemImage: icon)
-        .font(.caption)
+        .liveText(.detail)
         .foregroundStyle(color)
     }
   }

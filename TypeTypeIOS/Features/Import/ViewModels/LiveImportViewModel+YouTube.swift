@@ -74,7 +74,7 @@ extension LiveImportViewModel {
     try await pollYouTubeJob(&job, archiveID: id)
     guard job.status == "completed" else {
       throw LiveImportError.failed(
-        job.error ?? "YouTube import failed."
+        job.error ?? String(localized: "YouTube import failed.")
       )
     }
     try await finishYouTubeImport(job: job, archiveID: id)
@@ -133,7 +133,7 @@ extension LiveImportViewModel {
         try await pacing.sleep(for: .milliseconds(1_200 * (attempt + 1)))
       }
     }
-    throw LiveImportError.failed("Unable to load the import report.")
+    throw LiveImportError.failed(String(localized: "Unable to load the import report."))
   }
 
   private func updateArchive(

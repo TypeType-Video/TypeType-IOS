@@ -283,7 +283,7 @@ final class LiveImportViewModel: ObservableObject {
 
   static func message(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
-      ?? "The import could not be completed."
+      ?? String(localized: "The import could not be completed.")
   }
 
   nonisolated private static func read(
