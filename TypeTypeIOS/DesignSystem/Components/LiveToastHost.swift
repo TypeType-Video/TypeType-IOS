@@ -15,10 +15,10 @@ struct LiveToastHost: View {
         .transition(.liveBanner(reduceMotion: reduceMotion))
       }
     }
-    .padding(.horizontal, 16)
+    .padding(.horizontal, LiveSpace.regular)
     .padding(.bottom, 96)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .animation(.smooth(duration: 0.3), value: center.current)
+    .liveMotion(.natural, value: center.current)
     .accessibilityHidden(center.current?.action == nil)
   }
 
@@ -26,7 +26,7 @@ struct LiveToastHost: View {
     Button { center.performAction() } label: {
       Label(action.title, systemImage: action.systemImage)
         .font(.callout.weight(.semibold))
-        .padding(.horizontal, 20)
+        .padding(.horizontal, LiveSpace.regular)
         .frame(minHeight: 44)
         .contentShape(Capsule())
     }
@@ -38,7 +38,7 @@ struct LiveToastHost: View {
   }
 
   private func card(_ toast: LiveToast) -> some View {
-    HStack(spacing: 12) {
+    HStack(spacing: LiveSpace.small) {
       Image(systemName: toast.systemImage)
         .font(.title3.weight(.semibold))
         .foregroundStyle(toast.tone == .failure ? Color.orange : Color.green)
@@ -47,13 +47,13 @@ struct LiveToastHost: View {
           .font(.callout.weight(.semibold))
         if let detail = toast.detail {
           Text(detail)
-            .font(.footnote)
+            .liveText(.detail)
             .foregroundStyle(.secondary)
         }
       }
     }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 14)
+    .padding(.horizontal, LiveSpace.regular)
+    .padding(.vertical, LiveSpace.small)
     .modifier(LiveToastSurface())
   }
 }

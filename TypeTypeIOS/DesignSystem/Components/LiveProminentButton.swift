@@ -6,6 +6,10 @@ private struct LiveProminentButton: ViewModifier {
   func body(content: Content) -> some View {
     content
       .buttonStyle(.borderedProminent)
+      .tint(palette.accent)
+      .buttonBorderShape(.capsule)
+      .controlSize(.large)
+      .liveText(.strong)
       .foregroundStyle(palette.onAccent)
   }
 }

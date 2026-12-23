@@ -22,10 +22,9 @@ struct LiveSettingToggle: View {
     Toggle(isOn: $isOn) {
       Text(title)
       if let subtitle = disabledReason ?? help {
-        Text(subtitle)
+        Text(subtitle).liveText(.detail)
       }
     }
     .disabled(disabledReason != nil)
-    .liveRowFill()
   }
 }
