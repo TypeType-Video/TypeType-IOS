@@ -2,39 +2,22 @@ import SwiftUI
 
 struct LiveChatSectionView: View {
   @StateObject private var feed: LiveChatFeed
-  @Environment(\.themePalette) private var palette
 
   init(videoURL: String, service: LiveChatService?) {
     _feed = StateObject(wrappedValue: LiveChatFeed(videoURL: videoURL, service: service))
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: LiveSpace.small) {
       HStack {
-        Text("Live chat")
-          .font(.title3.weight(.bold))
+        Text("Live chat").livePageSectionTitle()
         Spacer()
-        Text(statusText)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+        if !isRunning { Text(statusText).liveText(.detail).foregroundStyle(.secondary) }
       }
-      ScrollViewReader { proxy in
-        ScrollView {
-          LazyVStack(alignment: .leading, spacing: 8) {
-            ForEach(feed.buffer.messages) { message in
-              messageRow(message)
-                .id(message.id)
-            }
-          }
-          .padding(12)
-        }
-        .frame(height: 260)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .onChange(of: feed.buffer.messages.last?.id) { _, last in
-          guard let last else { return }
-          withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(last, anchor: .bottom) }
-        }
-      }
+      LiveChatScroll(messages: feed.buffer.messages, empty: Text(statusText)) { messageRow($0) }
+        .frame(height: 320)
+        .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: LiveRadius.card, style: .continuous))
     }
     .onAppear { feed.start() }
     .onDisappear { feed.stop() }
@@ -43,12 +26,14 @@ struct LiveChatSectionView: View {
 
   private func messageRow(_ message: LiveChatMessage) -> some View {
     (Text(verbatim: message.author + "  ")
-      .font(.subheadline.weight(.semibold))
+      .font(LiveTextStyle.strong.font)
       .foregroundColor(message.moderator ? .blue : .secondary)
-      + Text(verbatim: message.text).font(.subheadline))
+      + Text(verbatim: message.text).font(LiveTextStyle.text.font))
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .combine)
   }
+
+  private var isRunning: Bool { feed.buffer.status == .connected && !feed.buffer.messages.isEmpty }
 
   private var statusText: LocalizedStringKey {
     switch feed.buffer.status {

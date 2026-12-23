@@ -239,6 +239,14 @@ final class LiveDescriptionEntityTests: XCTestCase {
     )
   }
 
+  func testALinkIsWrittenOnce() {
+    let text = LiveDescriptionTextFormatter.plainText(
+      fromHTML: "<a href=\"https://a.org/long/page\">https://a.org/lo...</a> <a href=\"https://b.org/tag\">#tag</a> "
+        + "<a href=\"https://b.org/v?t=83\">1:23</a> <a href=\"https://b.org/c\">@name</a>"
+    )
+    XCTAssertEqual(text, "https://a.org/long/page #tag 1:23 @name")
+  }
+
   func testNicoNicoDescriptionKeepsLinesAndLinks() {
     let text = LiveDescriptionTextFormatter.displayText(
       "Hello<br>world &quot;quoted&quot; <a href=\"https://nico.ms/sm9\">sm9</a>",

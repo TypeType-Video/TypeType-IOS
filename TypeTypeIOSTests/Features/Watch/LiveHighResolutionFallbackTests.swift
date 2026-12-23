@@ -64,7 +64,7 @@ final class LiveHighResolutionFallbackTests: XCTestCase {
     let controller = try controller(playing: 299)
     XCTAssertEqual(controller.startQuality, "1080p")
     XCTAssertFalse(controller.isAutomaticQuality)
-    XCTAssertEqual(controller.videoQualityLabel, "1080p")
+    XCTAssertEqual(controller.videoQualityLabel, "1080p60")
     controller.standardVideoReason = .connection
     controller.selectVideoResolution(nil)
     XCTAssertTrue(controller.isAutomaticQuality)

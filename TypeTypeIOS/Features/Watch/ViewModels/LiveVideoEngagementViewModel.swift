@@ -5,6 +5,8 @@ import Foundation
 final class LiveVideoEngagementViewModel: ObservableObject {
   @Published private(set) var isSubscribed = false
   @Published private(set) var isLoading = false
+  // Until the server answers, "Subscribe" would be a guess.
+  @Published private(set) var isKnown = false
   @Published private(set) var isChanging = false
   @Published private(set) var message: String?
 
@@ -31,7 +33,10 @@ final class LiveVideoEngagementViewModel: ObservableObject {
     guard canSubscribe, !didPrepare else { return }
     didPrepare = true
     isLoading = true
-    defer { isLoading = false }
+    defer {
+      isLoading = false
+      isKnown = true
+    }
     do {
       let subscriptions = try await service.subscriptions()
       isSubscribed = subscriptions.contains {
@@ -54,7 +59,7 @@ final class LiveVideoEngagementViewModel: ObservableObject {
           channelURL: LiveChannelURLCanonicalizer.canonicalize(video.uploaderURL)
         )
         isSubscribed = false
-        message = "Unsubscribed from \(video.uploaderName)."
+        message = String(localized: "Unsubscribed from \(video.uploaderName).")
       } else {
         _ = try await service.subscribe(
           channelURL: LiveChannelURLCanonicalizer.canonicalize(video.uploaderURL),
@@ -62,11 +67,11 @@ final class LiveVideoEngagementViewModel: ObservableObject {
           avatarURL: video.uploaderAvatarURL
         )
         isSubscribed = true
-        message = "Subscribed to \(video.uploaderName)."
+        message = String(localized: "Subscribed to \(video.uploaderName).")
       }
     } catch {
       message = (error as? LocalizedError)?.errorDescription
-        ?? "Subscription could not be updated."
+        ?? String(localized: "Subscription could not be updated.")
     }
   }
 

@@ -7,12 +7,12 @@ struct LivePictureInPictureNotice: View {
     if pictureInPicture.isEngaged {
       ZStack {
         Color.black
-        VStack(spacing: 12) {
+        VStack(spacing: LiveSpace.small) {
           Image(systemName: "pip")
             .font(.system(size: 34, weight: .medium))
             .foregroundStyle(.white)
           Text("Playing in Picture in Picture")
-            .font(.headline)
+            .liveText(.title)
             .foregroundStyle(.white)
           Button("Show in Player") {
             pictureInPicture.bringInline()
@@ -20,22 +20,9 @@ struct LivePictureInPictureNotice: View {
           .liveProminentButton()
           .accessibilityIdentifier("live.player.pip.bringInline")
         }
-        .padding(24)
+        .padding(LiveSpace.wide)
       }
       .accessibilityIdentifier("live.player.pip.notice")
     }
-  }
-}
-
-extension LivePlayerView {
-  func overlayIcon(_ symbol: String) -> some View {
-    Image(systemName: symbol)
-      .font(.body.weight(.semibold))
-      .foregroundStyle(.white)
-      .frame(width: 38, height: 38)
-      .background(.black.opacity(0.58), in: Circle())
-      .overlay {
-        Circle().stroke(.white.opacity(0.22), lineWidth: 0.5)
-      }
   }
 }
