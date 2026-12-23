@@ -7,21 +7,21 @@ struct LivePlayerAirPlayBadge: View {
 
   var body: some View {
     if let name = route.deviceName {
-      HStack(spacing: 6) {
+      HStack(spacing: LiveSpace.tight) {
         AirPlayRouteButton()
           .frame(width: 26, height: 26)
         Text(sendsSoundOnly ? String(localized: "Sound on \(name)") : name)
-          .font(.caption.weight(.semibold))
+          .liveText(.detail).fontWeight(.semibold)
           .foregroundStyle(.white)
           .lineLimit(1)
       }
-      .padding(.leading, 4)
-      .padding(.trailing, 10)
+      .padding(.leading, LiveSpace.hair)
+      .padding(.trailing, LiveSpace.small)
       .padding(.vertical, 3)
       .background(.ultraThinMaterial, in: Capsule())
       .environment(\.colorScheme, .dark)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .padding(10)
+      .padding(LiveSpace.small)
       .accessibilityElement(children: .combine)
       .accessibilityLabel(sendsSoundOnly ? String(localized: "Sound on \(name)") : name)
       .accessibilityHint("Changes or stops AirPlay")

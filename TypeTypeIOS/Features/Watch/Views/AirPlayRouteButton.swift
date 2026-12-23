@@ -2,6 +2,8 @@ import AVKit
 import SwiftUI
 
 struct AirPlayRouteButton: UIViewRepresentable {
+  // Laid over a tile that already shows its own sign.
+  var isInvisible = false
   var onPresentingChange: ((Bool) -> Void)?
 
   func makeCoordinator() -> Coordinator {
@@ -11,8 +13,8 @@ struct AirPlayRouteButton: UIViewRepresentable {
   func makeUIView(context: Context) -> AVRoutePickerView {
     let view = AVRoutePickerView()
     view.delegate = context.coordinator
-    view.tintColor = .white
-    view.activeTintColor = .white
+    view.tintColor = isInvisible ? .clear : .white
+    view.activeTintColor = isInvisible ? .clear : .white
     view.prioritizesVideoDevices = true
     view.setContentHuggingPriority(.required, for: .horizontal)
     view.setContentHuggingPriority(.required, for: .vertical)
