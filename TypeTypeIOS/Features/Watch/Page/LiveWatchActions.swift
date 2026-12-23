@@ -106,7 +106,9 @@ struct LiveWatchActions: View {
       Menu {
         LivePlayOnTVMenu(video: video, toasts: dependencies.toasts) { coordinator.controller?.pause() }
         LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
-        Button("Report video", systemImage: "exclamationmark.bubble") { presentsReport = true }
+        if dependencies.hasPersistentAccount {
+          Button("Report video", systemImage: "exclamationmark.bubble") { presentsReport = true }
+        }
       } label: {
         LiveBareActionLabel(icon: coordinator.sleepTimer.isActive ? "timer" : "ellipsis", isActive: coordinator.sleepTimer.isActive)
       }

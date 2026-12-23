@@ -21,4 +21,10 @@ final class LiveSettingsSearchIndexTests: XCTestCase {
     let results = LiveSettingsSearchIndex.search("twitch", in: LiveSettingsSearchIndex.entries(pages: [.player]))
     XCTAssertEqual(results.first?.target, .page(.accounts))
   }
+
+  func testAGuestIsNotOfferedWhatTheServerRefusesThem() {
+    let open = LiveSettingsPage.groups.flatMap(\.pages).filter { !$0.needsAccount }
+    XCTAssertTrue([.player, .downloads, .content, .blocked, .appearance, .privacy, .about].allSatisfy(open.contains))
+    XCTAssertFalse([.data, .rss, .report, .notifications].contains(where: open.contains))
+  }
 }

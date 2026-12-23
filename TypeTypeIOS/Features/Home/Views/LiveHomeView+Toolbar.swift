@@ -55,7 +55,8 @@ extension LiveHomeView {
         .accessibilityIdentifier("live.home.notifications")
       }
       LiveHomeAccountMenu(
-        coordinator: coordinator, notificationCenter: notificationCenter, listsNotifications: !showsBell,
+        coordinator: coordinator, notificationCenter: notificationCenter,
+        listsNotifications: coordinator.dependencies.hasPersistentAccount && !showsBell,
         destination: $destination
       )
     }
