@@ -70,6 +70,15 @@ final class LiveStageGeometryTests: XCTestCase {
     XCTAssertEqual(opening.page(LiveStagePose()), LiveStagePageFrame(scale: 1, origin: .zero, window: phone.screen))
   }
 
+  func testNoEmptyBandOpensBesideThePictureOnAWidePage() {
+    let wide = LiveStageGeometry(size: CGSize(width: 1210, height: 834), top: 24, bottom: 20, sideColumn: 380, isWide: true)
+    for step in 0...50 {
+      let pose = LiveStagePose(dock: CGFloat(step) / 50)
+      XCTAssertEqual(wide.sheet(pose).minX, wide.video(pose).minX, accuracy: 0.01)
+      XCTAssertGreaterThanOrEqual(wide.sheet(pose).maxX, wide.video(pose).maxX - 0.01)
+    }
+  }
+
   func testTheCornersGrowWithoutAStep() {
     XCTAssertEqual(phone.videoCorner(LiveStagePose()), 0)
     var last: CGFloat = 0
