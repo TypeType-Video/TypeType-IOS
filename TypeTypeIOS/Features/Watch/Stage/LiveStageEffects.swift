@@ -54,12 +54,19 @@ struct LiveStageSheetPlacement: LiveStagePart {
   let geometry: LiveStageGeometry
 
   func body(content: Content) -> some View {
-    let rect = geometry.sheet(pose)
-    content
-      .frame(width: rect.width, height: rect.height)
-      .clipShape(RoundedRectangle(cornerRadius: geometry.corner(pose), style: .continuous))
-      .opacity(Double(1 - pose.dock.ramp(from: 0.9, to: 1)))
-      .offset(x: rect.minX, y: rect.minY)
+    let sheet = geometry.sheet(pose)
+    let page = geometry.page(pose)
+    // The light falls from the picture at every size, and still fills the sheet when the picture is alone in a corner.
+    ZStack(alignment: .topLeading) {
+      LiveThemeBackground()
+      content
+        .frame(width: geometry.size.width, height: geometry.size.height)
+        .scaleEffect(x: sheet.width / max(geometry.size.width, 1), y: page.scale, anchor: .topLeading)
+        .offset(x: sheet.minX, y: page.origin.y)
+    }
+    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+    .clipShape(LiveStageWindow(rect: sheet, corner: geometry.corner(pose)))
+    .opacity(Double(1 - pose.dock.ramp(from: 0.9, to: 1)))
   }
 }
 
@@ -69,21 +76,23 @@ struct LiveStagePagePlacement: LiveStagePart {
 
   func body(content: Content) -> some View {
     let lit = 1 - pose.lights.ramp(from: 0, to: 0.85)
-    let arrived = pose.flight.ramp(from: 0.2, to: 0.8) * (1 - pose.dock.ramp(from: 0.55, to: 0.86))
-    let shift = geometry.isFullscreen ? 0 : geometry.video(LiveStagePose(dock: pose.dock, flight: pose.flight)).maxY - geometry.pageVideo.maxY
+    let arrived = pose.flight.ramp(from: 0.1, to: 0.5) * (1 - pose.dock.ramp(from: 0.46, to: 0.72))
+    let page = geometry.page(pose)
     content
-      .clipShape(LiveStageFloor(height: geometry.isFullscreen ? geometry.size.height : geometry.sheet(pose).maxY - shift))
+      .clipShape(LiveStageWindow(rect: page.window, corner: geometry.corner(pose) / page.scale))
       .opacity(Double(lit * arrived))
-      .offset(y: shift)
+      .scaleEffect(page.scale, anchor: .topLeading)
+      .offset(x: page.origin.x, y: page.origin.y)
   }
 }
 
-// The page ends where the sheet under it ends.
-private struct LiveStageFloor: Shape {
-  let height: CGFloat
+// The page and its light show through the sheet and nowhere else.
+private struct LiveStageWindow: Shape {
+  let rect: CGRect
+  let corner: CGFloat
 
-  func path(in rect: CGRect) -> Path {
-    Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(max(height, 0), rect.height)))
+  func path(in _: CGRect) -> Path {
+    Path(roundedRect: rect, cornerRadius: corner, style: .continuous)
   }
 }
 

@@ -11,6 +11,13 @@ struct LiveStagePose: Equatable {
   var pull: CGFloat = 0
 }
 
+// Where the page lies, and the part of it the sheet lets through, in the measures of the page itself.
+struct LiveStagePageFrame: Equatable {
+  let scale: CGFloat
+  let origin: CGPoint
+  let window: CGRect
+}
+
 // Every size of the player and the way between them, from numbers alone.
 struct LiveStageGeometry: Equatable {
   var size: CGSize = .zero
@@ -89,6 +96,22 @@ struct LiveStageGeometry: Equatable {
     rect.origin.y = from + (docked.minY - bar.minY) * dock
     rect = originVideo.mixed(with: rect, pose.flight.unit)
     return raised(rect, by: pose.lights.unit)
+  }
+
+  // Everything under the picture is laid out once, for the page, and follows the picture as one piece.
+  func page(_ pose: LiveStagePose) -> LiveStagePageFrame {
+    guard !isFullscreen else { return LiveStagePageFrame(scale: 1, origin: .zero, window: screen) }
+    let picture = video(LiveStagePose(dock: pose.dock, flight: pose.flight))
+    let scale = max(picture.width / max(pageVideo.width, 1), 0.01)
+    let origin = CGPoint(x: picture.minX - pageVideo.minX * scale, y: picture.minY - pageVideo.minY * scale)
+    let sheet = sheet(pose)
+    return LiveStagePageFrame(
+      scale: scale, origin: origin,
+      window: CGRect(
+        x: (sheet.minX - origin.x) / scale, y: (sheet.minY - origin.y) / scale,
+        width: sheet.width / scale, height: sheet.height / scale
+      )
+    )
   }
 
   func corner(_ pose: LiveStagePose) -> CGFloat {

@@ -55,6 +55,21 @@ final class LiveStageGeometryTests: XCTestCase {
     XCTAssertEqual(opening.video(LiveStagePose(flight: 1)), phone.pageVideo)
   }
 
+  func testThePageStaysTiedToThePictureAllTheWay() {
+    var opening = phone
+    opening.origin = CGRect(x: 16, y: 500, width: 160, height: 90)
+    let poses = (0...50).map { LiveStagePose(flight: CGFloat($0) / 50) } + (0...50).map { LiveStagePose(dock: CGFloat($0) / 50) }
+    for pose in poses {
+      let page = opening.page(pose), video = opening.video(pose), sheet = opening.sheet(pose), rest = opening.pageVideo
+      XCTAssertEqual(page.origin.x + rest.minX * page.scale, video.minX, accuracy: 0.01)
+      XCTAssertEqual(page.origin.x + rest.maxX * page.scale, video.maxX, accuracy: 0.01)
+      XCTAssertEqual(page.origin.y + rest.maxY * page.scale, video.maxY, accuracy: 0.01)
+      XCTAssertEqual(page.origin.x + page.window.minX * page.scale, sheet.minX, accuracy: 0.01)
+      XCTAssertEqual(page.origin.x + page.window.maxX * page.scale, sheet.maxX, accuracy: 0.01)
+    }
+    XCTAssertEqual(opening.page(LiveStagePose()), LiveStagePageFrame(scale: 1, origin: .zero, window: phone.screen))
+  }
+
   func testTheCornersGrowWithoutAStep() {
     XCTAssertEqual(phone.videoCorner(LiveStagePose()), 0)
     var last: CGFloat = 0
