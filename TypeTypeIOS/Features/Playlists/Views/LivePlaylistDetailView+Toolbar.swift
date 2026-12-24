@@ -31,7 +31,7 @@ extension LivePlaylistDetailView {
       Label("Playlist options", systemImage: "ellipsis")
     }
     .accessibilityIdentifier("live.playlist.options")
-    .liveConfirmPopover(
+    .liveConfirm(
       isPresented: $confirmsDeletion, title: "Delete playlist?", message: "This action cannot be undone.",
       confirmTitle: "Delete"
     ) {

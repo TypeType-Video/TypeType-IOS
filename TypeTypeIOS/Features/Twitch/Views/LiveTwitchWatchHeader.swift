@@ -8,6 +8,7 @@ struct LiveTwitchWatchHeader: View {
   let dependencies: AppDependencies
   var offersQueue = false
   let linkVisits: Int
+  let onRewind: (LiveTwitchArchive, TimeInterval) -> Void
   let onChannel: () -> Void
   let onLink: (() -> Void)?
   @StateObject private var follow = LiveTwitchFollowModel()
@@ -83,11 +84,15 @@ struct LiveTwitchWatchHeader: View {
         LiveTwitchFollowButton(model: follow, login: login, onLink: onLink)
       }
       LiveTwitchWatchMoreMenu(
-        video: video, dependencies: dependencies, isLive: controller.stream?.isLive == true, login: login,
-        offersQueue: offersQueue
+        video: video, dependencies: dependencies, offersQueue: offersQueue, onStartOver: startOver
       )
     }
     .fixedSize()
+  }
+
+  private var startOver: (() -> Void)? {
+    guard let archive = controller.stream?.twitchMedia?.live?.archive else { return nil }
+    return { onRewind(archive, 0) }
   }
 
   private var login: String? {

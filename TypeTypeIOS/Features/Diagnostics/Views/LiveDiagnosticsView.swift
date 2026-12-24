@@ -65,7 +65,7 @@ struct LiveDiagnosticsView: View {
           }
           .tint(.primary)
           .accessibilityLabel("Clear diagnostics")
-          .liveConfirmPopover(
+          .liveConfirm(
             isPresented: $confirmsClear,
             title: "Clear diagnostics?",
             message: "The stored logs are removed.",

@@ -6,6 +6,8 @@ struct LiveLibraryStrip: View {
   let position: LivePagerPosition
   let count: (LiveLibrarySection) -> Int?
   let onSelect: (LiveLibrarySection) -> Void
+  @State private var names: CGFloat = 0
+  @State private var room: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -23,18 +25,28 @@ struct LiveLibraryStrip: View {
           }
         }
         .padding(.horizontal, LiveSpace.regular)
-        // The counts arrive after the names and push the last ones out of sight.
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
-          reader.scrollTo(section, anchor: .center)
-        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { names = $0 }
       }
       .scrollIndicators(.hidden)
-      .onChange(of: section) { _, new in
-        withAnimation(LiveMotion.natural.animation(reduced: reduceMotion)) { reader.scrollTo(new, anchor: .center) }
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+      // The counts arrive after the names and push the last ones out of sight, sometimes while this already moves.
+      .task(id: Place(section: section, names: names, room: room)) {
+        // Asked while the strip still moves, a scroll is sometimes dropped: the second one is for that.
+        for wait in [Duration.zero, .milliseconds(450)] {
+          try? await Task.sleep(for: wait)
+          guard !Task.isCancelled else { return }
+          withAnimation(LiveMotion.natural.animation(reduced: reduceMotion)) { reader.scrollTo(section, anchor: .center) }
+        }
       }
     }
     .padding(.vertical, LiveSpace.hair)
     .accessibilityIdentifier("live.library.strip")
+  }
+
+  private struct Place: Hashable {
+    let section: LiveLibrarySection
+    let names: CGFloat
+    let room: CGFloat
   }
 
   private func chip(_ item: LiveLibrarySection) -> some View {

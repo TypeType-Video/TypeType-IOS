@@ -13,6 +13,15 @@ enum LiveTwitchLink: Hashable, Identifiable {
     }
   }
 
+  // How the instance names it on its own /twitch/watch page.
+  var watchParameter: URLQueryItem {
+    switch self {
+    case let .channel(login): URLQueryItem(name: "c", value: login)
+    case let .video(id): URLQueryItem(name: "v", value: id)
+    case let .clip(slug): URLQueryItem(name: "clip", value: slug)
+    }
+  }
+
   private static let reserved: Set<String> = [
     "videos", "directory", "search", "settings", "downloads", "p", "jobs", "turbo", "subscriptions",
   ]

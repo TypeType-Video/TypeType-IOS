@@ -6,11 +6,14 @@ extension LiveVideoQuickActionsModifier {
   var quickActions: some View {
     LiveVideoMenuHeader(video: viewModel.video, branding: branding)
     LiveVideoMenuTiles(
+      video: viewModel.video,
       isInWatchLater: viewModel.isInWatchLater,
       onWatchLater: { Task { await viewModel.toggleWatchLater() } },
-      onPlaylist: { presentsPlaylists = true },
-      onDownload: { presentsDownload = true },
-      onShare: canShare ? { presentsShareChoice = true } : nil
+      onPlaylist: { afterMenu = { presentsPlaylists = true } },
+      onDownload: { afterMenu = { presentsDownload = true } },
+      shareURL: shareURL,
+      originalURL: LiveShareURLBuilder.original(sourceURL: viewModel.video.url),
+      onShare: { url in afterMenu = { sharedURL = url } }
     )
 
     if playbackCoordinator.hasActivePlayback,
@@ -18,17 +21,19 @@ extension LiveVideoQuickActionsModifier {
       playbackQueueActions
     }
 
-    LivePlayOnTVButton(video: viewModel.video) { presentsTVs = true }
+    LivePlayOnTVButton(video: viewModel.video) { afterMenu = { presentsTVs = true } }
 
-    Button {
-      Task { await viewModel.toggleWatched() }
-    } label: {
-      Label(
-        viewModel.isWatched ? "Mark as unwatched" : "Mark as watched",
-        systemImage: viewModel.isWatched
-          ? "eye.slash"
-          : "checkmark.circle"
-      )
+    if viewModel.video.canBeMarkedWatched {
+      Button {
+        Task { await viewModel.toggleWatched() }
+      } label: {
+        Label(
+          viewModel.isWatched ? "Mark as unwatched" : "Mark as watched",
+          systemImage: viewModel.isWatched
+            ? "eye.slash"
+            : "checkmark.circle"
+        )
+      }
     }
 
     if let onOpenChannel, !viewModel.video.uploaderURL.isEmpty {
@@ -45,19 +50,18 @@ extension LiveVideoQuickActionsModifier {
       .accessibilityHint("Removes this video from your recommendations")
     }
     if let removal {
-      Button(role: removal.role, action: removal.action) {
+      Button(role: removal.role) { afterMenu = removal.action } label: {
         Label(removal.title, systemImage: removal.systemImage)
       }
     }
     blockingActions
   }
 
-  // The sheet tears down its content on tap: the dialog and share sheet live on the modifier body.
-  private var canShare: Bool {
+  private var shareURL: URL? {
     LiveShareURLBuilder.video(
       serverURL: dependencies.serverStore.selectedServer()?.baseURL,
       sourceURL: viewModel.video.url
-    ) != nil
+    )
   }
 
   @ViewBuilder

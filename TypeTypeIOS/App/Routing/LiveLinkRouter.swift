@@ -16,24 +16,31 @@ final class LiveLinkRouter: ObservableObject {
 
   @Published private(set) var pending: LiveRoute?
   @Published var orphan: LiveRoute?
-  @Published var external: URL?
   private let resolve: Resolver
   private let play: (LiveVideoItem) -> Void
   private let makeRoom: () -> Void
+  private let askToLeave: (URL) -> Void
+  private var opening: Task<Void, Never>?
   private var wait: Task<Void, Never>?
 
-  init(resolve: @escaping Resolver, play: @escaping (LiveVideoItem) -> Void, makeRoom: @escaping () -> Void) {
+  init(
+    resolve: @escaping Resolver, play: @escaping (LiveVideoItem) -> Void, makeRoom: @escaping () -> Void,
+    askToLeave: @escaping (URL) -> Void
+  ) {
     self.resolve = resolve
     self.play = play
     self.makeRoom = makeRoom
+    self.askToLeave = askToLeave
   }
 
-  func open(_ url: URL) {
-    Task {
-      guard let destination = await resolve(url) else {
-        external = url
-        return
-      }
+  // A sheet closes only for what opens in the app: it stays under the question asked before leaving.
+  func open(_ url: URL, closing closeSheet: @escaping () -> Void = {}) {
+    opening?.cancel()
+    opening = Task {
+      let destination = await resolve(url)
+      guard !Task.isCancelled else { return }
+      guard let destination else { return askToLeave(url) }
+      closeSheet()
       open(destination)
     }
   }

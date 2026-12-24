@@ -35,6 +35,7 @@ struct LiveSubscriptionsView: View {
       content
         .liveThemedPage()
         .liveRoutes()
+        .liveClearsMiniPlayer()
         .livePageBar("Subscriptions", showsTitle: isPastHeading)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { viewMenu } }
         .navigationDestination(item: $destination, destination: page)
@@ -68,7 +69,11 @@ struct LiveSubscriptionsView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     case let .failed(message):
-      LivePageNotice.failure("Subscriptions unavailable", message: message) { Task { await viewModel.reload() } }
+      LiveHeadedNotice(refresh: { await viewModel.reload() }) {
+        LivePageHeading(title: "Subscriptions", hasChoices: false, isPast: $isPastHeading) { EmptyView() }
+      } notice: {
+        LivePageNotice.failure("Subscriptions unavailable", message: message) { Task { await viewModel.reload() } }
+      }
     case .loaded:
       feed
     }

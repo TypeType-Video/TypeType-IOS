@@ -114,8 +114,9 @@ final class AppDependencies {
   @MainActor lazy var thumbnailAnchors = LiveThumbnailAnchors()
   @MainActor lazy var linkRouter = LiveLinkRouter(
     resolve: { [weak self] url in await self?.destination(of: url) },
-    play: { [weak self] in self?.playbackCoordinator.open($0) },
-    makeRoom: { [weak self] in self?.playbackCoordinator.minimize() }
+    play: { [weak self] in self?.playbackCoordinator.open(linked: $0) },
+    makeRoom: { [weak self] in self?.playbackCoordinator.minimize() },
+    askToLeave: LiveExternalLinkPrompt.ask
   )
   @MainActor
   lazy var playbackCoordinator: LivePlaybackCoordinator = {

@@ -2,9 +2,8 @@ import SwiftUI
 
 extension LiveHomeView {
   var heading: some View {
-    LivePageHeading(
-      title: "Home",
-      value: Text(verbatim: viewModel.selectedServiceName),
+    LiveBrandHeading(
+      value: viewModel.selectedServiceName,
       hasChoices: viewModel.services.count > 1 || viewModel.offersCategories,
       isPast: $isPastHeading
     ) {
@@ -15,7 +14,6 @@ extension LiveHomeView {
         }
       }
     }
-    .accessibilityIdentifier("live.home.service")
   }
 
   private var serviceChoices: some View {
@@ -55,7 +53,8 @@ extension LiveHomeView {
         .accessibilityIdentifier("live.home.notifications")
       }
       LiveHomeAccountMenu(
-        coordinator: coordinator, notificationCenter: notificationCenter, listsNotifications: !showsBell,
+        coordinator: coordinator, notificationCenter: notificationCenter,
+        listsNotifications: coordinator.dependencies.hasPersistentAccount && !showsBell,
         destination: $destination
       )
     }

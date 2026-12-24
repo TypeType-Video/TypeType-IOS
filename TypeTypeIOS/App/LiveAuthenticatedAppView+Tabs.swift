@@ -116,7 +116,6 @@ extension LiveAuthenticatedAppView {
   private func onStage(_ page: some View) -> some View {
     page
       .tint(.primary)
-      .liveClearsMiniPlayer()
       .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { height in
         if height > 0 { tabBarHeight = height }
       }

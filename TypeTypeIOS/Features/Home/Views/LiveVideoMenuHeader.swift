@@ -31,25 +31,42 @@ struct LiveVideoMenuHeader: View {
 
 // The four actions people reach for, on one line under the thumb.
 struct LiveVideoMenuTiles: View {
+  let video: LiveVideoItem
   let isInWatchLater: Bool
   let onWatchLater: () -> Void
   let onPlaylist: () -> Void
   let onDownload: () -> Void
-  let onShare: (() -> Void)?
+  let shareURL: URL?
+  let originalURL: URL?
+  let onShare: (URL) -> Void
+  @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     let large = dynamicTypeSize.isAccessibilitySize
     let layout = large ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: LiveSpace.tight))
     layout {
-      tile(isInWatchLater ? "Saved" : "Later", isInWatchLater ? "clock.badge.checkmark" : "clock", action: onWatchLater)
-        .accessibilityLabel(isInWatchLater ? "Remove from Watch later" : "Add to Watch later")
-      tile("Playlist", "rectangle.stack.badge.plus", action: onPlaylist)
-        .accessibilityLabel("Save to playlist")
-      tile("Download", "arrow.down.circle", action: onDownload)
-      if let onShare { tile("Share", "square.and.arrow.up", action: onShare) }
+      if video.belongsToLibrary {
+        tile(isInWatchLater ? "Saved" : "Later", isInWatchLater ? "clock.badge.checkmark" : "clock", action: onWatchLater)
+          .accessibilityLabel(isInWatchLater ? "Remove from Watch later" : "Add to Watch later")
+        tile("Playlist", "rectangle.stack.badge.plus", action: onPlaylist)
+          .accessibilityLabel("Save to playlist")
+      }
+      if video.isDownloadable { tile("Download", "arrow.down.circle", action: onDownload) }
+      if shareURL != nil {
+        Menu {
+          LiveShareLinks(typeTypeURL: shareURL, originalURL: originalURL) { url in
+            onShare(url)
+            dismiss()
+          }
+        } label: {
+          Label("Share", systemImage: "square.and.arrow.up")
+        }
+        .menuStyle(.button)
+        .buttonStyle(LiveMenuTileStyle(isRow: large))
+      }
     }
-    .buttonStyle(LiveMenuTileStyle(isRow: large))
+    .buttonStyle(LiveMenuItemStyle(look: LiveMenuTileStyle(isRow: large)))
     .padding(.horizontal, large ? 0 : LiveSpace.regular)
     .padding(.bottom, LiveSpace.tight)
   }

@@ -15,14 +15,17 @@ struct LiveHistoryDateSheet: View {
 
   var body: some View {
     NavigationStack {
-      DatePicker(
-        "History date",
-        selection: $date,
-        in: ...Date(),
-        displayedComponents: .date
-      )
-      .datePickerStyle(.graphical)
-      .padding()
+      ScrollView {
+        DatePicker(
+          "History date",
+          selection: $date,
+          in: ...Date(),
+          displayedComponents: .date
+        )
+        .datePickerStyle(.graphical)
+        .padding(.horizontal)
+      }
+      .scrollBounceBehavior(.basedOnSize)
       .navigationTitle("Choose a date")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -37,6 +40,7 @@ struct LiveHistoryDateSheet: View {
         }
       }
     }
-    .presentationDetents([.medium])
+    // Half a small screen is too short for the last week of a month.
+    .presentationDetents([.height(470)])
   }
 }

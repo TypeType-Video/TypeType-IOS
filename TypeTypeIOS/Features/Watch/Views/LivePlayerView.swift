@@ -53,6 +53,7 @@ struct LivePlayerView: View {
         noticeLayers
       }
     }
+    .liveTouchCloses(showsOptions) { showsOptions = false }
     .liveMotion(.quick, value: isQuiet)
     .onAppear {
       controller.fullscreen.isPageActive = followsDeviceRotation
@@ -68,6 +69,8 @@ struct LivePlayerView: View {
     // A sheet under the picture when the phone is upright, a card by the button when the picture fills the screen.
     .popover(isPresented: $showsOptions, attachmentAnchor: .point(UnitPoint(x: 0.95, y: 0.14)), arrowEdge: .top) { options }
     .onChange(of: showsOptions) { _, shown in nativeControls.hold(shown) }
+    .onChange(of: scrub.showsScenes) { _, shown in nativeControls.hold(shown && showsFullscreenLayout) }
+    .onChange(of: showsFullscreenLayout) { scrub.showScenes(false) }
   }
 
   private var options: some View {
@@ -77,10 +80,13 @@ struct LivePlayerView: View {
     )
     .frame(minWidth: isPad ? 400 : 340, minHeight: isPad ? 730 : 320)
     .presentationCompactAdaptation(horizontal: .sheet, vertical: .popover)
+    // A card given this no longer closes when the page around it is touched.
+    .presentationBackgroundInteraction(isSheet ? .enabled(upThrough: .medium) : .automatic)
   }
 
   // A card takes its smallest size, and on an iPad everything has to be in sight.
   private var isPad: Bool { horizontalSizeClass == .regular && verticalSizeClass == .regular }
+  private var isSheet: Bool { horizontalSizeClass == .compact && verticalSizeClass == .regular }
 
   var showsFullscreenLayout: Bool {
     controller.showsFullscreenLayout(verticalSizeClass: verticalSizeClass)

@@ -70,22 +70,31 @@ extension LivePlayerView {
 
   // The controls bring their own way down; without them it stays on the picture.
   var showsPageButtons: Bool {
-    guard !isQuiet, !showsFullscreenLayout else { return false }
-    guard controller.drawsOwnControls else { return true }
+    guard !isQuiet else { return false }
+    guard controller.drawsOwnPlayer else { return !showsFullscreenLayout }
     switch controller.state {
-    case .idle, .loading, .failed: return controller.nativePlayback?.hasStarted != true
+    case .idle, .loading: return !controller.hasStartedPlaying || !controller.drawsOwnControls
+    case .failed: return true
     case .ready, .playing, .paused: return false
     }
   }
 
   var pageButtons: some View {
     HStack(spacing: LiveSpace.tight) {
-      LiveOverPictureButton(icon: "chevron.down", label: "Minimize player", identifier: "live.player.minimize", action: onMinimize)
+      if showsFullscreenLayout {
+        LiveOverPictureButton(
+          icon: "arrow.down.right.and.arrow.up.left", label: "Exit full screen",
+          identifier: "live.player.fullscreen-toggle", action: toggleFullscreen
+        )
+      } else {
+        LiveOverPictureButton(icon: "chevron.down", label: "Minimize player", identifier: "live.player.minimize", action: onMinimize)
+      }
       LivePlayerQualityMenu(controller: controller)
     }
     .padding(LiveSpace.tight)
+    .padding(.horizontal, showsFullscreenLayout ? sideInset : 0)
     // The system controls keep their own buttons in both top corners.
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: controller.drawsOwnControls ? .topLeading : .top)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: controller.drawsOwnPlayer ? .topLeading : .top)
   }
 
   var pictureInPictureAction: (() -> Void)? {

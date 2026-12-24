@@ -13,18 +13,13 @@ extension LiveLibraryView {
       .tint(.primary)
       .disabled(historyModel.items.isEmpty)
       .accessibilityLabel("Clear history")
-      .popover(
+      .liveConfirm(
         isPresented: $historyConfirmsClear,
-        attachmentAnchor: .point(.init(x: 0.5, y: 1.0)),
-        arrowEdge: .top
+        title: "Clear watch history?",
+        message: "This removes every video from your watch history.",
+        confirmTitle: "Clear all"
       ) {
-        LiveConfirmCard(
-          title: "Clear watch history?",
-          message: "This removes every video from your watch history.",
-          confirmTitle: "Clear all"
-        ) {
-          Task { await historyModel.clear() }
-        }
+        Task { await historyModel.clear() }
       }
     case .favorites:
       sortMenu(for: favoritesModel)

@@ -32,6 +32,7 @@ struct LiveAuthenticatedAppView: View {
   @State var lastScenePhase: ScenePhase = .active
   @State var presentsOfflineDownloads = false
   @State var observedConnectivityOutage = false
+  @State var returns = 0
   @StateObject var remoteDevices = LiveRemoteDevicesModel()
   @Environment(\.scenePhase) var scenePhase
   @Environment(\.horizontalSizeClass) var horizontalSizeClass
@@ -51,7 +52,11 @@ struct LiveAuthenticatedAppView: View {
     // Stacked, not inset: a line that comes in above a page already open would cover its title.
     VStack(spacing: 0) { connectivityBanner; shell }
       .liveMotion(.natural, value: showsConnectivityBanner)
-      .modifier(LiveServerStatusOverlay(monitor: coordinator.dependencies.serverStatus, active: scenePhase == .active))
+      .environment(\.liveReturns, returns)
+      .modifier(LiveServerStatusOverlay(
+        monitor: coordinator.dependencies.serverStatus, active: scenePhase == .active,
+        isCovered: showsConnectivityBanner, onBack: reconnect
+      ))
       .onChange(of: scenePhase) { _, phase in handlePictureInPicture(for: phase) }
       .environment(\.livePrewarm) { video in
         coordinator.dependencies.playbackPrewarmer?.prewarm(video)
@@ -78,7 +83,6 @@ struct LiveAuthenticatedAppView: View {
       } message: {
         Text(serviceSelection.errorMessage ?? String(localized: "The default service could not be updated."))
       }
-      .modifier(LiveExternalLinks(router: linkRouter, isInFront: playbackCoordinator.presentation != .expanded))
       .modifier(LiveSettingsPresentation(coordinator: coordinator))
       .modifier(LiveLibraryLayoutSync(layout: libraryLayout, section: $librarySection))
       .accessibilityIdentifier("live.authenticated.shell")

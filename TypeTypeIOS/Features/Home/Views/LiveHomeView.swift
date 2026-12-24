@@ -15,7 +15,8 @@ struct LiveHomeView: View {
   @State var selectedChannelURL: String?
   @State var selectedShort: LiveVideoItem?
   @State var isPastHeading = false
-  @State var knownUnreadCount = 0
+  @State var headingHeight: CGFloat = 0
+  @State var knownUnreadCount: Int?
 
   init(coordinator: RootCoordinator) {
     self.coordinator = coordinator
@@ -44,9 +45,10 @@ struct LiveHomeView: View {
     NavigationStack {
       content
         .loadsWatchProgress(viewModel.videos)
-        .livePageBar("Home", showsTitle: isPastHeading)
+        .liveBrandBar("Home", showsTitle: isPastHeading)
         .toolbar { accountsToolbar }
         .liveRoutes()
+        .liveClearsMiniPlayer()
         .navigationDestination(item: $destination) { destination in
           LiveHomeDestinationView(destination: destination, coordinator: coordinator)
         }
@@ -61,7 +63,6 @@ struct LiveHomeView: View {
         }
     }
     .task {
-      knownUnreadCount = max(knownUnreadCount, notificationCenter.unreadCount)
       await viewModel.loadIfNeeded()
     }
     .task(id: viewModel.selectedServiceID) { await shortsFeed.reload() }

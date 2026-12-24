@@ -9,6 +9,8 @@ final class LiveNotificationCenter: ObservableObject {
     }
   }
   @Published private(set) var isPolling = false
+  // What was already waiting when the app opened: only a count above it is news.
+  private(set) var firstCount: Int?
 
   private let service: LiveNotificationsServiceProtocol
   private let alerts: LiveNotificationAlerts?
@@ -33,7 +35,7 @@ final class LiveNotificationCenter: ObservableObject {
         guard !Task.isCancelled, refreshGeneration == generation else {
           return
         }
-        unreadCount = max(value, 0)
+        synchronize(unreadCount: value)
       } catch {
       }
     }
@@ -103,6 +105,7 @@ final class LiveNotificationCenter: ObservableObject {
   }
 
   func synchronize(unreadCount: Int) {
+    firstCount = firstCount ?? max(unreadCount, 0)
     self.unreadCount = max(unreadCount, 0)
   }
 
@@ -110,6 +113,7 @@ final class LiveNotificationCenter: ObservableObject {
     refreshTask?.cancel()
     stopPollingCore()
     pollingGeneration += 1
+    firstCount = nil
     unreadCount = 0
   }
 }

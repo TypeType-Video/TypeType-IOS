@@ -14,6 +14,7 @@ struct LiveLibraryPager<Page: View>: View {
   @StateObject private var position = LivePagerPosition()
   @State private var shown: LiveLibrarySection?
   @State private var visited: Set<LiveLibrarySection> = []
+  @State private var rest: Task<Void, Never>?
 
   var body: some View {
     GeometryReader { proxy in
@@ -39,6 +40,11 @@ struct LiveLibraryPager<Page: View>: View {
         .scrollTargetBehavior(.paging)
         .scrollIndicators(.hidden)
         .scrollPosition(id: $shown)
+        // Pages of a new width leave the scroll between two of them: the open one is asked for again.
+        .onChange(of: proxy.size.width) {
+          shown = nil
+          Task { shown = section }
+        }
         .ignoresSafeArea(.container, edges: .bottom)
       }
     }
@@ -60,10 +66,19 @@ struct LiveLibraryPager<Page: View>: View {
   }
 
   // A page is made when its edge comes in sight, not before: it asks the server when it appears.
+  // Swiped past the last page, the scroll reports the one before it and never corrects itself: where it rests decides.
   private func follow(_ place: CGFloat) {
     position.value = place
     for index in [Int(place.rounded(.down)), Int(place.rounded(.up))] where sections.indices.contains(index) {
       if !visited.contains(sections[index]) { visited.insert(sections[index]) }
+    }
+    rest?.cancel()
+    guard abs(place - place.rounded()) < 0.01, sections.indices.contains(Int(place.rounded())) else { return }
+    let page = sections[Int(place.rounded())]
+    guard page != section else { return }
+    rest = Task {
+      try? await Task.sleep(for: .milliseconds(250))
+      if !Task.isCancelled { section = page }
     }
   }
 }

@@ -11,6 +11,13 @@ struct LiveStagePose: Equatable {
   var pull: CGFloat = 0
 }
 
+// Where the page lies, and the part of it the sheet lets through, in the measures of the page itself.
+struct LiveStagePageFrame: Equatable {
+  let scale: CGFloat
+  let origin: CGPoint
+  let window: CGRect
+}
+
 // Every size of the player and the way between them, from numbers alone.
 struct LiveStageGeometry: Equatable {
   var size: CGSize = .zero
@@ -65,8 +72,7 @@ struct LiveStageGeometry: Equatable {
 
   func sheet(_ pose: LiveStagePose) -> CGRect {
     let dock = pose.dock.unit
-    let narrowing = dock.ramp(from: 0.6, to: 1)
-    var rect = screen.mixed(with: bar, narrowing)
+    var rect = screen.mixed(with: bar, shrinking(dock))
     rect.origin.y = bar.minY * dock
     rect.size.height = size.height + (bar.height - size.height) * dock
     return departure.mixed(with: rect, pose.flight.unit)
@@ -82,13 +88,28 @@ struct LiveStageGeometry: Equatable {
       )
     }
     let dock = pose.dock.unit
-    let shrinking = dock.ramp(from: 0.46, to: 0.92)
     let docked = fitted(in: barVideo)
-    var rect = pageVideo.mixed(with: docked, shrinking)
+    var rect = pageVideo.mixed(with: docked, shrinking(dock))
     let from = bar.minY * dock + pageVideo.minY * (1 - dock)
     rect.origin.y = from + (docked.minY - bar.minY) * dock
     rect = originVideo.mixed(with: rect, pose.flight.unit)
     return raised(rect, by: pose.lights.unit)
+  }
+
+  // Everything under the picture is laid out once, for the page, and follows the picture as one piece.
+  func page(_ pose: LiveStagePose) -> LiveStagePageFrame {
+    guard !isFullscreen else { return LiveStagePageFrame(scale: 1, origin: .zero, window: screen) }
+    let picture = video(LiveStagePose(dock: pose.dock, flight: pose.flight))
+    let scale = max(picture.width / max(pageVideo.width, 1), 0.01)
+    let origin = CGPoint(x: picture.minX - pageVideo.minX * scale, y: picture.minY - pageVideo.minY * scale)
+    let sheet = sheet(pose)
+    return LiveStagePageFrame(
+      scale: scale, origin: origin,
+      window: CGRect(
+        x: (sheet.minX - origin.x) / scale, y: (sheet.minY - origin.y) / scale,
+        width: sheet.width / scale, height: sheet.height / scale
+      )
+    )
   }
 
   func corner(_ pose: LiveStagePose) -> CGFloat {
@@ -102,6 +123,11 @@ struct LiveStageGeometry: Equatable {
     let docked = isWide ? LiveRadius.card : LiveRadius.inside(LiveRadius.card, inset: Self.barInset)
     let resting = page + (docked - page) * pose.dock.unit
     return LiveRadius.thumbnail * (1 - pose.flight.unit) + resting * pose.flight.unit
+  }
+
+  // The sheet narrows at the pace of the picture, or an empty band opens beside it.
+  private func shrinking(_ dock: CGFloat) -> CGFloat {
+    dock.ramp(from: 0.46, to: 0.92)
   }
 
   private var departure: CGRect {

@@ -3,7 +3,6 @@ import SwiftUI
 struct LiveFullscreenBar: View {
   @ObservedObject var controller: LivePlayerController
   @ObservedObject var scrub: LiveScrub
-  @Binding var showsScenes: Bool
   let onLiveRewind: (LiveTwitchArchive, TimeInterval) -> Void
   let onHold: (Bool) -> Void
 
@@ -16,10 +15,10 @@ struct LiveFullscreenBar: View {
         LivePlayerLiveTrack(controller: controller, onHold: onHold, onRewind: onLiveRewind)
       } else {
         LivePlaybackTimeline(controller: controller, scrub: scrub, onHold: onHold)
-        LiveTimelineCaption(controller: controller, scrub: scrub, showsScenes: $showsScenes)
+        LiveTimelineCaption(controller: controller, scrub: scrub)
       }
-      if showsScenes {
-        LiveScenesStrip(controller: controller, gutter: 0)
+      if scrub.showsScenes {
+        LiveScenesStrip(controller: controller, gutter: 0) { scrub.showScenes(false) }
           .frame(height: Self.scenesHeight - LiveSpace.tight, alignment: .top)
           .padding(.top, LiveSpace.tight)
           .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -58,7 +57,6 @@ struct LiveFullscreenTitle: View {
 struct LiveTimelineCaption: View {
   @ObservedObject var controller: LivePlayerController
   @ObservedObject var scrub: LiveScrub
-  @Binding var showsScenes: Bool
 
   static let height: CGFloat = 28
 
@@ -80,20 +78,21 @@ struct LiveTimelineCaption: View {
   }
 
   private func chapter(at position: TimeInterval) -> some View {
-    Button { withAnimation(LiveMotion.natural.current) { showsScenes.toggle() } } label: {
+    Button { scrub.showScenes(!scrub.showsScenes) } label: {
       HStack(spacing: LiveSpace.hair) {
         Text(verbatim: controller.chapter(at: position)?.title ?? String(localized: "Chapters"))
           .lineLimit(1)
           .contentTransition(.opacity)
-        Image(systemName: "chevron.down")
-          .imageScale(.small)
-          .rotationEffect(.degrees(showsScenes ? 180 : 0))
+        Image(systemName: scrub.showsScenes ? "xmark.circle.fill" : "chevron.down")
+          .imageScale(scrub.showsScenes ? .large : .small)
+          .contentTransition(.symbolEffect(.replace))
       }
       .padding(.vertical, LiveSpace.small)
+      .padding(.horizontal, LiveSpace.small)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("Chapters")
+    .accessibilityLabel(scrub.showsScenes ? "Close chapters" : "Chapters")
     .accessibilityValue(Text(verbatim: controller.chapter(at: position)?.title ?? ""))
     .accessibilityIdentifier("live.player.chapters.open")
   }

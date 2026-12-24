@@ -42,6 +42,7 @@ struct LiveTwitchView: View {
       .scrollDismissesKeyboard(.immediately)
       .liveThemedPage()
       .liveRoutes()
+      .liveClearsMiniPlayer()
       .livePageBar("Live", showsTitle: isPastHeading)
       .refreshable { await reloadAll() }
       .navigationDestination(for: LiveTwitchRoute.self) { route in

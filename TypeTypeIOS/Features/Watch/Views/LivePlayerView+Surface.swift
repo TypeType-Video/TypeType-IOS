@@ -22,7 +22,7 @@ extension LivePlayerView {
       )
       .simultaneousGesture(
         TapGesture()
-          .onEnded { nativeControls.tap() },
+          .onEnded { scrub.showsScenes ? scrub.showScenes(false) : nativeControls.tap() },
         including: ownTapGestures
       )
       .simultaneousGesture(speedRampGesture, including: ownTapGestures)

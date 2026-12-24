@@ -70,9 +70,13 @@ extension LiveWatchPage {
   var commentList: some View {
     LiveCommentsSectionView(
       session: comments,
-      onChannel: { url in leavePanel { dependencies.linkRouter.openChannel(url) } },
+      onChannel: { url in
+        // A page opened from the sheet would wait behind it.
+        panel = nil
+        dependencies.openChannel(url)
+      },
       onSeekTimestamp: controller.seek,
-      onOpenURL: { url in leavePanel { dependencies.linkRouter.open(url) } }
+      onOpenURL: { url in dependencies.linkRouter.open(url) { panel = nil } }
     )
     .equatable()
   }

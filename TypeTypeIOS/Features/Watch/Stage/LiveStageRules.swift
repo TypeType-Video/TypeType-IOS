@@ -4,6 +4,7 @@ enum LiveStageRules {
   static let lightsTravel: CGFloat = 200
   static let pullTravel: CGFloat = 260
   static let timelineBand: CGFloat = 44
+  static let scenesTravel: CGFloat = 24
 
   // A flick decides by its speed, a slow drag by where it stops.
   static func lands(at position: CGFloat, velocity: CGFloat) -> Bool {
@@ -23,12 +24,15 @@ enum LiveStageRules {
     geometry: LiveStageGeometry,
     isMini: Bool,
     growsToFullscreen: Bool,
-    contentIsAtTop: Bool
+    contentIsAtTop: Bool,
+    showsScenes: Bool = false
   ) -> LiveStageGesture.Track? {
     guard abs(moved.y) > abs(moved.x) else { return nil }
     let down = moved.y > 0
     if isMini { return down ? .drop : .dock }
+    if showsScenes, putsScenesAway(from: start, down: down, geometry: geometry) { return .scenes }
     if geometry.isFullscreen {
+      guard !showsScenes else { return nil }
       return down && PlayerFullscreenExitRules.canBegin(startLocation: start, size: geometry.size, translation: CGSize(width: moved.x, height: moved.y))
         ? .pull : nil
     }
@@ -39,5 +43,17 @@ enum LiveStageRules {
       return down ? .dock : growsToFullscreen ? .lights : nil
     }
     return down && contentIsAtTop ? .dock : nil
+  }
+
+  // The chapters go back where they came from: down in full screen, up to the bar on the page.
+  private static func putsScenesAway(from start: CGPoint, down: Bool, geometry: LiveStageGeometry) -> Bool {
+    guard !geometry.isFullscreen else {
+      let top = geometry.size.height - LiveFullscreenBar.scenesHeight - LiveTimelineCaption.height - LiveSpace.small
+      let isMiddle = start.x >= geometry.size.width * 0.35 && start.x <= geometry.size.width * 0.65
+      return down && (start.y > top || isMiddle && start.y < top - timelineBand)
+    }
+    let video = geometry.pageVideo
+    let top = video.maxY + timelineBand
+    return !down && start.x <= video.maxX && start.y >= top && start.y < video.maxY + LiveWatchBar.height + LiveFullscreenBar.scenesHeight
   }
 }

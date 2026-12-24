@@ -60,7 +60,7 @@ extension LivePlaylistDetailView {
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("Remove", systemImage: "trash") { pendingRemoval = video }.tint(.red)
     }
-    .liveConfirmPopover(
+    .liveConfirm(
       isPresented: Binding(get: { pendingRemoval?.id == video.id }, set: { if !$0 { pendingRemoval = nil } }),
       title: "Remove video?", confirmTitle: "Remove"
     ) {

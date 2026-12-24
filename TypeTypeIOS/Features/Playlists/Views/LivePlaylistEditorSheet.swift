@@ -4,6 +4,7 @@ struct LivePlaylistEditorSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var name: String
   @State private var description: String
+  @FocusState private var isNaming: Bool
   let title: String
   let actionTitle: String
   let onSave: (String, String) -> Void
@@ -27,6 +28,7 @@ struct LivePlaylistEditorSheet: View {
       Form {
         TextField("Name", text: $name)
           .textInputAutocapitalization(.sentences)
+          .focused($isNaming)
         TextField(
           "Description",
           text: $description,
@@ -57,5 +59,6 @@ struct LivePlaylistEditorSheet: View {
       }
     }
     .presentationDetents([.medium])
+    .onAppear { isNaming = true }
   }
 }

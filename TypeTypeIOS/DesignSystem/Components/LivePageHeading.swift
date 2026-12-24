@@ -21,9 +21,7 @@ struct LivePageHeading<Choices: View>: View {
       }
     }
     .accessibilityAddTraits(.isHeader)
-    .onGeometryChange(for: Bool.self) {
-      $0.frame(in: .scrollView(axis: .vertical)).maxY < LiveSpace.tight
-    } action: { isPast = $0 }
+    .livePassesUnderBar($isPast)
   }
 
   private var label: some View {
@@ -40,6 +38,12 @@ struct LivePageHeading<Choices: View>: View {
 }
 
 extension View {
+  func livePassesUnderBar(_ isPast: Binding<Bool>) -> some View {
+    onGeometryChange(for: Bool.self) {
+      $0.frame(in: .scrollView(axis: .vertical)).maxY < LiveSpace.tight
+    } action: { isPast.wrappedValue = $0 }
+  }
+
   // The bar repeats the title only once the large one has gone under it.
   func livePageBar(_ title: LocalizedStringKey, showsTitle: Bool) -> some View {
     livePageBar(Text(title), showsTitle: showsTitle)
@@ -50,15 +54,21 @@ extension View {
       .toolbarBackground(showsTitle ? .automatic : .hidden, for: .navigationBar)
   }
 
+  // The page keeps its own title for the back button of the pages it opens; only the bar shows the brand.
+  func liveBrandBar(_ title: LocalizedStringKey, showsTitle: Bool) -> some View {
+    modifier(LivePageBar(title: Text(title), showsTitle: showsTitle) { LiveBrand(place: .bar) })
+  }
+
   private func livePageBar(_ title: Text, showsTitle: Bool) -> some View {
-    modifier(LivePageBar(title: title, showsTitle: showsTitle))
+    modifier(LivePageBar(title: title, showsTitle: showsTitle) { title.lineLimit(1).liveText(.title) })
   }
 }
 
-private struct LivePageBar: ViewModifier {
+private struct LivePageBar<Heading: View>: ViewModifier {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   let title: Text
   let showsTitle: Bool
+  @ViewBuilder let mark: () -> Heading
 
   // The tabs of an iPad stand in the middle of the bar: a title there would open a second, empty line under them.
   private var sharesTheBar: Bool {
@@ -77,9 +87,7 @@ private struct LivePageBar: ViewModifier {
   }
 
   private var heading: some View {
-    title
-      .lineLimit(1)
-      .liveText(.title)
+    mark()
       .opacity(showsTitle ? 1 : 0)
       .liveMotion(.quick, value: showsTitle)
       .accessibilityHidden(!showsTitle)

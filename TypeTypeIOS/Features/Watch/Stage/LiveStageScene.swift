@@ -66,7 +66,7 @@ struct LiveStageScene: View {
     .modifier(LiveStageDrop(stage: stage))
     .background {
       if !isMini {
-        LiveStageShortcuts(controller: controller, isFullscreen: geometry.isFullscreen) { coordinator.minimize() }
+        LiveStageShortcuts(controller: controller, scrub: scrub, isFullscreen: geometry.isFullscreen) { coordinator.minimize() }
       }
     }
     // The system window plays from this same player: it stays mounted, out of sight.
@@ -87,12 +87,15 @@ struct LiveStageScene: View {
       await light.follow(controller, poster: poster, isLit: !isMini && !geometry.isFullscreen, still: reduceMotion, pipeline: dependencies.imagePipeline)
     }
     .onChange(of: geometry.isFullscreen, initial: true) { _, full in chrome.fillsScreen = full }
+    .onAppear { stage.scrub = scrub }
     .onDisappear { chrome.fillsScreen = false }
     .liveStartupProbe(controller.lastStartupMilliseconds)
     .environment(\.liveWatchExtrasEnabled, controller.extrasReleased)
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(isMini ? [] : .isModal)
-    .accessibilityAction(.escape) { if !isMini { coordinator.minimize() } }
+    .accessibilityAction(.escape) {
+      if scrub.showsScenes { scrub.showScenes(false) } else if !isMini { coordinator.minimize() }
+    }
   }
 
   private var isAway: Bool { coordinator.presentation == .mini && !coordinator.showsMiniPlayer }

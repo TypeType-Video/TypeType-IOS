@@ -34,6 +34,7 @@
 "Subtitles" = "Subtitles";
 "Language" = "Language";
 "Chapters" = "Chapters";
+"Close chapters" = "Close chapters";
 "Current chapter" = "Current chapter";
 "Player options" = "Player options";
 "Minimize player" = "Minimize player";
@@ -924,6 +925,7 @@
 "This action changes the shared local mock session." = "This action changes the shared local mock session.";
 "This channel has no description." = "This channel has no description.";
 "This link opens %@ outside the app." = "This link opens %@ outside the app.";
+"an external website" = "an external website";
 "This mock browser flow never contacts an identity provider." = "This mock browser flow never contacts an identity provider.";
 "This mock channel is currently offline." = "This mock channel is currently offline.";
 "This playlist is stored only for the current mock session." = "This playlist is stored only for the current mock session.";
@@ -1164,9 +1166,6 @@
 "Subscribed · 1 month" = "Subscribed · 1 month";
 "%lld-month streak" = "%lld-month streak";
 "Tier %lld" = "Tier %lld";
-"Open an external link?" = "Open an external link?";
-"Open link" = "Open link";
-"This link leaves TypeType. The site may be unsafe, and it will see your IP address.\n%@" = "This link leaves TypeType. The site may be unsafe, and it will see your IP address.\n%@";
 "Focus" = "Focus";
 "Fade the channels that distract you" = "Fade the channels that distract you";
 "Channels to fade" = "Channels to fade";
@@ -1414,8 +1413,7 @@
 "A notification when a channel you follow on Twitch goes live." = "A notification when a channel you follow on Twitch goes live.";
 "Switch a channel off to stop its live notifications. You keep following it." = "Switch a channel off to stop its live notifications. You keep following it.";
 "No followed channels" = "No followed channels";
-"Turn off live notifications" = "Turn off live notifications";
-"Notify me when live" = "Notify me when live";
+"Start over" = "Start over";
 "Live notifications on" = "Live notifications on";
 "Live notifications off" = "Live notifications off";
 "Stops the notifications when this channel goes live." = "Stops the notifications when this channel goes live.";
@@ -1547,8 +1545,6 @@
 "Liked" = "Liked";
 "Dislike" = "Dislike";
 "Disliked" = "Disliked";
-"Remove like" = "Remove like";
-"Remove dislike" = "Remove dislike";
 "This instance cannot save dislikes yet. It needs an update." = "This instance cannot save dislikes yet. It needs an update.";
 "Nothing to watch later" = "Nothing to watch later";
 "Your home page is being prepared. It will show up by itself." = "Your home page is being prepared. It will show up by itself.";
@@ -2001,3 +1997,7 @@
 "One page for each section" = "One page for each section";
 "History first" = "History first";
 "Presentation" = "Presentation";
+"Sign in or create an account" = "Sign in or create an account";
+"Leave guest mode?" = "Leave guest mode?";
+"What you liked and saved as a guest will not follow you." = "What you liked and saved as a guest will not follow you.";
+"An account keeps your history, subscriptions and playlists." = "An account keeps your history, subscriptions and playlists.";

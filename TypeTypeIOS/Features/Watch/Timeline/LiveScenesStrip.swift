@@ -4,6 +4,7 @@ import SwiftUI
 struct LiveScenesStrip: View {
   @ObservedObject var controller: LivePlayerController
   var gutter: CGFloat = LiveSpace.regular
+  let onClose: () -> Void
 
   var body: some View {
     let scenes = controller.displayedChapters
@@ -18,7 +19,10 @@ struct LiveScenesStrip: View {
               length: max(end - TimeInterval(scene.startTimeSeconds), 0),
               played: scene.id == current ? played(of: scene, until: end) : nil,
               frame: storyboard?.frame(at: TimeInterval(scene.startTimeSeconds) + 1)
-            ) { controller.seek(to: LivePlaybackChapterNavigator.seekTarget(for: scene)) }
+            ) {
+              controller.seek(to: LivePlaybackChapterNavigator.seekTarget(for: scene))
+              onClose()
+            }
             .id(scene.id)
           }
         }
@@ -33,6 +37,7 @@ struct LiveScenesStrip: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Chapters")
     .accessibilityIdentifier("live.video.chapters")
+    .accessibilityAction(.escape, onClose)
   }
 
   private var storyboard: LivePlaybackPreviewFrames? {

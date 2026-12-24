@@ -10,7 +10,6 @@ struct LiveTwitchWatchPage: View {
   let wide: Bool
   let videoSpace: CGFloat
   let scrub: LiveScrub
-  @Binding var showsScenes: Bool
   let onRewind: (LiveTwitchArchive, TimeInterval) -> Void
   let onChannel: () -> Void
   let onOpenURL: (URL) -> Void
@@ -28,7 +27,7 @@ struct LiveTwitchWatchPage: View {
               VStack(alignment: .leading, spacing: 0) {
                 LiveTwitchWatchHeader(
                   controller: controller, video: video, dependencies: dependencies, linkVisits: linkVisits,
-                  onChannel: onChannel, onLink: link
+                  onRewind: onRewind, onChannel: onChannel, onLink: link
                 )
                 infos
               }
@@ -44,7 +43,7 @@ struct LiveTwitchWatchPage: View {
           playerSpace
           LiveTwitchWatchHeader(
             controller: controller, video: video, dependencies: dependencies, offersQueue: hasChat,
-            linkVisits: linkVisits, onChannel: onChannel, onLink: link
+            linkVisits: linkVisits, onRewind: onRewind, onChannel: onChannel, onLink: link
           )
           if hasChat {
             chat
@@ -77,12 +76,7 @@ struct LiveTwitchWatchPage: View {
   private var playerSpace: some View {
     VStack(spacing: 0) {
       Color.clear.frame(height: videoSpace + (hasFailed ? LiveSpace.small : 0))
-      if !hasFailed { LiveWatchBar(controller: controller, scrub: scrub, showsScenes: $showsScenes, onLiveRewind: onRewind) }
-      if showsScenes {
-        LiveScenesStrip(controller: controller)
-          .padding(.bottom, LiveSpace.small)
-          .transition(.opacity.combined(with: .offset(y: -LiveSpace.wide)))
-      }
+      LiveWatchFoot(controller: controller, scrub: scrub, showsBar: !hasFailed, onLiveRewind: onRewind)
     }
   }
 

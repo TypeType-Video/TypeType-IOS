@@ -29,6 +29,22 @@ struct LiveDotMenuRowStyle: ButtonStyle {
   }
 }
 
+// Each action closes the menu itself: a tap caught on the whole menu would also close it under a menu of its own.
+struct LiveMenuItemStyle<Look: ButtonStyle>: PrimitiveButtonStyle {
+  let look: Look
+  @Environment(\.dismiss) private var dismiss
+
+  func makeBody(configuration: Configuration) -> some View {
+    Button(role: configuration.role) {
+      configuration.trigger()
+      dismiss()
+    } label: {
+      configuration.label
+    }
+    .buttonStyle(look)
+  }
+}
+
 private struct LiveMenuRowLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(spacing: LiveSpace.small) {
@@ -108,8 +124,7 @@ struct LiveMenuPresentation<Items: View>: ViewModifier {
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }
     .scrollBounceBehavior(.basedOnSize)
-    .buttonStyle(LiveDotMenuRowStyle())
-    .simultaneousGesture(TapGesture().onEnded { isPresented = false })
+    .buttonStyle(LiveMenuItemStyle(look: LiveDotMenuRowStyle()))
     .frame(minWidth: risesFromBottom ? 320 : 260, idealHeight: height)
     .presentationDetents([.height(height)])
     .presentationDragIndicator(.visible)

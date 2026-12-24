@@ -93,9 +93,9 @@ private struct LiveShortMenu: View {
 struct LiveShortCommentsSheet: View {
   let onSeek: (Double) -> Void
   let onChannel: (String) -> Void
+  private let router: LiveLinkRouter
   @StateObject private var session: LiveCommentsSession
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.openURL) private var openURL
 
   init(
     short: LiveVideoItem,
@@ -105,6 +105,7 @@ struct LiveShortCommentsSheet: View {
   ) {
     self.onSeek = onSeek
     self.onChannel = onChannel
+    router = dependencies.linkRouter
     _session = StateObject(wrappedValue: LiveCommentsSession(videoURL: short.url, dependencies: dependencies))
   }
 
@@ -115,7 +116,7 @@ struct LiveShortCommentsSheet: View {
           session: session,
           onChannel: onChannel,
           onSeekTimestamp: onSeek,
-          onOpenURL: { openURL($0) }
+          onOpenURL: { url in router.open(url) { dismiss() } }
         )
         .equatable()
         .padding(LiveSpace.regular)

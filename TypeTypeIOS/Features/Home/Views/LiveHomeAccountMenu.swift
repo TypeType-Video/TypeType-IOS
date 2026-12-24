@@ -14,7 +14,7 @@ struct LiveHomeAccountMenu: View {
 
   var body: some View {
     Group {
-      if listsNotifications, coordinator.dependencies.hasPersistentAccount {
+      if listsNotifications {
         Menu {
           Button { destination = .notifications } label: {
             Label(notificationTitle, systemImage: unread > 0 ? "bell.badge" : "bell")

@@ -3,6 +3,7 @@ import SwiftUI
 struct LiveSettingsAccountsView: View {
   @ObservedObject var coordinator: RootCoordinator
   @State private var confirmsSignOut = false
+  @State private var confirmsSignIn = false
 
   var body: some View {
     List {
@@ -32,7 +33,7 @@ struct LiveSettingsAccountsView: View {
   private var isSignedIn: Bool { user.map { !$0.id.hasPrefix("guest:") } == true }
 
   @ViewBuilder private var accounts: some View {
-    if coordinator.currentUser.map({ !$0.id.hasPrefix("guest:") }) == true {
+    if isSignedIn {
       LiveSavedAccountsSection(coordinator: coordinator)
       if let service = coordinator.dependencies.deviceLinkService {
         LiveSection {
@@ -53,9 +54,26 @@ struct LiveSettingsAccountsView: View {
           }
         }
       }
+      LiveSettingsLinkedAccountsRow(coordinator: coordinator)
+    } else {
+      signIn
     }
+  }
 
-    LiveSettingsLinkedAccountsRow(coordinator: coordinator)
+  private var signIn: some View {
+    LiveSection {
+      Button("Sign in or create an account") { confirmsSignIn = true }
+        .accessibilityIdentifier("live.account.sign-in")
+        .liveConfirm(
+          isPresented: $confirmsSignIn,
+          title: "Leave guest mode?",
+          message: "What you liked and saved as a guest will not follow you.",
+          confirmTitle: "Continue",
+          destructive: false
+        ) { coordinator.addAccount() }
+    } footer: {
+      Text("An account keeps your history, subscriptions and playlists.").liveSettingsFooter()
+    }
   }
 
   private var servers: some View {
@@ -92,7 +110,7 @@ struct LiveSettingsAccountsView: View {
   }
 
   @ViewBuilder private var signOut: some View {
-    if user != nil {
+    if isSignedIn {
       LiveSection {
         Button { confirmsSignOut = true } label: {
           Text("Sign out")
@@ -100,7 +118,7 @@ struct LiveSettingsAccountsView: View {
             .frame(maxWidth: .infinity, minHeight: LiveTarget.minimum)
         }
         .accessibilityIdentifier("live.account.sign-out")
-        .liveConfirmPopover(
+        .liveConfirm(
           isPresented: $confirmsSignOut,
           title: "Sign out of this server?",
           message: "You can sign back in any time.",

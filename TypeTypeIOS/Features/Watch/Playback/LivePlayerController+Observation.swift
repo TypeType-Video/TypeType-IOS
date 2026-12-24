@@ -140,7 +140,9 @@ extension LivePlayerController {
     autoplay: Bool
   ) {
     guard !isTornDown else { return }
-    let target = pendingSeek ?? 0
+    // The playlist of a recording still being made opens at its end, and a seek to exactly zero is ignored there.
+    let opensAtItsEnd = item.duration.isIndefinite && preparation?.stream.isLive == false
+    let target = max(pendingSeek ?? 0, opensAtItsEnd ? 0.1 : 0)
     pendingSeek = nil
     guard target > 0 else {
       if autoplay {

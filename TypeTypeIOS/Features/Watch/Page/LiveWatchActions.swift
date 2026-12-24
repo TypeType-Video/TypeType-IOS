@@ -8,6 +8,7 @@ struct LiveWatchActions: View {
   @State private var presentsPlaylists = false
   @State private var presentsDownload = false
   @State private var presentsReport = false
+  @State private var sharedURL: URL?
   @ObservedObject private var coordinator: LivePlaybackCoordinator
   @Environment(\.liveWatchExtrasEnabled) private var extrasEnabled
 
@@ -85,14 +86,19 @@ struct LiveWatchActions: View {
       .accessibilityLabel("Save")
       .accessibilityIdentifier("live.video.save")
 
-      Button { presentsDownload = true } label: { LiveBareActionLabel(icon: "arrow.down.to.line") }
-        .accessibilityLabel("Download")
-        .accessibilityIdentifier("live.video.download")
+      if video.isDownloadable {
+        Button { presentsDownload = true } label: { LiveBareActionLabel(icon: "arrow.down.to.line") }
+          .accessibilityLabel("Download")
+          .accessibilityIdentifier("live.video.download")
+      }
 
       if let shareURL {
-        LiveShareAsLinkButton(typeTypeURL: shareURL, originalURL: LiveShareURLBuilder.original(sourceURL: video.url)) {
+        Menu {
+          LiveShareLinks(typeTypeURL: shareURL, originalURL: LiveShareURLBuilder.original(sourceURL: video.url)) { sharedURL = $0 }
+        } label: {
           LiveBareActionLabel(icon: "square.and.arrow.up")
         }
+        .liveShareSheet(url: $sharedURL)
         .accessibilityLabel("Share")
         .accessibilityIdentifier("live.video.share")
       }
@@ -100,7 +106,9 @@ struct LiveWatchActions: View {
       Menu {
         LivePlayOnTVMenu(video: video, toasts: dependencies.toasts) { coordinator.controller?.pause() }
         LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
-        Button("Report video", systemImage: "exclamationmark.bubble") { presentsReport = true }
+        if dependencies.hasPersistentAccount {
+          Button("Report video", systemImage: "exclamationmark.bubble") { presentsReport = true }
+        }
       } label: {
         LiveBareActionLabel(icon: coordinator.sleepTimer.isActive ? "timer" : "ellipsis", isActive: coordinator.sleepTimer.isActive)
       }

@@ -99,6 +99,14 @@ struct LiveSettingsPageLabel: View {
 }
 
 extension LiveSettingsPage {
+  // The server answers a guest with a refusal on these.
+  var needsAccount: Bool {
+    switch self {
+    case .notifications, .algorithm, .focus, .rss, .data, .plugins, .api, .report, .admin, .reports: true
+    default: false
+    }
+  }
+
   // One fixed colour per page so rows are found by colour, as in the system Settings app. Not theme driven on purpose:
   // the tile carries a white glyph, so it needs a saturated fill in every theme.
   var tint: Color {
@@ -132,13 +140,13 @@ extension RootCoordinator {
     let role = signedIn ? currentUser?.role : nil
     return LiveSettingsPage.groups.compactMap { group in
       let pages = group.pages.filter { page in
-        switch page {
+        guard signedIn || !page.needsAccount else { return false }
+        return switch page {
         case .rss: dependencies.rssEnabled && dependencies.rssFeedService != nil
-        case .focus: dependencies.focusService != nil && signedIn
-        case .algorithm: dependencies.recommenderEnabled && dependencies.recommenderService != nil && signedIn
-        case .plugins: signedIn && !dependencies.accountPlugins.plugins.isEmpty
-        case .api: dependencies.presenceService != nil && signedIn
-        case .report: signedIn
+        case .focus: dependencies.focusService != nil
+        case .algorithm: dependencies.recommenderEnabled && dependencies.recommenderService != nil
+        case .plugins: !dependencies.accountPlugins.plugins.isEmpty
+        case .api: dependencies.presenceService != nil
         case .admin: role == .admin
         case .reports: role == .admin || role == .moderator
         default: true

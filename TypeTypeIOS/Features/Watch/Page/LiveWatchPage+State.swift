@@ -21,10 +21,4 @@ extension LiveWatchPage {
     if let count = controller.stream?.uploaderSubscriberCount, count >= 0 { return count }
     return channel.subscriberCount
   }
-
-  // A page opened from the sheet would wait behind it.
-  func leavePanel(_ then: () -> Void) {
-    panel = nil
-    then()
-  }
 }

@@ -132,12 +132,11 @@ final class LiveAuthenticationUITests: XCTestCase {
     )
     exerciseProductionSearch(in: app)
     tapMoreTab(in: app)
-    let signOut = app.buttons["live.account.sign-out"]
-    for _ in 0..<8 where !signOut.isHittable {
-      app.swipeUp()
-    }
-    XCTAssertTrue(signOut.isHittable)
-    signOut.tap()
+    app.buttons["live.settings.account"].tap()
+    let signIn = app.buttons["live.account.sign-in"]
+    XCTAssertTrue(signIn.waitForExistence(timeout: 5))
+    signIn.tap()
+    app.alerts.buttons["Continue"].tap()
     XCTAssertTrue(
       app.buttons["live.auth.submit"].waitForExistence(timeout: 5)
     )

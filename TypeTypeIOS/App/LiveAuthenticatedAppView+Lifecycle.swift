@@ -133,6 +133,7 @@ extension LiveAuthenticatedAppView {
   func reconnect() {
     Task {
       await coordinator.reconnectIfNeeded()
+      if !coordinator.isUsingOfflineSession { returns += 1 }
       await downloadCenter.activate()
       await notificationCenter.refresh()
     }

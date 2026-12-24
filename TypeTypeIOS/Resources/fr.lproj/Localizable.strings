@@ -34,6 +34,7 @@
 "Subtitles" = "Sous-titres";
 "Language" = "Langue";
 "Chapters" = "Chapitres";
+"Close chapters" = "Fermer les chapitres";
 "Current chapter" = "Chapitre actuel";
 "Player options" = "Options du lecteur";
 "Minimize player" = "Réduire le lecteur";
@@ -924,6 +925,7 @@
 "This action changes the shared local mock session." = "Cette action modifie la session fictive locale partagée.";
 "This channel has no description." = "Cette chaîne n’a pas de description.";
 "This link opens %@ outside the app." = "Ce lien ouvre %@ en dehors de l’app.";
+"an external website" = "un site externe";
 "This mock browser flow never contacts an identity provider." = "Ce parcours de navigateur fictif ne contacte jamais de fournisseur d’identité.";
 "This mock channel is currently offline." = "Cette chaîne fictive est actuellement hors ligne.";
 "This playlist is stored only for the current mock session." = "Cette playlist n’est gardée que pour la session fictive en cours.";
@@ -1164,9 +1166,6 @@
 "Subscribed · 1 month" = "Abonné · 1 mois";
 "%lld-month streak" = "série de %lld mois";
 "Tier %lld" = "Niveau %lld";
-"Open an external link?" = "Ouvrir un lien externe ?";
-"Open link" = "Ouvrir le lien";
-"This link leaves TypeType. The site may be unsafe, and it will see your IP address.\n%@" = "Ce lien quitte TypeType. Le site peut être dangereux et verra votre adresse IP.\n%@";
 "Focus" = "Focus";
 "Fade the channels that distract you" = "Estompez les chaînes qui vous distraient";
 "Channels to fade" = "Chaînes à estomper";
@@ -1414,8 +1413,7 @@
 "A notification when a channel you follow on Twitch goes live." = "Une notification quand une chaîne que vous suivez sur Twitch passe en live.";
 "Switch a channel off to stop its live notifications. You keep following it." = "Coupez une chaîne pour ne plus être prévenu de ses lives. Vous continuez à la suivre.";
 "No followed channels" = "Aucune chaîne suivie";
-"Turn off live notifications" = "Couper les notifications de live";
-"Notify me when live" = "Me prévenir de ses lives";
+"Start over" = "Reprendre au début";
 "Live notifications on" = "Notifications de live activées";
 "Live notifications off" = "Notifications de live coupées";
 "Stops the notifications when this channel goes live." = "Arrête les notifications quand cette chaîne passe en live.";
@@ -1547,8 +1545,6 @@
 "Liked" = "Aimée";
 "Dislike" = "Je n’aime pas";
 "Disliked" = "Pas aimée";
-"Remove like" = "Retirer le « J’aime »";
-"Remove dislike" = "Retirer le « Je n’aime pas »";
 "This instance cannot save dislikes yet. It needs an update." = "Cette instance ne peut pas encore enregistrer les « Je n’aime pas ». Elle doit être mise à jour.";
 "Nothing to watch later" = "Rien à regarder plus tard";
 "Your home page is being prepared. It will show up by itself." = "Votre accueil est en préparation. Il s’affichera tout seul.";
@@ -2001,3 +1997,7 @@
 "One page for each section" = "Une page par section";
 "History first" = "L’historique d’abord";
 "Presentation" = "Présentation";
+"Sign in or create an account" = "Se connecter ou créer un compte";
+"Leave guest mode?" = "Quitter le mode invité ?";
+"What you liked and saved as a guest will not follow you." = "Ce que vous avez aimé et enregistré en tant qu’invité ne vous suivra pas.";
+"An account keeps your history, subscriptions and playlists." = "Un compte garde votre historique, vos abonnements et vos playlists.";
