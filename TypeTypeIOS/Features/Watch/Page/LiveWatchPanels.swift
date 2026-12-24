@@ -41,6 +41,10 @@ struct LiveWatchPanels: ViewModifier {
       .onChange(of: coordinator.presentation) { _, shown in
         if shown != .expanded { page.panel = nil }
       }
+      .onChange(of: page.geometry.sideColumn > 0) { _, wide in
+        // The wide page shows the comments itself.
+        if wide, page.panel == .comments { page.panel = nil }
+      }
       .onChange(of: page.controller.isPresentingFullscreen) { _, full in
         if full { page.panel = nil }
       }
