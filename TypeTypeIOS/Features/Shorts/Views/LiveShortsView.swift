@@ -8,6 +8,7 @@ struct LiveShortsView: View {
   @State private var currentID: String?
   @State private var channelURL: String?
   @State private var commented: LiveVideoItem?
+  @State private var isShown = false
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,10 +38,12 @@ struct LiveShortsView: View {
     .toolbarColorScheme(.dark, for: .navigationBar)
     .toolbar(.hidden, for: .tabBar)
     .onAppear {
+      isShown = true
       coordinator.setAside(true)
       showCurrent()
     }
     .onDisappear {
+      isShown = false
       playback.stop()
       coordinator.setAside(false)
     }
@@ -49,6 +52,8 @@ struct LiveShortsView: View {
     }
     .onChange(of: coordinator.presentation) { _, presentation in
       if presentation == .expanded { playback.pause() }
+      // A video opened from a comment or another app comes over the Shorts, then waits aside again.
+      if isShown { coordinator.setAside(presentation != .expanded) }
     }
     .navigationDestination(item: $channelURL) { url in
       LiveChannelView(channelURL: url, dependencies: dependencies)
