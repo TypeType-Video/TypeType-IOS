@@ -5,8 +5,12 @@ extension LiveHomeView {
   var content: some View {
     switch viewModel.state {
     case .idle, .loading:
-      TypeTypeSkeletonList(layout: .cards) { Task { await viewModel.reload() } }
-        .accessibilityIdentifier("live.home.loading")
+      VStack(spacing: LiveSpace.tight) {
+        heading.padding(.horizontal, LiveSpace.regular)
+        TypeTypeSkeletonList(layout: .cards) { Task { await viewModel.reload() } }
+          .accessibilityIdentifier("live.home.loading")
+      }
+      .background(LiveThemeBackground().ignoresSafeArea())
     case .empty:
       LiveHeadedNotice(refresh: refresh) { heading } notice: { emptyView }
     case let .failed(message):
@@ -24,7 +28,9 @@ extension LiveHomeView {
       ScrollView {
         // A plain stack: a lazy list inside a lazy stack can lay itself out without end and freeze the page.
         VStack(alignment: .leading, spacing: LiveSpace.wide) {
-          heading.id(Self.top)
+          heading
+            .id(Self.top)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headingHeight = $0 }
           resumeSection
           if viewModel.showsRecommendations {
             recommendationsSection
@@ -38,13 +44,14 @@ extension LiveHomeView {
       .background(LiveThemeBackground().ignoresSafeArea())
       .accessibilityIdentifier("live.home.feed")
       .refreshable { await refresh() }
-      // At the side: in the middle it would lie on the title, which is also a menu.
-      .overlay(alignment: .topTrailing) {
+      // Under the name while it shows: over it, the button would hide the choices of the page.
+      .overlay(alignment: .top) {
         LiveNewVideosNotice(title: hasNewVideos ? String(localized: "New videos") : nil) {
           withAnimation(LiveMotion.ample.current) { reader.scrollTo(Self.top, anchor: .top) }
           reload()
         }
-        .padding(.trailing, LiveSpace.regular)
+        .padding(.top, isPastHeading ? 0 : headingHeight)
+        .liveMotion(.quick, value: isPastHeading)
       }
     }
   }

@@ -15,6 +15,7 @@ struct LiveHomeView: View {
   @State var selectedChannelURL: String?
   @State var selectedShort: LiveVideoItem?
   @State var isPastHeading = false
+  @State var headingHeight: CGFloat = 0
   @State var knownUnreadCount: Int?
 
   init(coordinator: RootCoordinator) {
@@ -44,7 +45,7 @@ struct LiveHomeView: View {
     NavigationStack {
       content
         .loadsWatchProgress(viewModel.videos)
-        .livePageBar("Home", showsTitle: isPastHeading)
+        .liveBrandBar("Home", showsTitle: isPastHeading)
         .toolbar { accountsToolbar }
         .liveRoutes()
         .liveClearsMiniPlayer()
