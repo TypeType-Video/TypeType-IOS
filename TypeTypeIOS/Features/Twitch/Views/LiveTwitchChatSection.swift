@@ -4,7 +4,6 @@ struct LiveTwitchChatSection: View {
   @StateObject private var model: LiveTwitchChatViewModel
   let onOpenURL: (URL) -> Void
   let onLink: () -> Void
-  @State private var pendingURL: URL?
   @State private var showsEmotes = false
 
   init(model: @autoclosure @escaping () -> LiveTwitchChatViewModel, onOpenURL: @escaping (URL) -> Void, onLink: @escaping () -> Void) {
@@ -44,7 +43,6 @@ struct LiveTwitchChatSection: View {
     .sheet(isPresented: $showsEmotes) {
       LiveTwitchEmotePicker(model: model) { showsEmotes = false }
     }
-    .liveTwitchExternalLinkConfirmation($pendingURL, onOpen: onOpenURL)
     .accessibilityIdentifier("live.twitch.chat")
   }
 
@@ -67,7 +65,7 @@ struct LiveTwitchChatSection: View {
         parts: LiveTwitchChatParts.parts(text: text, native: event.emotes, emotes: model.emotes, selfLogin: model.account?.login ?? ""),
         deleted: event.deleted,
         isAction: event.action,
-        onOpenURL: { pendingURL = $0 }
+        onOpenURL: onOpenURL
       )
     } else if let text = event.system ?? event.text {
       Text(verbatim: text).liveText(.detail).foregroundStyle(.secondary)

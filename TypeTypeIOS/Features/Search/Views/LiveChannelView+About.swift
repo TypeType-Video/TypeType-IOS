@@ -4,7 +4,7 @@ extension LiveChannelView {
   var about: some View {
     Group {
       if let channel = viewModel.channel, !channel.description.isEmpty {
-        InteractiveText(text: channel.description, font: .body, lineLimit: nil, onOpenURL: dependencies.linkRouter.open)
+        InteractiveText(text: channel.description, font: .body, lineLimit: nil) { dependencies.linkRouter.open($0) }
           .textSelection(.enabled)
       } else {
         Text("This channel has no description.").liveText(.body).foregroundStyle(.secondary)

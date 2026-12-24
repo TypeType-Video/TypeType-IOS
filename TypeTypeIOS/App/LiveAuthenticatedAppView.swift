@@ -83,7 +83,6 @@ struct LiveAuthenticatedAppView: View {
       } message: {
         Text(serviceSelection.errorMessage ?? String(localized: "The default service could not be updated."))
       }
-      .modifier(LiveExternalLinks(router: linkRouter, isInFront: playbackCoordinator.presentation != .expanded))
       .modifier(LiveSettingsPresentation(coordinator: coordinator))
       .modifier(LiveLibraryLayoutSync(layout: libraryLayout, section: $librarySection))
       .accessibilityIdentifier("live.authenticated.shell")

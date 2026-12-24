@@ -6,10 +6,7 @@ import UIKit
 enum LiveSystemSharePresenter {
   @MainActor
   static func present(_ url: URL, from source: UIView? = nil, onClose: @escaping () -> Void = {}) {
-    guard let window = source?.window ?? activeWindow, var top = window.rootViewController else { return onClose() }
-    while let presented = top.presentedViewController, !presented.isBeingDismissed {
-      top = presented
-    }
+    guard let top = LiveFrontController.current(in: source?.window) else { return onClose() }
     let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
     activity.completionWithItemsHandler = { _, _, _, _ in onClose() }
     // An iPad refuses to present it without an anchor.
@@ -20,14 +17,6 @@ enum LiveSystemSharePresenter {
       if source == nil { popover.permittedArrowDirections = [] }
     }
     top.present(activity, animated: true)
-  }
-
-  @MainActor
-  private static var activeWindow: UIWindow? {
-    UIApplication.shared.connectedScenes
-      .compactMap { $0 as? UIWindowScene }
-      .first { $0.activationState == .foregroundActive }?
-      .keyWindow
   }
 }
 

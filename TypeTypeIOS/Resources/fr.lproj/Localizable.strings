@@ -925,6 +925,7 @@
 "This action changes the shared local mock session." = "Cette action modifie la session fictive locale partagée.";
 "This channel has no description." = "Cette chaîne n’a pas de description.";
 "This link opens %@ outside the app." = "Ce lien ouvre %@ en dehors de l’app.";
+"an external website" = "un site externe";
 "This mock browser flow never contacts an identity provider." = "Ce parcours de navigateur fictif ne contacte jamais de fournisseur d’identité.";
 "This mock channel is currently offline." = "Cette chaîne fictive est actuellement hors ligne.";
 "This playlist is stored only for the current mock session." = "Cette playlist n’est gardée que pour la session fictive en cours.";
@@ -1165,9 +1166,6 @@
 "Subscribed · 1 month" = "Abonné · 1 mois";
 "%lld-month streak" = "série de %lld mois";
 "Tier %lld" = "Niveau %lld";
-"Open an external link?" = "Ouvrir un lien externe ?";
-"Open link" = "Ouvrir le lien";
-"This link leaves TypeType. The site may be unsafe, and it will see your IP address.\n%@" = "Ce lien quitte TypeType. Le site peut être dangereux et verra votre adresse IP.\n%@";
 "Focus" = "Focus";
 "Fade the channels that distract you" = "Estompez les chaînes qui vous distraient";
 "Channels to fade" = "Chaînes à estomper";

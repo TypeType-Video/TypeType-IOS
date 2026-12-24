@@ -925,6 +925,7 @@
 "This action changes the shared local mock session." = "This action changes the shared local mock session.";
 "This channel has no description." = "This channel has no description.";
 "This link opens %@ outside the app." = "This link opens %@ outside the app.";
+"an external website" = "an external website";
 "This mock browser flow never contacts an identity provider." = "This mock browser flow never contacts an identity provider.";
 "This mock channel is currently offline." = "This mock channel is currently offline.";
 "This playlist is stored only for the current mock session." = "This playlist is stored only for the current mock session.";
@@ -1165,9 +1166,6 @@
 "Subscribed · 1 month" = "Subscribed · 1 month";
 "%lld-month streak" = "%lld-month streak";
 "Tier %lld" = "Tier %lld";
-"Open an external link?" = "Open an external link?";
-"Open link" = "Open link";
-"This link leaves TypeType. The site may be unsafe, and it will see your IP address.\n%@" = "This link leaves TypeType. The site may be unsafe, and it will see your IP address.\n%@";
 "Focus" = "Focus";
 "Fade the channels that distract you" = "Fade the channels that distract you";
 "Channels to fade" = "Channels to fade";

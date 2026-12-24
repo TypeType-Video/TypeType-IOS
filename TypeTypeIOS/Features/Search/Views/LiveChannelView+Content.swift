@@ -64,7 +64,7 @@ extension LiveChannelView {
   @ViewBuilder private var section: some View {
     if viewModel.selectedTab == .posts {
       LiveChannelPostsView(
-        channelURL: viewModel.channelURL, service: viewModel.channelService, onOpenURL: dependencies.linkRouter.open
+        channelURL: viewModel.channelURL, service: viewModel.channelService, onOpenURL: { dependencies.linkRouter.open($0) }
       )
     } else {
       switch viewModel.state {

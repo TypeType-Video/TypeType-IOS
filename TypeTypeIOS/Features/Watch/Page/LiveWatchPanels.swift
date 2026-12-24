@@ -11,7 +11,7 @@ enum LiveWatchPanel: String, Identifiable {
 struct LiveWatchPanels: ViewModifier {
   let page: LiveWatchPage
   @ObservedObject private var coordinator: LivePlaybackCoordinator
-  @ObservedObject private var router: LiveLinkRouter
+  private let router: LiveLinkRouter
 
   init(page: LiveWatchPage) {
     self.page = page
@@ -31,13 +31,12 @@ struct LiveWatchPanels: ViewModifier {
               text: page.descriptionText,
               dislikeCount: page.controller.stream?.dislikeCount ?? -1,
               onSeekTimestamp: page.controller.seek,
-              onOpenURL: { url in page.leavePanel { router.open(url) } }
+              onOpenURL: { url in router.open(url) { page.panel = nil } }
             )
           case .comments:
             page.commentList
           }
         }
-        .modifier(LiveExternalLinks(router: page.dependencies.linkRouter, isInFront: true))
       }
       .onChange(of: coordinator.presentation) { _, shown in
         if shown != .expanded { page.panel = nil }

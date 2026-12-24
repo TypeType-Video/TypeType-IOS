@@ -41,9 +41,6 @@ struct LiveWatchPage: View {
       }
     }
     .modifier(LiveWatchPanels(page: self))
-    .modifier(LiveExternalLinks(
-      router: dependencies.linkRouter, isInFront: panel == nil && dependencies.playbackCoordinator.presentation == .expanded
-    ))
     .task(id: "\(item.canonicalID)|\(item.title)|\(controller.extrasReleased)") {
       guard controller.extrasReleased else { return }
       await deArrowStore.prepare(item)
@@ -89,7 +86,7 @@ struct LiveWatchPage: View {
       allowsSubscription: dependencies.hasPersistentAccount,
       service: dependencies.subscriptionsService,
       subscriberCount: subscriberCount,
-      onChannel: { dependencies.linkRouter.openChannel(item.uploaderURL) }
+      onChannel: { dependencies.openChannel(item.uploaderURL) }
     )
     .id(item.uploaderURL)
     LiveWatchActions(video: item, likeCount: controller.stream?.likeCount ?? -1, dependencies: dependencies)
