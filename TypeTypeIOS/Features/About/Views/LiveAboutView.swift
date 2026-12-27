@@ -66,6 +66,11 @@ struct LiveAboutView: View {
         symbol: "play.rectangle",
         urlString: "https://github.com/InfinityLoop1308/PipePipe"
       )
+      externalLink(
+        "Twitch screens inspired by ONSET",
+        symbol: "bubble.left.and.bubble.right",
+        urlString: "https://github.com/ONSET-TWITCH/ONSET"
+      )
       LabeledContent("License", value: "MPL 2.0")
       LabeledContent("Tyme and Piko", value: String(localized: "By Situla, MIT license"))
       externalLink(
