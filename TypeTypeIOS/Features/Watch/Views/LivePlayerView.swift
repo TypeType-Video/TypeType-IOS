@@ -15,6 +15,7 @@ struct LivePlayerView: View {
   var sideInset: CGFloat = 0
   // On its way between two sizes: nothing over the picture.
   var isQuiet = false
+  var sideChat: LivePlayerSideChat?
   var onMinimize: () -> Void = {}
   @State var showsOptions = false
 
