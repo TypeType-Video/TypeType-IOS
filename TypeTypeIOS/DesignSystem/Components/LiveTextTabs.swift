@@ -5,6 +5,7 @@ struct LiveTextTabs<Value: Hashable>: View {
   let values: [Value]
   let selection: Value
   let title: (Value) -> LocalizedStringKey
+  var style = LiveTextStyle.section
   let identifier: (Value) -> String
   let onSelect: (Value) -> Void
   @State private var centered: Value?
@@ -15,7 +16,7 @@ struct LiveTextTabs<Value: Hashable>: View {
         ForEach(values, id: \.self) { value in
           Button { onSelect(value) } label: {
             Text(title(value))
-              .liveText(.section)
+              .liveText(style)
               .foregroundStyle(value == selection ? .primary : .tertiary)
               .frame(minHeight: LiveTarget.minimum)
               .contentShape(Rectangle())
