@@ -10,8 +10,7 @@ final class LiveTwitchChatViewModel: ObservableObject {
 
   @Published private(set) var chat = LiveTwitchChatState()
   @Published private(set) var status = Status.connecting
-  @Published private(set) var emotes: [String: LiveTwitchThirdPartyEmote] = [:]
-  @Published private(set) var badges: [String: LiveTwitchChatBadge] = [:]
+  @Published private(set) var library = LiveTwitchChatLibrary()
   @Published private(set) var poll: LiveTwitchPoll?
   @Published private(set) var pinned: LiveTwitchPinnedMessage?
   @Published private(set) var account: LiveTwitchAccountStatus?
@@ -20,12 +19,13 @@ final class LiveTwitchChatViewModel: ObservableObject {
   @Published var notice: String?
   @Published private(set) var votedPollID: String?
   @Published private(set) var hiddenHighlights: Set<String> = []
-  @Published private(set) var userEmotes: [LiveTwitchUserEmote] = []
 
   let login: String
+  let emoteShelf = LiveTwitchEmoteShelf()
   private let chatService: LiveTwitchChatService
   private let service: LiveTwitchAccountServiceProtocol
   private let signedIn: Bool
+  private var hasOwnEmotes = false
 
   init(login: String, chatService: LiveTwitchChatService, service: LiveTwitchAccountServiceProtocol, signedIn: Bool) {
     self.login = login
@@ -46,13 +46,21 @@ final class LiveTwitchChatViewModel: ObservableObject {
     _ = await (stream, assets, highlights, linked)
   }
 
-  func loadUserEmotes() async {
-    guard canWrite, userEmotes.isEmpty else { return }
-    userEmotes = (try? await service.userEmotes(login: login).emotes) ?? []
+  func openEmotes() async {
+    emoteShelf.open()
+    await loadOwnEmotes()
   }
 
-  func insert(_ name: String) {
-    draft += (draft.isEmpty || draft.hasSuffix(" ") ? "" : " ") + name + " "
+  // A name written by hand is looked up among these as well.
+  func loadOwnEmotes() async {
+    guard canWrite, !hasOwnEmotes, let own = try? await service.userEmotes(login: login) else { return }
+    hasOwnEmotes = true
+    emoteShelf.fill(own: own)
+  }
+
+  func insert(_ emote: LiveTwitchEmoteImage) {
+    draft += (draft.isEmpty || draft.hasSuffix(" ") ? "" : " ") + emote.name + " "
+    emoteShelf.use(emote)
   }
 
   func hide(_ id: String) {
@@ -100,7 +108,8 @@ final class LiveTwitchChatViewModel: ObservableObject {
   }
 
   private func loadAssets() async {
-    (emotes, badges) = await LiveTwitchChatAssetsLoader.load(service, login: login)
+    library = await LiveTwitchChatLibrary.load(service, login: login)
+    emoteShelf.fill(library)
   }
 
   private func refreshHighlights() async {
@@ -118,7 +127,7 @@ final class LiveTwitchChatViewModel: ObservableObject {
     }
   }
 
-  private func loadAccount() async {
+  func loadAccount() async {
     guard signedIn else { return }
     account = try? await service.account()
   }

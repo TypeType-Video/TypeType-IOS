@@ -122,7 +122,13 @@ extension LiveAuthenticatedAppView {
   }
 
   private func twitchTab(_ service: LiveTwitchServiceProtocol) -> some View {
-    onStage(LiveTwitchView(service: service))
+    onStage(
+      LiveTwitchView(
+        service: service,
+        history: coordinator.dependencies.hasPersistentAccount ? coordinator.dependencies.historyService : nil,
+        isWatching: playbackCoordinator.presentation == .expanded
+      )
+    )
       .environment(\.liveTwitchPlay) { playbackCoordinator.open($0) }
       .environment(\.liveTwitchAccount, twitchAccountService)
   }

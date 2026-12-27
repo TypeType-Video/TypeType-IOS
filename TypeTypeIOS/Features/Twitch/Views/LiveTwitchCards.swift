@@ -132,12 +132,14 @@ struct LiveTwitchVideoCard: View {
 
 struct LiveTwitchThumbnail<Leading: View, Trailing: View>: View {
   let url: String
+  var progress: Double?
   @ViewBuilder let leading: () -> Leading
   @ViewBuilder let trailing: () -> Trailing
 
   var body: some View {
     LiveRemoteImage(url: LiveImageURLResolver.resolve(url), contentMode: .fill)
       .aspectRatio(16 / 9, contentMode: .fit)
+      .liveThumbnailProgress(progress)
       .clipShape(RoundedRectangle(cornerRadius: LiveRadius.thumbnail, style: .continuous))
       .overlay(alignment: .topLeading) { leading().padding(LiveSpace.tight) }
       .overlay(alignment: .bottomTrailing) { trailing().padding(LiveSpace.tight) }

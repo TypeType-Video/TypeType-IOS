@@ -8,6 +8,7 @@ struct LivePlayerStageView: View {
   let dependencies: AppDependencies
   let tabBar: CGFloat
   @State private var gesture: LiveStageGesture?
+  @StateObject private var camera = LiveCameraSide()
   @AppStorage("typetype.player.cinema-mode") private var cinemaMode = true
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -44,6 +45,7 @@ struct LivePlayerStageView: View {
     .modifier(LiveStageSystemBars(chrome: stage.chrome))
     .animation(LiveMotion.natural.animation(reduced: reduceMotion), value: coordinator.hasActivePlayback)
     .onAppear {
+      camera.follow()
       guard gesture == nil else { return }
       let made = LiveStageGesture(stage: stage)
       made.coordinator = coordinator
@@ -63,7 +65,8 @@ struct LivePlayerStageView: View {
       tabBar: tabBar,
       sideColumn: isWide && size.width >= 1_000 ? 380 : 0,
       inset: cinemaMode ? 0 : LiveSpace.regular,
-      isWide: isWide
+      isWide: isWide,
+      cameraLeads: camera.leads
     )
   }
 

@@ -38,7 +38,7 @@ struct LiveStageVideoPlacement: LiveStagePart {
   }
 
   func body(content: Content) -> some View {
-    let base = geometry.isFullscreen ? geometry.screen : geometry.pageVideo
+    let base = geometry.isFullscreen ? geometry.fullscreenVideo : geometry.pageVideo
     let rect = geometry.video(pose)
     let scale = max(rect.width / max(base.width, 1), 0.01)
     content

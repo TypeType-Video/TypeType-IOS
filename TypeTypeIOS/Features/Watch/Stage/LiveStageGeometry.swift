@@ -31,6 +31,11 @@ struct LiveStageGeometry: Equatable {
   var inset: CGFloat = 0
   var isWide = false
   var isFullscreen = false
+  // What a chat beside the picture takes from a full screen.
+  var sideChat: CGFloat = 0
+  // The camera only takes room on its own side, while the system leaves the same on both.
+  var cameraLeads = false
+  var hasTimeline = true
   var origin: CGRect?
 
   static let barHeight: CGFloat = 64
@@ -43,6 +48,12 @@ struct LiveStageGeometry: Equatable {
   var pageVideo: CGRect {
     let width = max(size.width - sideColumn - inset * 2, 1)
     return CGRect(x: inset, y: top, width: width, height: width / aspectRatio)
+  }
+
+  var fullscreenVideo: CGRect {
+    guard sideChat > 0 else { return screen }
+    let lead = cameraLeads ? side : 0
+    return CGRect(x: lead, y: 0, width: max(size.width - lead - sideChat, 1), height: size.height)
   }
 
   var bar: CGRect {
@@ -80,10 +91,11 @@ struct LiveStageGeometry: Equatable {
 
   func video(_ pose: LiveStagePose) -> CGRect {
     if isFullscreen {
+      let full = fullscreenVideo
       let scale = 1 - 0.18 * pose.pull.unit
-      let shrunk = CGSize(width: size.width * scale, height: size.height * scale)
+      let shrunk = CGSize(width: full.width * scale, height: full.height * scale)
       return CGRect(
-        x: (size.width - shrunk.width) / 2, y: (size.height - shrunk.height) / 2 + 60 * pose.pull.unit,
+        x: full.midX - shrunk.width / 2, y: full.midY - shrunk.height / 2 + 60 * pose.pull.unit,
         width: shrunk.width, height: shrunk.height
       )
     }

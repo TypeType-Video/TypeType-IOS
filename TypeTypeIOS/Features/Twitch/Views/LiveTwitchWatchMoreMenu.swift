@@ -4,15 +4,17 @@ import SwiftUI
 struct LiveTwitchWatchMoreMenu: View {
   let video: LiveVideoItem
   let dependencies: AppDependencies
-  var offersQueue = true
+  let title: String?
+  let offersQueue: Bool
   let onStartOver: (() -> Void)?
   @ObservedObject private var coordinator: LivePlaybackCoordinator
   @State private var presentsQueue = false
   @State private var sharedURL: URL?
 
-  init(video: LiveVideoItem, dependencies: AppDependencies, offersQueue: Bool = true, onStartOver: (() -> Void)?) {
+  init(video: LiveVideoItem, dependencies: AppDependencies, title: String?, offersQueue: Bool, onStartOver: (() -> Void)?) {
     self.video = video
     self.dependencies = dependencies
+    self.title = title
     self.offersQueue = offersQueue
     self.onStartOver = onStartOver
     coordinator = dependencies.playbackCoordinator
@@ -20,18 +22,10 @@ struct LiveTwitchWatchMoreMenu: View {
 
   var body: some View {
     Menu {
-      if let onStartOver {
-        Button("Start over", systemImage: "arrow.counterclockwise", action: onStartOver)
-      }
-      Menu {
-        LiveShareLinks(typeTypeURL: shareURL, originalURL: LiveShareURLBuilder.original(sourceURL: video.url)) { sharedURL = $0 }
-      } label: {
-        Label("Share", systemImage: "square.and.arrow.up")
-      }
-      LivePlayOnTVMenu(video: video, toasts: dependencies.toasts) { coordinator.controller?.pause() }
-      LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
-      if offersQueue, !coordinator.queue.videos.isEmpty {
-        Button("Up next", systemImage: "list.and.film") { presentsQueue = true }
+      if let title {
+        Section { entries } header: { Text(verbatim: title) }
+      } else {
+        entries
       }
     } label: {
       LiveBareActionLabel(icon: coordinator.sleepTimer.isActive ? "timer" : "ellipsis", isActive: coordinator.sleepTimer.isActive)
@@ -41,6 +35,22 @@ struct LiveTwitchWatchMoreMenu: View {
     .accessibilityIdentifier("live.twitch.more")
     .liveShareSheet(url: $sharedURL)
     .sheet(isPresented: $presentsQueue) { LivePlaybackQueueSheet(coordinator: coordinator, deArrowStore: dependencies.deArrowStore) }
+  }
+
+  @ViewBuilder private var entries: some View {
+    if let onStartOver {
+      Button("Start over", systemImage: "arrow.counterclockwise", action: onStartOver)
+    }
+    Menu {
+      LiveShareLinks(typeTypeURL: shareURL, originalURL: LiveShareURLBuilder.original(sourceURL: video.url)) { sharedURL = $0 }
+    } label: {
+      Label("Share", systemImage: "square.and.arrow.up")
+    }
+    LivePlayOnTVMenu(video: video, toasts: dependencies.toasts) { coordinator.controller?.pause() }
+    LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
+    if offersQueue, !coordinator.queue.videos.isEmpty {
+      Button("Up next", systemImage: "list.and.film") { presentsQueue = true }
+    }
   }
 
   private var shareURL: URL? {

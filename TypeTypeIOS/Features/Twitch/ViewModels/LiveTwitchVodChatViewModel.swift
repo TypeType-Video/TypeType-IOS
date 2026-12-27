@@ -1,27 +1,15 @@
 import Foundation
 
-enum LiveTwitchChatAssetsLoader {
-  static func load(
-    _ service: LiveTwitchAccountServiceProtocol, login: String
-  ) async -> (emotes: [String: LiveTwitchThirdPartyEmote], badges: [String: LiveTwitchChatBadge]) {
-    async let global = try? service.chatAssets(login: nil)
-    async let channel = try? service.chatAssets(login: login)
-    let merged = (await channel ?? .empty).merged(over: await global ?? .empty)
-    return (Dictionary(merged.emotes.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first }), merged.badges)
-  }
-}
-
 @MainActor
 final class LiveTwitchVodChatViewModel: ObservableObject {
   static let retryDelay: TimeInterval = 10
 
   @Published private(set) var window = LiveTwitchVodChatWindow()
   @Published private(set) var unavailable = false
-  @Published private(set) var emotes: [String: LiveTwitchThirdPartyEmote] = [:]
-  @Published private(set) var badges: [String: LiveTwitchChatBadge] = [:]
+  @Published private(set) var library = LiveTwitchChatLibrary()
 
   let videoID: String
-  private let login: String?
+  let login: String?
   private let service: LiveTwitchAccountServiceProtocol
   private var loading = false
   private var retryAt: Date?
@@ -34,7 +22,7 @@ final class LiveTwitchVodChatViewModel: ObservableObject {
 
   func loadAssets() async {
     guard let login else { return }
-    (emotes, badges) = await LiveTwitchChatAssetsLoader.load(service, login: login)
+    library = await LiveTwitchChatLibrary.load(service, login: login)
   }
 
   func follow(position seconds: Double) async {

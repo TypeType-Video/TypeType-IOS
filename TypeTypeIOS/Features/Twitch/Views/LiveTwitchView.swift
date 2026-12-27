@@ -2,9 +2,14 @@ import SwiftUI
 
 struct LiveTwitchView: View {
   let service: LiveTwitchServiceProtocol
+  let history: LiveHistoryServiceProtocol?
+  // A recording just left has a new position: the list is read again once the player is put away.
+  let isWatching: Bool
   @StateObject var games: LiveTwitchPagedList<LiveTwitchGame>
   @StateObject var streams: LiveTwitchPagedList<LiveTwitchStream>
   @StateObject var followed = LiveTwitchFollowedModel()
+  @StateObject var unfinished = LiveTwitchUnfinishedModel()
+  @EnvironmentObject var watchProgress: LiveWatchProgressStore
   @Environment(\.liveTwitchAccount) var account
   @State private var path = NavigationPath()
   @State private var query = ""
@@ -14,8 +19,10 @@ struct LiveTwitchView: View {
   @FocusState private var searchIsFocused: Bool
   @AppStorage(LiveTwitchLanguages.storageKey) var languages = ""
 
-  init(service: LiveTwitchServiceProtocol) {
+  init(service: LiveTwitchServiceProtocol, history: LiveHistoryServiceProtocol?, isWatching: Bool) {
     self.service = service
+    self.history = history
+    self.isWatching = isWatching
     _games = StateObject(wrappedValue: LiveTwitchPagedList { try await service.games(after: $0) })
     _streams = StateObject(wrappedValue: LiveTwitchPagedList {
       try await service.streams(after: $0, language: LiveTwitchLanguages.current)
@@ -62,6 +69,7 @@ struct LiveTwitchView: View {
         async let lives: Void = streams.prepare()
         _ = await (categories, lives)
       }
+      .task(id: isWatching) { if !isWatching { await reloadUnfinished() } }
       .accessibilityIdentifier("live.twitch.screen")
     }
   }

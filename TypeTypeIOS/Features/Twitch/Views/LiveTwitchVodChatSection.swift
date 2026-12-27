@@ -2,14 +2,8 @@ import SwiftUI
 
 struct LiveTwitchVodChatSection: View {
   @ObservedObject var controller: LivePlayerController
-  @StateObject private var model: LiveTwitchVodChatViewModel
+  @ObservedObject var model: LiveTwitchVodChatViewModel
   let onOpenURL: (URL) -> Void
-
-  init(controller: LivePlayerController, model: @autoclosure @escaping () -> LiveTwitchVodChatViewModel, onOpenURL: @escaping (URL) -> Void) {
-    self.controller = controller
-    _model = StateObject(wrappedValue: model())
-    self.onOpenURL = onOpenURL
-  }
 
   var body: some View {
     let comments = model.window.visibleComments(at: controller.position)
@@ -21,13 +15,13 @@ struct LiveTwitchVodChatSection: View {
         author: comment.author,
         login: comment.login ?? comment.author,
         color: comment.color,
-        badges: (comment.badges ?? []).compactMap { model.badges[$0] },
-        parts: LiveTwitchChatParts.parts(text: comment.text, native: comment.emotes ?? [], emotes: model.emotes),
+        badges: (comment.badges ?? []).compactMap { model.library.badges[$0] },
+        parts: LiveTwitchChatParts.parts(text: comment.text, native: comment.emotes ?? [], emotes: model.library.emotes),
         onOpenURL: onOpenURL
       )
     }
+    .modifier(LiveTwitchChatFade())
     .frame(maxHeight: .infinity)
-    .task { await model.loadAssets() }
     .task(id: Int(controller.position)) { await model.follow(position: controller.position) }
     .accessibilityIdentifier("live.twitch.chat-replay")
   }

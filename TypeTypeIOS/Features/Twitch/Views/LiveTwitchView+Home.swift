@@ -5,6 +5,10 @@ extension LiveTwitchView {
     if let account { await followed.load(account) }
   }
 
+  func reloadUnfinished() async {
+    if let history { await unfinished.load(history, thresholdPercent: watchProgress.thresholdPercent) }
+  }
+
   private var spotlight: LiveTwitchSpotlight {
     LiveTwitchSpotlight(followed: followed.live)
   }
@@ -23,13 +27,15 @@ extension LiveTwitchView {
     async let categories: Void = games.reload()
     async let lives: Void = streams.reload()
     async let follows: Void = reloadFollowed()
-    _ = await (categories, lives, follows)
+    async let started: Void = reloadUnfinished()
+    _ = await (categories, lives, follows, started)
   }
 
   private var shelves: some View {
     VStack(alignment: .leading, spacing: LiveSpace.wide) {
       LiveTwitchFollowedChannels(model: followed)
       LiveTwitchLiveNow(spotlight: spotlight)
+      LiveTwitchUnfinished(items: unfinished.items)
       LiveTwitchFollowedVideos(videos: followed.videos)
       categories
       VStack(alignment: .leading, spacing: LiveSpace.small) {

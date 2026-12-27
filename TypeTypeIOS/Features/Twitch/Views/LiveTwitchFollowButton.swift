@@ -4,6 +4,7 @@ import SwiftUI
 struct LiveTwitchFollowButton: View {
   @ObservedObject var model: LiveTwitchFollowModel
   let login: String
+  var isWordOnly = false
   var onLink: (() -> Void)?
   @Environment(\.liveTwitchAccount) private var account
   @Environment(\.themePalette) private var palette
@@ -40,6 +41,7 @@ struct LiveTwitchFollowButton: View {
             .accessibilityLabel(Text("Checking whether you follow this channel"))
         }
       }
+      .labelStyle(LiveTwitchFollowLabel(isWordOnly: isWordOnly))
       .controlSize(.small)
       .lineLimit(1)
       .fixedSize()
@@ -58,6 +60,17 @@ struct LiveTwitchFollowButton: View {
     }
     .buttonStyle(.borderedProminent)
     .tint(tint)
+  }
+}
+
+private struct LiveTwitchFollowLabel: LabelStyle {
+  let isWordOnly: Bool
+
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: LiveSpace.hair) {
+      if !isWordOnly { configuration.icon }
+      configuration.title
+    }
   }
 }
 

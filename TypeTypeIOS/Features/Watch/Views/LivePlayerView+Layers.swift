@@ -45,6 +45,7 @@ extension LivePlayerView {
         fullscreen: toggleFullscreen,
         minimize: onMinimize,
         options: { showsOptions = true },
+        sideChat: showsFullscreenLayout ? sideChat : nil,
         liveRewind: rewindLive,
         goLive: { coordinator.open(LiveTwitchPlayback.item(for: .channel($0))) }
       )

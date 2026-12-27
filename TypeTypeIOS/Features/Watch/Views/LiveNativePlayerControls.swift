@@ -83,6 +83,18 @@ struct LiveNativePlayerControls: View {
           LivePlayerLiveBadge(behind: true) { actions.goLive(login) }
         }
         Spacer(minLength: LiveSpace.small)
+        if controller.isLiveStream, controller.video.isTwitchChannel {
+          LiveTwitchDelayPill(controller: controller) { controls.hold($0) }
+        }
+        if let chat = actions.sideChat {
+          LiveOverPictureButton(
+            icon: chat.isShown ? "bubble.right.fill" : "bubble.right", label: chat.isShown ? "Hide chat" : "Show chat",
+            identifier: "live.player.side-chat"
+          ) {
+            chat.toggle()
+            controls.scheduleHide()
+          }
+        }
         if !controller.availableSubtitles.isEmpty {
           LiveOverPictureButton(
             icon: controller.subtitlesEnabled ? "captions.bubble.fill" : "captions.bubble",
@@ -99,8 +111,18 @@ struct LiveNativePlayerControls: View {
       }
       Spacer(minLength: 0)
       if !isFullscreen {
-        HStack {
-          Spacer(minLength: 0)
+        HStack(spacing: LiveSpace.tight) {
+          if controller.isLiveStream, controller.video.isTwitchChannel {
+            LivePlayerLiveTrack(
+              controller: controller, onHold: { $0 ? controls.keepVisible() : controls.scheduleHide() },
+              onRewind: actions.liveRewind
+            )
+            .liveText(.detail)
+            .monospacedDigit()
+            .padding(.leading, LiveSpace.tight)
+          } else {
+            Spacer(minLength: 0)
+          }
           LiveOverPictureButton(
             icon: "arrow.up.left.and.arrow.down.right", label: "Full screen",
             identifier: "live.player.fullscreen-toggle", action: actions.fullscreen
@@ -118,6 +140,12 @@ struct LivePlayerActions {
   var fullscreen: () -> Void
   var minimize: () -> Void = {}
   var options: () -> Void
+  var sideChat: LivePlayerSideChat?
   var liveRewind: (LiveTwitchArchive, TimeInterval) -> Void = { _, _ in }
   var goLive: (String) -> Void = { _ in }
+}
+
+struct LivePlayerSideChat {
+  let isShown: Bool
+  let toggle: () -> Void
 }

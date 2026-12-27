@@ -11,6 +11,8 @@ struct LiveStageScene: View {
   @Binding var cinemaMode: Bool
   @StateObject private var scrub = LiveScrub()
   @StateObject private var light = LiveWatchLight()
+  @StateObject var twitchChat = LiveTwitchWatchChat()
+  @AppStorage(LiveTwitchSideChat.storageKey) var showsSideChat = true
   @State private var litGeometry: LiveStageGeometry?
   @State private var poster: URL?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -27,7 +29,8 @@ struct LiveStageScene: View {
       .allowsHitTesting(!isMini)
 
       LiveWatchPage(
-        video: video, dependencies: dependencies, controller: controller, geometry: page, light: light, scrub: scrub
+        video: video, dependencies: dependencies, controller: controller, geometry: page, light: light, scrub: scrub,
+        twitchChat: twitchChat, isAway: isMini, isCovered: geometry.isFullscreen
       )
       .frame(width: page.size.width, height: page.size.height)
       .liveStage(stage) { LiveStagePagePlacement(pose: $0, geometry: geometry.leaving(stage.origin)) }
@@ -37,6 +40,8 @@ struct LiveStageScene: View {
       Color.black
         .liveStage(stage) { LiveStageDarkness(pose: $0) }
         .allowsHitTesting(false)
+
+      sideChat(in: geometry)
 
       LiveMiniPlayerBar(
         controller: controller, video: video, geometry: geometry, onExpand: expand, onClose: coordinator.close
@@ -54,8 +59,9 @@ struct LiveStageScene: View {
         posterURL: poster,
         cinemaMode: $cinemaMode,
         isMini: isMini,
-        sideInset: geometry.side,
+        sideInset: geometry.sideChat > 0 ? 0 : geometry.side,
         isQuiet: chrome.isQuiet || isMini,
+        sideChat: sideChatToggle,
         onMinimize: { coordinator.minimize() },
         onOpenLink: { dependencies.linkRouter.open($0) }
       )
@@ -74,6 +80,12 @@ struct LiveStageScene: View {
     .allowsHitTesting(!isAway)
     .accessibilityHidden(isAway)
     .animation(LiveMotion.natural.animation(reduced: reduceMotion), value: controller.pageAspectRatio)
+    .animation(LiveMotion.natural.animation(reduced: reduceMotion), value: showsSideChat)
+    .task(id: controller.stream?.isLive) {
+      await twitchChat.run(
+        for: video.resolving(with: controller.stream), isLive: controller.stream?.isLive == true, dependencies: dependencies
+      )
+    }
     .onChange(of: geometry, initial: true) { _, value in
       stage.geometry = value
       if !value.isFullscreen { litGeometry = value }
@@ -104,6 +116,8 @@ struct LiveStageScene: View {
     var geometry = frame
     // Read here, where the player is observed: on an iPad nothing else changes with full screen.
     geometry.isFullscreen = controller.showsFullscreenLayout(verticalSizeClass: verticalSizeClass)
+    geometry.sideChat = sideChat(isFullscreen: geometry.isFullscreen)
+    geometry.hasTimeline = !video.isTwitchChannel
     let shape = video.twitchLink == nil ? controller.pageAspectRatio : LivePlayerPageAspect.standard
     geometry.aspectRatio = LivePlayerPageAspect.fitted(shape, wide: frame.isWide)
     if video.twitchLink != nil, frame.isWide { geometry.sideColumn = LiveTwitchWatchPage.chatColumnWidth }
