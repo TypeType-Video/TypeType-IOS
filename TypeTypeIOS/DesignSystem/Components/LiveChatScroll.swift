@@ -29,6 +29,7 @@ struct LiveChatScroll<Message: Identifiable & Equatable, Row: View>: View {
         .padding(.vertical, LiveSpace.tight)
       }
       .defaultScrollAnchor(.bottom)
+      .scrollDismissesKeyboard(.interactively)
       .overlay {
         if shown.isEmpty {
           empty
@@ -45,6 +46,11 @@ struct LiveChatScroll<Message: Identifiable & Equatable, Row: View>: View {
       )
       .onChange(of: messages.last?.id) {
         if held == nil { proxy.scrollTo(Self.end, anchor: .bottom) }
+      }
+      // Another width wraps every message anew: the end is somewhere else once that is laid out.
+      .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+        guard held == nil else { return }
+        Task { proxy.scrollTo(Self.end, anchor: .bottom) }
       }
       .overlay(alignment: .bottom) {
         if let held, held.last?.id != messages.last?.id {

@@ -9,6 +9,9 @@ struct LiveWatchPage: View {
   let geometry: LiveStageGeometry
   let light: LiveWatchLight
   let scrub: LiveScrub
+  let twitchChat: LiveTwitchWatchChat
+  let isAway: Bool
+  let isCovered: Bool
   @StateObject var channel: LiveVideoChannelMetadataViewModel
   @StateObject var comments: LiveCommentsSession
   @State var panel: LiveWatchPanel?
@@ -16,7 +19,7 @@ struct LiveWatchPage: View {
 
   init(
     video: LiveVideoItem, dependencies: AppDependencies, controller: LivePlayerController, geometry: LiveStageGeometry,
-    light: LiveWatchLight, scrub: LiveScrub
+    light: LiveWatchLight, scrub: LiveScrub, twitchChat: LiveTwitchWatchChat, isAway: Bool, isCovered: Bool
   ) {
     self.video = video
     self.dependencies = dependencies
@@ -24,6 +27,9 @@ struct LiveWatchPage: View {
     self.geometry = geometry
     self.light = light
     self.scrub = scrub
+    self.twitchChat = twitchChat
+    self.isAway = isAway
+    self.isCovered = isCovered
     deArrowStore = dependencies.deArrowStore
     _channel = StateObject(wrappedValue: LiveVideoChannelMetadataViewModel(service: dependencies.channelService))
     _comments = StateObject(wrappedValue: LiveCommentsSession(videoURL: video.url, dependencies: dependencies))
@@ -115,12 +121,15 @@ struct LiveWatchPage: View {
   private var twitch: some View {
     LiveTwitchWatchPage(
       controller: controller,
+      chat: twitchChat,
       video: item,
       dependencies: dependencies,
-      signedIn: dependencies.hasPersistentAccount,
       wide: geometry.sideColumn > 0,
       videoSpace: geometry.pageVideo.maxY,
+      top: geometry.top,
       scrub: scrub,
+      isAway: isAway,
+      isCovered: isCovered,
       onRewind: rewind,
       onChannel: {
         guard let link = URL(string: item.uploaderURL).flatMap(LiveTwitchLink.target(for:)) ?? item.twitchLink else { return }
