@@ -9,7 +9,7 @@ extension LivePlayerController {
   }
 
   func reportPlaybackSessionProgress() {
-    guard let snapshot = playbackActivitySnapshot else { return }
+    guard !isOnTV, let snapshot = playbackActivitySnapshot else { return }
     if state == .playing {
       playbackSessionReporter.startIfNeeded(snapshot)
     }

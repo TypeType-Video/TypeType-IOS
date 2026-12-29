@@ -110,6 +110,7 @@ extension LivePlayerController {
   }
 
   func recordHistoryIfNeeded(force: Bool) {
+    guard !isOnTV else { return }
     if stream?.isLive == true, let archive = stream?.twitchMedia?.live?.archive {
       return recordTwitchArchiveProgress(archive, force: force)
     }

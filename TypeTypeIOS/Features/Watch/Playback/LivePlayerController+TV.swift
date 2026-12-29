@@ -21,6 +21,8 @@ extension LivePlayerController {
       comeBack(at: position, playing: ending == .takenBack)
     }
     tvHandoffChanges = handoff.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
+    // Before the TV is in charge: from then on the place of the phone is an old one, and is not saved.
+    flushHistory()
     tvHandoff = handoff
     freeze()
     handoff.begin()
@@ -28,7 +30,6 @@ extension LivePlayerController {
 
   // The lock screen and Control Center keep the last player they knew: emptied, they have nothing to start again.
   private func freeze() {
-    flushHistory()
     pause()
     pictureInPicture.cancelPendingStart()
     if pictureInPicture.isEngaged { pictureInPicture.bringInline() }

@@ -135,6 +135,7 @@ extension LivePlayerController {
 
   func stop() {
     isTornDown = true
+    let playsOnTV = isOnTV
     tvHandoff?.cancel()
     updateScreenAwake()
     pictureInPicture.cancelPendingStart()
@@ -160,8 +161,7 @@ extension LivePlayerController {
     providerRecoveryDesiredAutoplay = false
     player.pause()
     stopNative()
-    recordHistoryIfNeeded(force: true)
-    reportPlaybackSessionProgress()
+    if !playsOnTV { flushHistory() }
     stopPlaybackSession()
     player.replaceCurrentItem(with: nil)
     playbackServer?.stop()

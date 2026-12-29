@@ -106,6 +106,22 @@ final class LiveTVHandoffTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(positions.first ?? nil), 5, accuracy: 2)
   }
 
+  func testTheOldPlaceOfThePhoneIsNotSavedWhileTheTVPlays() async throws {
+    let dependencies = AppDependencies.live(
+      orientationLock: LiveOrientationLock(), backgroundRefresh: LiveBackgroundRefreshCoordinator(), crashReports: LiveCrashReportArchive()
+    )
+    let player = LivePlayerController(video: LiveVideoItemFixture.make(id: "a", url: link), dependencies: dependencies)
+    player.position = 40
+    player.handOver(makeHandoff(), toasts: nil)
+    XCTAssertEqual(player.lastHistoryProgress, 40)
+
+    player.position = 60
+    player.flushHistory()
+    XCTAssertEqual(player.lastHistoryProgress, 40)
+    player.stop()
+    XCTAssertEqual(player.lastHistoryProgress, 40)
+  }
+
   func testWhatTheTVPlayedBeforeIsNotTheVideoSent() async throws {
     let before = "https://www.youtube.com/watch?v=another0000"
     let handoff = makeHandoff(screen: .player, playing: before)
