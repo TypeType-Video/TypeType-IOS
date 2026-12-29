@@ -64,6 +64,8 @@ public final class TypeTypePlayer {
 
   public func pause() {
     wantsPlay = false
+    // At once: the engine can be busy decoding for seconds, and the sound would go on until its turn.
+    renderer.setRate(0)
     Task { [engine] in await engine.pause() }
   }
 
