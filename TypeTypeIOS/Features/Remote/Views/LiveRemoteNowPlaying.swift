@@ -5,6 +5,7 @@ struct LiveRemoteNowPlaying: View {
   @ObservedObject var model: LiveRemoteControlModel
   let video: LiveRemoteVideo
   @State private var scrubbing: TimeInterval?
+  @State private var settling: Task<Void, Never>?
 
   var body: some View {
     VStack(alignment: .leading, spacing: LiveSpace.small) {
@@ -45,13 +46,15 @@ struct LiveRemoteNowPlaying: View {
     let duration = TimeInterval(model.state.durationMs) / 1_000
     return VStack(spacing: LiveSpace.hair) {
       Slider(
-        value: Binding(get: { min(position, duration) }, set: { scrubbing = $0 }),
+        value: Binding(
+          get: { min(position, duration) },
+          set: {
+            scrubbing = $0
+            settle()
+          }
+        ),
         in: 0...max(duration, 1)
-      ) { editing in
-        guard !editing, let target = scrubbing else { return }
-        model.send(.seek(positionMs: Int64(target * 1_000)))
-        scrubbing = nil
-      }
+      )
       .accessibilityLabel(Text("Position on the TV"))
       HStack {
         Text(LivePlaybackChapterNavigator.clockText(seconds: Int(position)))
@@ -60,6 +63,16 @@ struct LiveRemoteNowPlaying: View {
       }
       .font(.caption2.monospacedDigit())
       .foregroundStyle(.secondary)
+    }
+  }
+
+  // Counted from the last move: a slider does not always say that the finger left, and VoiceOver uses none.
+  private func settle() {
+    settling?.cancel()
+    settling = Task {
+      guard (try? await Task.sleep(for: .milliseconds(400))) != nil, let target = scrubbing else { return }
+      model.send(.seek(positionMs: Int64(target * 1_000)))
+      scrubbing = nil
     }
   }
 

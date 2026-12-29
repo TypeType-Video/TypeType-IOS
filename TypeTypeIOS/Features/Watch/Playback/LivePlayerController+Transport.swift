@@ -18,7 +18,7 @@ extension LivePlayerController {
   }
 
   func playIfActive(rate: Float) {
-    guard !isTornDown else { return }
+    guard !isTornDown, !isOnTV else { return }
     player.playImmediately(atRate: rate)
   }
 
@@ -32,6 +32,7 @@ extension LivePlayerController {
   }
 
   func togglePlayback() {
+    if let tvHandoff { return tvHandoff.toggle() }
     presentationResumeTask?.cancel()
     presentationResumeTask = nil
     if let nativePlayback {
@@ -61,6 +62,7 @@ extension LivePlayerController {
   }
 
   func resume() {
+    guard !isOnTV else { return }
     if nativePlayback != nil {
       if state == .paused { togglePlayback() }
       return
@@ -97,6 +99,7 @@ extension LivePlayerController {
   }
 
   func replay() {
+    guard !isOnTV else { return }
     if let nativePlayback {
       providerRecoveryDesiredAutoplay = true
       position = 0
@@ -132,6 +135,8 @@ extension LivePlayerController {
 
   func stop() {
     isTornDown = true
+    let playsOnTV = isOnTV
+    tvHandoff?.cancel()
     updateScreenAwake()
     pictureInPicture.cancelPendingStart()
     presentationResumeTask?.cancel()
@@ -156,8 +161,7 @@ extension LivePlayerController {
     providerRecoveryDesiredAutoplay = false
     player.pause()
     stopNative()
-    recordHistoryIfNeeded(force: true)
-    reportPlaybackSessionProgress()
+    if !playsOnTV { flushHistory() }
     stopPlaybackSession()
     player.replaceCurrentItem(with: nil)
     playbackServer?.stop()
@@ -176,6 +180,7 @@ extension LivePlayerController {
   }
 
   func seek(to seconds: TimeInterval) {
+    if let tvHandoff { return tvHandoff.seek(to: seconds) }
     let bounded = min(max(seconds, 0), max(duration, 0))
     if let nativePlayback {
       let wasPlaying = state == .playing

@@ -158,6 +158,7 @@ struct LiveRemoteControllerView: View {
     case .player: "Playing"
     case .settings: "In Settings"
     case .screensaver: "Screensaver"
+    case .standby: "Closed, will open by itself"
     }
   }
 }

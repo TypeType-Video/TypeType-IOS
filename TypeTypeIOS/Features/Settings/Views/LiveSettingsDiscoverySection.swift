@@ -43,6 +43,11 @@ struct LiveSettingsDiscoverySection: View {
         help: "Removes personalized recommendations from the home page.",
         isOn: $settings.hideHomeRecommendations
       )
+      optionalToggle(
+        "Hide music on the home page",
+        help: "Stop suggesting music on the home page. Music still plays, and stays in search, your subscriptions, your history and your playlists.",
+        \.hideMusicOnHome
+      )
       LiveSettingToggle(
         "Hide related videos",
         help: "Removes suggestions from the watch page.",

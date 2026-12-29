@@ -103,7 +103,7 @@ extension LivePlayerView {
     return { coordinator.enterPictureInPicture() }
   }
 
-  private func toggleFullscreen() {
+  func toggleFullscreen() {
     // The layout follows the window, not the flag: a landscape window without the flag must still exit.
     if controller.isPresentingFullscreen || showsFullscreenLayout {
       controller.exitNativeFullscreen("player-toggle", byUser: true)

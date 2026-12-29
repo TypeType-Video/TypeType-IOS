@@ -12,6 +12,11 @@ final class LiveSettingsSearchIndexTests: XCTestCase {
     XCTAssertTrue(LiveSettingsSearchIndex.search("", in: entries).isEmpty)
   }
 
+  func testFindsMusicOnHome() {
+    let results = LiveSettingsSearchIndex.search("music on the home", in: LiveSettingsSearchIndex.entries(pages: [.content]))
+    XCTAssertEqual(results.first?.target, .page(.content))
+  }
+
   func testLeavesOutPagesTheInstanceDoesNotOffer() {
     let entries = LiveSettingsSearchIndex.entries(pages: [.appearance])
     XCTAssertTrue(LiveSettingsSearchIndex.search("speed", in: entries).isEmpty)

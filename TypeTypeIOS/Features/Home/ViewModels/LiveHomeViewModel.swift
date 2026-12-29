@@ -30,6 +30,7 @@ final class LiveHomeViewModel: ObservableObject {
   private let pageSize = 12
   private var nextCursor: String?
   private(set) var requestID = UUID()
+  private(set) var hidesMusic: Bool?
   var preparingTask: Task<Void, Never>?
   private var loadTask: Task<HomeRecommendationsPage, Error>?
   private var paginationTask: Task<HomeRecommendationsPage, Error>?
@@ -62,6 +63,14 @@ final class LiveHomeViewModel: ObservableObject {
         }
       }
       .store(in: &cancellables)
+    NotificationCenter.default.publisher(for: .liveSettingsDidChange)
+      .compactMap { $0.object as? LiveSettings }
+      .sink { [weak self] settings in
+        Task { @MainActor [weak self] in
+          await self?.follow(settings)
+        }
+      }
+      .store(in: &cancellables)
   }
 
   func reload() async {
@@ -90,6 +99,7 @@ final class LiveHomeViewModel: ObservableObject {
     }) ?? LiveSettings()
     showsRecommendations = !settings.hideHomeRecommendations
     showsContinueWatching = !settings.hideContinueWatching
+    hidesMusic = settings.hideMusicOnHome
 
     let task = Self.recommendationsTask(
       service: service, serviceID: selectedServiceID, limit: pageSize, hidden: settings.hideHomeRecommendations

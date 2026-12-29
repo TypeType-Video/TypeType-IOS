@@ -62,7 +62,7 @@ extension LivePlayerController {
     playbackTimeOffset = 0
     position = startTime
     startupTrace.mark("item")
-    player.start(at: startTime, autoplay: autoplay)
+    player.start(at: startTime, autoplay: autoplay && !isOnTV)
   }
 
   private func nativeSource(
@@ -110,6 +110,16 @@ extension LivePlayerController {
     playback.hasStarted = true
     highResolutionWatchdog?.cancel()
     highResolutionWatchdog = nil
+    if !isOnTV { activateNowPlaying(playback) }
+    startupTrace.mark("ready")
+    reloadNativeSubtitles()
+    if let total = startupTrace.finish(source: video.url) {
+      lastStartupMilliseconds = total
+      startupWatchdog?.cancel()
+    }
+  }
+
+  func activateNowPlaying(_ playback: LiveNativePlayback) {
     playback.nowPlaying.activate(
       title: stream?.title ?? video.title,
       artist: stream?.uploaderName ?? video.uploaderName,
@@ -128,12 +138,6 @@ extension LivePlayerController {
         isLive: stream?.isLive == true
       )
     )
-    startupTrace.mark("ready")
-    reloadNativeSubtitles()
-    if let total = startupTrace.finish(source: video.url) {
-      lastStartupMilliseconds = total
-      startupWatchdog?.cancel()
-    }
   }
 
   private func setNativePlaying(_ playing: Bool) {
@@ -160,6 +164,7 @@ extension LivePlayerController {
       if state == .playing { noteStall(playback) }
       if state != .loading { state = .loading }
     case .playing:
+      guard !isOnTV else { return playback.player.pause() }
       if state != .playing { state = .playing }
       startPlaybackSessionIfNeeded()
     case .paused:

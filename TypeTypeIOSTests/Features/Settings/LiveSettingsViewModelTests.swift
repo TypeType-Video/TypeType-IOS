@@ -45,6 +45,21 @@ final class LiveSettingsViewModelTests: XCTestCase {
     XCTAssertEqual(service.updates.count, 1)
   }
 
+  func testMusicOnHomeIsSavedAndAnnounced() async throws {
+    let service = SettingsServiceSpy()
+    service.stored.hideMusicOnHome = false
+    let viewModel = makeViewModel(service: service)
+    await viewModel.prepare()
+    let announced = expectation(forNotification: .liveSettingsDidChange, object: nil) {
+      ($0.object as? LiveSettings)?.hideMusicOnHome == true
+    }
+
+    viewModel.draft.hideMusicOnHome = true
+
+    await fulfillment(of: [announced], timeout: 2)
+    XCTAssertEqual(service.updates.map(\.hideMusicOnHome), [true])
+  }
+
   func testLoadingDoesNotSave() async throws {
     let service = SettingsServiceSpy()
     service.stored.hideShorts = true

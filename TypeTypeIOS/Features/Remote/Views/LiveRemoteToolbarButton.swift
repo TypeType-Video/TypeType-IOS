@@ -14,7 +14,7 @@ private struct LiveRemoteToolbarContent: View {
   @State private var presents = false
 
   var body: some View {
-    if !model.devices.isEmpty {
+    if !model.awake.isEmpty {
       Button { presents = true } label: { Image(systemName: "tv").foregroundStyle(Color.primary) }
         .accessibilityLabel(Text("TV remote"))
         .accessibilityIdentifier("live.home.remote")

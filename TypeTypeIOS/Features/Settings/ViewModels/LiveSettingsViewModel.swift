@@ -73,7 +73,7 @@ final class LiveSettingsViewModel: ObservableObject {
     let settings = try await service.settings()
     saved = settings
     draft = settings
-    onSaved(settings)
+    announce(settings)
   }
 
   func dismissError() {
@@ -106,7 +106,7 @@ final class LiveSettingsViewModel: ObservableObject {
       }
       serviceSelection.synchronize(with: updated)
       deArrowStore.invalidatePreferences()
-      onSaved(updated)
+      announce(updated)
     } catch {
       guard !Task.isCancelled, draft == sent else { return }
       AppLogger.app.failure("Saving the settings", error)
@@ -115,8 +115,17 @@ final class LiveSettingsViewModel: ObservableObject {
     }
   }
 
+  private func announce(_ settings: LiveSettings) {
+    onSaved(settings)
+    NotificationCenter.default.post(name: .liveSettingsDidChange, object: settings)
+  }
+
   private func text(for error: Error) -> String {
     (error as? LocalizedError)?.errorDescription
       ?? String(localized: "Settings could not be updated.")
   }
+}
+
+extension Notification.Name {
+  static let liveSettingsDidChange = Notification.Name("dev.typetype.settings-did-change")
 }

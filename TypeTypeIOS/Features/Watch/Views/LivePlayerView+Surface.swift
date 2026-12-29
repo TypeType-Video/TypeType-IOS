@@ -90,7 +90,7 @@ extension LivePlayerView {
             completion: completion
           )
         },
-        showsSystemControls: !controller.drawsOwnControls && !isMini
+        showsSystemControls: !controller.drawsOwnControls && !isMini && !controller.isOnTV
       )
     }
   }

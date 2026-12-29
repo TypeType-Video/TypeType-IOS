@@ -8,6 +8,7 @@ struct LiveWatchActions: View {
   @State private var presentsPlaylists = false
   @State private var presentsDownload = false
   @State private var presentsReport = false
+  @State private var presentsTVs = false
   @State private var sharedURL: URL?
   @ObservedObject private var coordinator: LivePlaybackCoordinator
   @Environment(\.liveWatchExtrasEnabled) private var extrasEnabled
@@ -45,6 +46,9 @@ struct LiveWatchActions: View {
     }
     .sheet(isPresented: $presentsDownload) {
       LiveDownloadSheet(video: video, dependencies: dependencies)
+    }
+    .sheet(isPresented: $presentsTVs) {
+      LivePlayOnTVSheet(video: video, toasts: dependencies.toasts, player: coordinator.controller)
     }
     .sheet(isPresented: $presentsReport) {
       NavigationStack {
@@ -104,7 +108,7 @@ struct LiveWatchActions: View {
       }
 
       Menu {
-        LivePlayOnTVMenu(video: video, toasts: dependencies.toasts) { coordinator.controller?.pause() }
+        LivePlayOnTVButton(video: video) { presentsTVs = true }
         LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
         if dependencies.hasPersistentAccount {
           Button("Report video", systemImage: "exclamationmark.bubble") { presentsReport = true }
