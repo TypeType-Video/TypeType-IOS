@@ -38,7 +38,7 @@ enum LiveSettingsSearchIndex {
     (.appearance, ["Color scheme", "AMOLED black", "Font", "Motion"]),
     (.content, [
       "Library sections", "Default landing page", "Default service", "Services on Home", "Hide Continue watching", "Hide home recommendations",
-      "Hide related videos", "Hide shorts", "Hide shorts in search", "Hide comments and danmaku", "Hide subscription live streams",
+      "Hide music on the home page", "Hide related videos", "Hide shorts", "Hide shorts in search", "Hide comments and danmaku", "Hide subscription live streams",
       "Hide upcoming streams in Subscriptions", "Hide videos labelled as AI",
       "Hide members-only videos", "Hide end screens", "Enable DeArrow", "Titles", "Thumbnails",
     ]),

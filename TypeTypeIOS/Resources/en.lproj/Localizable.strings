@@ -581,6 +581,8 @@
 "Values left on System keep the caption style set in iOS accessibility settings." = "Values left on System keep the caption style set in iOS accessibility settings.";
 "Hide Continue watching" = "Hide Continue watching";
 "Hide home recommendations" = "Hide home recommendations";
+"Hide music on the home page" = "Hide music on the home page";
+"Stop suggesting music on the home page. Music still plays, and stays in search, your subscriptions, your history and your playlists." = "Stop suggesting music on the home page. Music still plays, and stays in search, your subscriptions, your history and your playlists.";
 "Hide related videos" = "Hide related videos";
 "Default landing page" = "Default landing page";
 "Save watch history" = "Save watch history";

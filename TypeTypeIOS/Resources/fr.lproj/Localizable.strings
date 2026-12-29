@@ -581,6 +581,8 @@
 "Values left on System keep the caption style set in iOS accessibility settings." = "Les valeurs laissées sur Système gardent le style de sous-titres défini dans les réglages d’accessibilité d’iOS.";
 "Hide Continue watching" = "Masquer Continuer à regarder";
 "Hide home recommendations" = "Masquer les recommandations de l’accueil";
+"Hide music on the home page" = "Masquer la musique sur l’accueil";
+"Stop suggesting music on the home page. Music still plays, and stays in search, your subscriptions, your history and your playlists." = "Ne plus proposer de musique sur l’accueil. La musique reste lisible et présente dans la recherche, vos abonnements, votre historique et vos playlists.";
 "Hide related videos" = "Masquer les vidéos liées";
 "Default landing page" = "Page d’ouverture";
 "Save watch history" = "Enregistrer l’historique de lecture";

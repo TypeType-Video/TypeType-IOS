@@ -11,4 +11,10 @@ extension LiveHomeViewModel {
     guard state == .idle else { return }
     await reload()
   }
+
+  // The server leaves music out of the feed: only a new feed shows the choice.
+  func follow(_ settings: LiveSettings) async {
+    guard state != .idle, settings.hideMusicOnHome != hidesMusic else { return }
+    await reload()
+  }
 }
