@@ -1592,9 +1592,9 @@
 "Playing on the TV" = "Lecture sur la TV";
 "Playing next on the TV" = "Lecture juste après sur la TV";
 "Added to the TV queue" = "Ajoutée à la file de la TV";
-"Is a TV missing? Open TypeType on it, or turn on “Open from another screen” there, in Settings, Remote." = "Il manque une TV ? Ouvrez TypeType dessus, ou activez-y « Ouvrir depuis un autre écran » dans Réglages, Télécommande.";
+"Is a TV missing? Open TypeType on it, or turn on “Open from another screen” there, in Settings, Phone remote." = "Il manque une TV ? Ouvrez TypeType dessus, ou activez-y « Ouvrir depuis un autre écran » dans Réglages, Télécommande.";
 "No TV found" = "Aucune TV trouvée";
-"Open TypeType on a TV signed in to this account, or turn on “Open from another screen” there, in Settings, Remote." = "Ouvrez TypeType sur une TV connectée à ce compte, ou activez-y « Ouvrir depuis un autre écran » dans Réglages, Télécommande.";
+"Open TypeType on a TV signed in to this account, or turn on “Open from another screen” there, in Settings, Phone remote." = "Ouvrez TypeType sur une TV connectée à ce compte, ou activez-y « Ouvrir depuis un autre écran » dans Réglages, Télécommande.";
 "Closed, will open by itself" = "Fermée, s’ouvrira toute seule";
 "Turned on" = "Allumée";
 "Opening on the TV" = "Ouverture sur la TV";

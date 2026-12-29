@@ -57,7 +57,7 @@ private struct LivePlayOnTVList: View {
           LiveSection {
             ForEach(model.devices) { row($0) }
           } footer: {
-            Text("Is a TV missing? Open TypeType on it, or turn on “Open from another screen” there, in Settings, Remote.")
+            Text("Is a TV missing? Open TypeType on it, or turn on “Open from another screen” there, in Settings, Phone remote.")
           }
         }
       }
@@ -66,7 +66,7 @@ private struct LivePlayOnTVList: View {
         if model.devices.isEmpty {
           LivePageNotice(
             .empty, title: "No TV found",
-            message: Text("Open TypeType on a TV signed in to this account, or turn on “Open from another screen” there, in Settings, Remote."),
+            message: Text("Open TypeType on a TV signed in to this account, or turn on “Open from another screen” there, in Settings, Phone remote."),
             actionTitle: "Refresh"
           ) { Task { await model.refresh() } }
         }
