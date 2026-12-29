@@ -10,7 +10,9 @@ struct LiveWatchBar: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if controller.isLiveStream {
+      if let handoff = controller.tvHandoff {
+        LiveTVTimeline(handoff: handoff, icon: LiveSeekbarIcon(settings: controller.settings), tint: .primary)
+      } else if controller.isLiveStream {
         LivePlayerLiveTrack(controller: controller, tint: .primary, onRewind: onLiveRewind)
           .liveText(.strong)
           .monospacedDigit()

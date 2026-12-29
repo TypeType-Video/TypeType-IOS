@@ -75,7 +75,8 @@ struct LiveWatchPage: View {
   // The bar stays with the picture; the page slides behind it.
   private var foot: some View {
     LiveWatchFoot(
-      controller: controller, scrub: scrub, showsBar: controller.drawsOwnPlayer && !hasFailed, onLiveRewind: rewind
+      controller: controller, scrub: scrub, showsBar: controller.isOnTV || controller.drawsOwnPlayer && !hasFailed,
+      onLiveRewind: rewind
     )
     .frame(maxWidth: .infinity, minHeight: LiveSpace.tight)
     .background(alignment: .top) { LiveRoomFoot(light: light, videoFrame: geometry.pageVideo, isSplit: geometry.sideColumn > 0) }

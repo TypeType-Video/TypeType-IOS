@@ -34,7 +34,12 @@ struct LiveMiniPlayerBar: View {
   // A video opened from a link has no name until the server answers.
   private var title: String { name ?? String(localized: "The video is getting ready") }
 
+  private var isPlaying: Bool { controller.tvHandoff?.isPlaying ?? (controller.state == .playing) }
+
   private var detail: String? {
+    if let tv = controller.tvHandoff {
+      return tv.phase == .opening ? String(localized: "Opening on \(tv.deviceName)") : String(localized: "Playing on \(tv.deviceName)")
+    }
     if name != nil, [.idle, .loading].contains(controller.state) { return String(localized: "The video is getting ready") }
     return video.uploaderName.isEmpty ? nil : video.uploaderName
   }
@@ -62,8 +67,8 @@ struct LiveMiniPlayerBar: View {
       .accessibilityIdentifier("live.miniplayer.open")
 
       button(
-        controller.state == .playing ? "pause.fill" : "play.fill",
-        label: controller.state == .playing ? "Pause" : "Play",
+        isPlaying ? "pause.fill" : "play.fill",
+        label: isPlaying ? "Pause" : "Play",
         identifier: "live.miniplayer.playback",
         action: controller.togglePlayback
       )
@@ -88,12 +93,14 @@ struct LiveMiniPlayerBar: View {
     .accessibilityIdentifier(identifier)
   }
 
+  private var position: TimeInterval { controller.tvHandoff?.position(at: .now) ?? controller.position }
+
   @ViewBuilder private var progress: some View {
     if !controller.isLiveStream, controller.duration > 0 {
       GeometryReader { proxy in
         Capsule()
           .fill(.tint)
-          .frame(width: proxy.size.width * CGFloat(min(max(controller.position / controller.duration, 0), 1)))
+          .frame(width: proxy.size.width * CGFloat(min(max(position / controller.duration, 0), 1)))
       }
       .frame(height: 2)
       .padding(.horizontal, LiveRadius.card)

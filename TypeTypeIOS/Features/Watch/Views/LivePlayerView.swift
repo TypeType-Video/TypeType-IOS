@@ -48,10 +48,19 @@ struct LivePlayerView: View {
         Color.black
         if controller.leavesSidesEmpty, !showsFullscreenLayout { LiveSideLight(light: light).transition(.opacity) }
         pictureLayers(width: proxy.size.width)
-        messageLayers
-        if controller.drawsOwnControls { transport }
-        if showsPageButtons { pageButtons }
-        noticeLayers
+        if let handoff = controller.tvHandoff {
+          noticeLayers
+          LiveTVHandoffOverlay(
+            handoff: handoff, isMini: isMini, isFullscreen: showsFullscreenLayout, sideInset: sideInset,
+            timelineIcon: showsFullscreenLayout ? LiveSeekbarIcon(settings: controller.settings) : nil,
+            onLeave: showsFullscreenLayout ? toggleFullscreen : onMinimize
+          )
+        } else {
+          messageLayers
+          if controller.drawsOwnControls { transport }
+          if showsPageButtons { pageButtons }
+          noticeLayers
+        }
       }
     }
     .liveTouchCloses(showsOptions) { showsOptions = false }
