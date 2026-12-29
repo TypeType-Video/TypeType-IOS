@@ -66,6 +66,7 @@ struct LivePlayerLayerView: UIViewControllerRepresentable {
     if playerController.player !== player {
       playerController.player = player
     }
+    playerController.updatesNowPlayingInfoCenter = !controller.isOnTV
     playerController.videoGravity = controller.imageMode.videoGravity
     context.coordinator.update(controller, in: playerController)
     context.coordinator.showsSystemControls = showsSystemControls

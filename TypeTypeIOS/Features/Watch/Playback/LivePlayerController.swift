@@ -30,6 +30,8 @@ final class LivePlayerController: ObservableObject {
   @Published var standardVideoReason: StandardVideoReason?
   @Published var videoBlock: LiveVideoBlock?
   @Published var hasEnded = false
+  @Published var tvHandoff: LiveTVHandoff?
+  var tvHandoffChanges: AnyCancellable?
   var automaticLimit: Int?
   var highResolutionWatchdog: Task<Void, Never>?
   let videoCapabilities: LiveVideoCapabilities

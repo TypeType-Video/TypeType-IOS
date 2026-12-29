@@ -44,6 +44,8 @@ extension LivePlayerController {
     ) { [weak self] player, _ in
       Task { @MainActor [weak self] in
         guard let self else { return }
+        // AVKit's own buttons, on the lock screen too, start the player without asking.
+        if isOnTV, player.timeControlStatus != .paused { return player.pause() }
         switch player.timeControlStatus {
         case .paused:
           // AVPlayer pauses itself after repeated segment failures: a stall, not the user's pause.
