@@ -70,37 +70,21 @@ struct LiveRemoteStreams: Sendable {
     }
   }
 
-  func watch(
-    deviceID: String, retry: @escaping @Sendable (Int) -> Duration = { LiveRemoteStreams.backoff($0) }
-  ) -> AsyncStream<LiveRemoteWatchEvent> {
+  func watch(deviceID: String) -> AsyncStream<LiveRemoteWatchEvent> {
     AsyncStream(bufferingPolicy: .bufferingNewest(16)) { continuation in
       let task = Task {
         var attempt = 0
         while !Task.isCancelled {
-          do {
-            let bytes = try await transport.openRemoteEvents(deviceID: deviceID)
-            var parser = LiveSSEParser()
-            for try await byte in bytes {
-              guard let event = parser.feed(byte) else { continue }
-              if event.name == "gone" {
-                continuation.yield(.gone)
-                continuation.finish()
-                return
-              }
-              if event.name == "state",
-                let state = try? JSONDecoder().decode(LiveRemoteState.self, from: Data(event.data.utf8)) {
-                attempt = 0
-                continuation.yield(.state(state))
-              }
-            }
-          } catch is CancellationError {
-            break
-          } catch let refusal as LiveChatRefused where refusal.status == 404 {
+          let isGone = await listen(to: deviceID) { state in
+            attempt = 0
+            continuation.yield(.state(state))
+          }
+          guard !Task.isCancelled else { break }
+          if isGone {
             continuation.yield(.gone)
             break
-          } catch {}
-          guard !Task.isCancelled else { break }
-          let wait = retry(attempt)
+          }
+          let wait = Self.backoff(attempt)
           attempt += 1
           guard (try? await pause(wait)) != nil else { break }
         }
@@ -108,6 +92,34 @@ struct LiveRemoteStreams: Sendable {
       }
       continuation.onTermination = { _ in task.cancel() }
     }
+  }
+
+  // One line, without another try: it ends when the TV leaves or when the network drops.
+  func states(deviceID: String) -> AsyncStream<LiveRemoteState> {
+    AsyncStream(bufferingPolicy: .bufferingNewest(16)) { continuation in
+      let task = Task {
+        _ = await listen(to: deviceID) { continuation.yield($0) }
+        continuation.finish()
+      }
+      continuation.onTermination = { _ in task.cancel() }
+    }
+  }
+
+  private func listen(to deviceID: String, onState: (LiveRemoteState) -> Void) async -> Bool {
+    do {
+      let bytes = try await transport.openRemoteEvents(deviceID: deviceID)
+      var parser = LiveSSEParser()
+      for try await byte in bytes {
+        guard let event = parser.feed(byte) else { continue }
+        if event.name == "gone" { return true }
+        if event.name == "state", let state = try? JSONDecoder().decode(LiveRemoteState.self, from: Data(event.data.utf8)) {
+          onState(state)
+        }
+      }
+    } catch let refusal as LiveChatRefused {
+      return refusal.status == 404
+    } catch {}
+    return false
   }
 
   static func backoff(_ attempt: Int) -> Duration {

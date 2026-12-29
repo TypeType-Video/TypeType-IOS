@@ -10,18 +10,8 @@ final class LiveTVHandoff: ObservableObject {
     case playing
   }
 
-  enum Ending: Equatable {
-    case takenBack
-    case cancelled
-    case offline
-    case refused
-    case silent
-    case left
-    case stopped
-    case moved
-  }
-
   nonisolated static let patience = 20
+  nonisolated static let longestAbsence = 10
 
   @Published private(set) var phase = Phase.opening
   let remote: LiveRemoteControlModel
@@ -35,8 +25,11 @@ final class LiveTVHandoff: ObservableObject {
   private let tick: @Sendable () async throws -> Void
   private var lastPosition: TimeInterval?
   private var arrivedAs: String?
+  // Until then the video shown may be the last one of the TV, on which it opens before it takes the one sent.
+  private var isSettled = false
   private var hasEnded = false
   private var tasks: [Task<Void, Never>] = []
+  private var absence: Task<Void, Never>?
   private var observations = Set<AnyCancellable>()
 
   init(
@@ -51,7 +44,7 @@ final class LiveTVHandoff: ObservableObject {
     self.streams = streams
     self.tick = tick
     remote = LiveRemoteControlModel(device: device, service: service, streams: streams)
-    remote.$problem.sink { [weak self] problem in if problem == .offline { self?.leave() } }.store(in: &observations)
+    remote.$problem.sink { [weak self] problem in if problem == .offline { self?.miss() } }.store(in: &observations)
     remote.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &observations)
   }
 
@@ -59,10 +52,10 @@ final class LiveTVHandoff: ObservableObject {
 
   var isPlaying: Bool { phase == .playing && remote.state.playing }
 
-  var duration: TimeInterval { phase == .playing ? TimeInterval(remote.state.durationMs) / 1_000 : 0 }
+  var duration: TimeInterval { phase == .playing && isSettled ? TimeInterval(remote.state.durationMs) / 1_000 : 0 }
 
   func position(at date: Date) -> TimeInterval {
-    guard phase == .playing, remote.state.positionMs > 0 || remote.state.playing else { return start ?? 0 }
+    guard phase == .playing, isSettled, remote.state.positionMs > 0 || remote.state.playing else { return start ?? 0 }
     return remote.position(at: date)
   }
 
@@ -115,37 +108,53 @@ final class LiveTVHandoff: ObservableObject {
 
   private func follow() async {
     while !hasEnded {
-      for await event in streams.watch(deviceID: remote.state.deviceID, retry: { Self.retry($0) }) {
+      for await state in streams.states(deviceID: remote.state.deviceID) {
         guard !hasEnded else { return }
-        if event == .gone { break }
+        absence?.cancel()
+        absence = nil
         // Read before the new state: a TV that moved on no longer says where the video was.
         noteState()
-        remote.receive(event)
-        if case let .state(state) = event { judge(state) }
+        remote.receive(.state(state))
+        judge(state)
       }
       guard !hasEnded, !Task.isCancelled else { return }
-      // A closed TV drops its line while the app starts there, then comes back.
-      guard wasClosed, phase == .opening else { return leave() }
+      miss()
       guard (try? await streams.pause(.seconds(1))) != nil else { return }
     }
   }
 
-  nonisolated private static func retry(_ attempt: Int) -> Duration {
-    attempt < patience ? .seconds(1) : LiveRemoteStreams.backoff(attempt - patience)
+  // A TV leaves for a few seconds when it changes network; a closed one also does while the app starts there.
+  private func miss() {
+    guard absence == nil, !hasEnded, phase == .playing || !wasClosed else { return }
+    noteState()
+    absence = Task { [weak self, tick] in
+      for _ in 0..<Self.longestAbsence {
+        guard (try? await tick()) != nil, !Task.isCancelled else { return }
+      }
+      self?.end(.left)
+    }
   }
 
   private func judge(_ state: LiveRemoteState) {
-    let shown = state.screen == .player ? state.video?.url : nil
-    switch phase {
-    case .opening:
-      guard let shown, isArrival(shown) else { return }
-      arrivedAs = shown
-      phase = .playing
-    case .playing:
+    // A paused TV keeps its video behind its screen saver.
+    let shown = state.screen == .standby ? nil : state.video?.url
+    if phase == .playing {
       // Between two videos a TV shows its player before it names the next one.
-      if state.screen != .player { return end(.stopped) }
-      if let shown, !isSent(shown) { end(.moved) }
+      if shown == nil, state.screen == .player { return }
+      if let shown, isSent(shown) { return settle(on: shown) }
+      if isSettled { return end(shown == nil ? .stopped : .moved) }
+      phase = .opening
+      arrivedAs = nil
     }
+    guard let shown, isArrival(shown) else { return }
+    phase = .playing
+    settle(on: shown)
+  }
+
+  private func settle(on shown: String) {
+    if arrivedAs != shown { lastPosition = nil }
+    arrivedAs = shown
+    if LiveRemoteVideoIdentity.matches(shown, url) { isSettled = true }
   }
 
   private func isArrival(_ shown: String) -> Bool {
@@ -158,22 +167,18 @@ final class LiveTVHandoff: ObservableObject {
     LiveRemoteVideoIdentity.matches(shown, url) || arrivedAs.map { LiveRemoteVideoIdentity.matches(shown, $0) } == true
   }
 
-  private func leave() {
-    noteState()
-    end(.left)
-  }
-
   private func noteState() {
-    guard phase == .playing, remote.state.positionMs > 0 else { return }
+    guard phase == .playing, isSettled, remote.state.positionMs > 0 else { return }
     lastPosition = remote.position(at: Date())
   }
 
   // Counted in ticks, not by the clock: a phone asleep in between has not listened to the TV.
   private func waitForTheTV() async {
     for _ in 0..<Self.patience {
-      guard (try? await tick()) != nil, !Task.isCancelled, phase == .opening else { return }
+      guard (try? await tick()) != nil, !Task.isCancelled, !isSettled else { return }
     }
-    if phase == .opening { end(.silent) }
+    if phase == .opening { return end(.silent) }
+    isSettled = true
   }
 
   private func end(_ ending: Ending) {
@@ -181,20 +186,7 @@ final class LiveTVHandoff: ObservableObject {
     hasEnded = true
     tasks.forEach { $0.cancel() }
     tasks = []
+    absence?.cancel()
     onEnd?(ending, lastPosition)
-  }
-}
-
-extension LiveTVHandoff.Ending {
-  var message: String? {
-    switch self {
-    case .takenBack, .cancelled: nil
-    case .offline: String(localized: "This TV is no longer online.")
-    case .refused: String(localized: "The TV did not take the video.")
-    case .silent: String(localized: "The TV did not answer.")
-    case .left: String(localized: "The TV disconnected.")
-    case .stopped: String(localized: "The TV stopped the video.")
-    case .moved: String(localized: "The TV moved to another video.")
-    }
   }
 }

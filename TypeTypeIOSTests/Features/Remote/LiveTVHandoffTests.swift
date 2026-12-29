@@ -10,7 +10,8 @@ final class LiveTVHandoffTests: XCTestCase {
   private var positions: [TimeInterval?] = []
 
   func testAClosedTVOpensThenPlaysTheVideo() async throws {
-    let handoff = makeHandoff(start: 42)
+    let ticks = HandoffTicks()
+    let handoff = makeHandoff(start: 42) { try await ticks.next() }
     handoff.begin()
     try await waitUntil { self.tv.isWatched && !self.service.sent.isEmpty }
     XCTAssertEqual(service.sent, [.open(url: link, positionMs: 42_000)])
@@ -22,13 +23,17 @@ final class LiveTVHandoffTests: XCTestCase {
     XCTAssertEqual(handoff.duration, 300)
 
     tv.leave()
+    try await waitUntil { self.tv.openings == 2 }
+    XCTAssertTrue(endings.isEmpty)
+    await ticks.run()
     try await waitUntil { !self.endings.isEmpty }
     XCTAssertEqual(endings, [.left])
     XCTAssertEqual(try XCTUnwrap(positions.first ?? nil), 50, accuracy: 2)
   }
 
   func testAClosedTVMayDropItsLineWhileItOpens() async throws {
-    let handoff = makeHandoff()
+    let ticks = HandoffTicks()
+    let handoff = makeHandoff { try await ticks.next() }
     handoff.begin()
     try await waitUntil { self.tv.openings == 1 }
     tv.show("standby")
@@ -41,18 +46,64 @@ final class LiveTVHandoffTests: XCTestCase {
 
     tv.show("player", video: "https://example.com/the-same-video-written-otherwise", position: 1_000)
     try await waitUntil { handoff.phase == .playing }
+    await ticks.run()
+    try await Task.sleep(for: .milliseconds(100))
     tv.show("player", video: "https://www.youtube.com/watch?v=another0000", position: 2_000)
     try await waitUntil { !self.endings.isEmpty }
     XCTAssertEqual(endings, [.moved])
   }
 
   func testAnOpenTVThatLeavesFreesThePhone() async throws {
-    let handoff = makeHandoff(screen: .home)
+    let ticks = HandoffTicks()
+    let handoff = makeHandoff(screen: .home) { try await ticks.next() }
     handoff.begin()
     try await waitUntil { self.tv.isWatched }
     tv.leave()
+    try await waitUntil { self.tv.openings == 2 }
+    XCTAssertTrue(endings.isEmpty)
+    await ticks.run()
     try await waitUntil { !self.endings.isEmpty }
     XCTAssertEqual(endings, [.left])
+  }
+
+  func testAShortAbsenceOfTheTVIsNotAnEnd() async throws {
+    let ticks = HandoffTicks()
+    let handoff = makeHandoff(screen: .home) { try await ticks.next() }
+    handoff.begin()
+    try await waitUntil { self.tv.isWatched }
+    tv.show("player", video: link, position: 80_000)
+    try await waitUntil { handoff.phase == .playing }
+
+    tv.cut()
+    try await waitUntil { self.tv.openings == 2 }
+    tv.leave()
+    try await waitUntil { self.tv.openings == 3 }
+    tv.show("player", video: link, position: 90_000)
+    try await waitUntil { handoff.remote.state.positionMs == 90_000 }
+    await ticks.run()
+    try await Task.sleep(for: .milliseconds(100))
+    XCTAssertTrue(endings.isEmpty)
+    XCTAssertEqual(handoff.phase, .playing)
+  }
+
+  func testATVThatOpensOnItsLastVideoStillGetsToTheOneSent() async throws {
+    let handoff = makeHandoff()
+    handoff.begin()
+    try await waitUntil { self.tv.isWatched }
+    tv.show("player", video: "https://www.youtube.com/watch?v=another0000", position: 700_000)
+    try await waitUntil { handoff.phase == .playing }
+    XCTAssertEqual(handoff.position(at: Date()), 0)
+    XCTAssertEqual(handoff.duration, 0)
+    tv.show("home")
+    try await waitUntil { handoff.phase == .opening }
+    tv.show("player")
+    tv.show("player", video: link, position: 5_000)
+    try await waitUntil { handoff.phase == .playing && handoff.remote.state.positionMs == 5_000 }
+    XCTAssertTrue(endings.isEmpty)
+
+    handoff.takeBack()
+    XCTAssertEqual(endings, [.takenBack])
+    XCTAssertEqual(try XCTUnwrap(positions.first ?? nil), 5, accuracy: 2)
   }
 
   func testWhatTheTVPlayedBeforeIsNotTheVideoSent() async throws {
@@ -89,6 +140,9 @@ final class LiveTVHandoffTests: XCTestCase {
     handoff.begin()
     try await waitUntil { self.tv.isWatched }
     tv.show("player", video: link, position: 80_000)
+    tv.show("screensaver", video: link, position: 81_000)
+    try await waitUntil { handoff.remote.state.screen == .screensaver }
+    XCTAssertTrue(endings.isEmpty)
     tv.show("home")
     try await waitUntil { !self.endings.isEmpty }
     XCTAssertEqual(endings, [.stopped])
@@ -96,7 +150,8 @@ final class LiveTVHandoffTests: XCTestCase {
 
   func testASilentTVIsNotWaitedForWithoutEnd() async throws {
     let ticks = HandoffTicks()
-    let handoff = makeHandoff { await ticks.add() }
+    await ticks.run()
+    let handoff = makeHandoff { try await ticks.next() }
     handoff.begin()
     try await waitUntil { !self.endings.isEmpty }
     XCTAssertEqual(endings, [.silent])
@@ -180,8 +235,14 @@ final class LiveTVHandoffTests: XCTestCase {
 
 private actor HandoffTicks {
   private(set) var count = 0
+  private var isRunning = false
 
-  func add() { count += 1 }
+  func run() { isRunning = true }
+
+  func next() async throws {
+    while !isRunning { try await Task.sleep(for: .milliseconds(5)) }
+    count += 1
+  }
 }
 
 private final class HandoffTransport: LiveRemoteTransport, @unchecked Sendable {
