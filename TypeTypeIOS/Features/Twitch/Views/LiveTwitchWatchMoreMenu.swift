@@ -9,6 +9,7 @@ struct LiveTwitchWatchMoreMenu: View {
   let onStartOver: (() -> Void)?
   @ObservedObject private var coordinator: LivePlaybackCoordinator
   @State private var presentsQueue = false
+  @State private var presentsTVs = false
   @State private var sharedURL: URL?
 
   init(video: LiveVideoItem, dependencies: AppDependencies, title: String?, offersQueue: Bool, onStartOver: (() -> Void)?) {
@@ -34,6 +35,7 @@ struct LiveTwitchWatchMoreMenu: View {
     .accessibilityLabel(Text("More actions"))
     .accessibilityIdentifier("live.twitch.more")
     .liveShareSheet(url: $sharedURL)
+    .sheet(isPresented: $presentsTVs) { LivePlayOnTVSheet(video: video, toasts: dependencies.toasts, player: coordinator.controller) }
     .sheet(isPresented: $presentsQueue) { LivePlaybackQueueSheet(coordinator: coordinator, deArrowStore: dependencies.deArrowStore) }
   }
 
@@ -46,7 +48,7 @@ struct LiveTwitchWatchMoreMenu: View {
     } label: {
       Label("Share", systemImage: "square.and.arrow.up")
     }
-    LivePlayOnTVMenu(video: video, toasts: dependencies.toasts) { coordinator.controller?.pause() }
+    LivePlayOnTVButton(video: video) { presentsTVs = true }
     LivePlaybackSleepTimerMenu(coordinator: coordinator) { Label("Sleep timer", systemImage: "timer") }
     if offersQueue, !coordinator.queue.videos.isEmpty {
       Button("Up next", systemImage: "list.and.film") { presentsQueue = true }

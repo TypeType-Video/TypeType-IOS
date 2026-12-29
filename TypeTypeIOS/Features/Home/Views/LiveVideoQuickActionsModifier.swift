@@ -66,7 +66,7 @@ struct LiveVideoQuickActionsModifier: ViewModifier {
         LivePlaylistPickerSheet(video: viewModel.video, service: dependencies.playlistsService)
       }
       .sheet(isPresented: $presentsTVs) {
-        LivePlayOnTVSheet(video: viewModel.video, toasts: dependencies.toasts) { playbackCoordinator.controller?.pause() }
+        LivePlayOnTVSheet(video: viewModel.video, toasts: dependencies.toasts, onPlayed: { playbackCoordinator.controller?.pause() })
       }
       .sheet(isPresented: $presentsDownload) {
         LiveDownloadSheet(
