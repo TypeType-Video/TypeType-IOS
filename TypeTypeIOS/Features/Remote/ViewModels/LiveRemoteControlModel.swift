@@ -22,19 +22,24 @@ final class LiveRemoteControlModel: ObservableObject {
 
   func follow() async {
     for await event in streams.watch(deviceID: state.deviceID) {
-      switch event {
-      case let .state(next):
-        state = next
-        receivedAt = Date()
-        if problem == .offline { problem = nil }
-      case .gone:
-        problem = .offline
-      }
+      receive(event)
+    }
+  }
+
+  func receive(_ event: LiveRemoteWatchEvent) {
+    switch event {
+    case let .state(next):
+      state = next
+      receivedAt = Date()
+      if problem == .offline { problem = nil }
+    case .gone:
+      problem = .offline
     }
   }
 
   func send(_ command: LiveRemoteCommand) {
     presses += 1
+    show(command)
     let deviceID = state.deviceID
     Task {
       do {
@@ -46,6 +51,23 @@ final class LiveRemoteControlModel: ObservableObject {
         problem = .refused
       }
     }
+  }
+
+  // The TV answers within a second: until then the screen shows what was asked.
+  private func show(_ command: LiveRemoteCommand) {
+    let now = Date()
+    let position = Int64(self.position(at: now) * 1_000)
+    let target: Int64
+    switch command {
+    case .play, .pause: target = position
+    case let .seek(asked): target = asked
+    case let .skip(milliseconds): target = min(max(position + milliseconds, 0), max(state.durationMs, position))
+    default: return
+    }
+    state.positionMs = target
+    receivedAt = now
+    if command == .play { state.playing = true }
+    if command == .pause { state.playing = false }
   }
 
   func dismissProblem() {

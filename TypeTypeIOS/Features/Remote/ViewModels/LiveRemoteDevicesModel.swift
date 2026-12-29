@@ -8,6 +8,8 @@ final class LiveRemoteDevicesModel: ObservableObject {
 
   @Published private(set) var devices: [LiveRemoteState] = []
   @Published private(set) var supported = true
+  // True once the instance answered: before that nobody knows whether it has a remote.
+  @Published private(set) var isListed = false
   private(set) var service: LiveRemoteServiceProtocol?
   private(set) var streams: LiveRemoteStreams?
   private var scope: String?
@@ -21,6 +23,7 @@ final class LiveRemoteDevicesModel: ObservableObject {
     if scope != self.scope || !supported {
       self.scope = scope
       devices = []
+      isListed = false
     }
     await run()
   }
@@ -32,13 +35,18 @@ final class LiveRemoteDevicesModel: ObservableObject {
     }
   }
 
+  // A closed TV has no screen to steer.
+  var awake: [LiveRemoteState] { devices.filter { $0.screen != .standby } }
+
   func refresh() async {
     guard let service, supported else { return }
     do {
       let listed = try await service.devices()
       if listed != devices { devices = listed }
+      if !isListed { isListed = true }
     } catch LiveRemoteFailure.unsupported {
       supported = false
+      isListed = false
       devices = []
     } catch {
       AppLogger.network.failure("Listing the TVs of the account", error)

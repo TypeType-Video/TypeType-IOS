@@ -18,7 +18,7 @@ struct LiveRemoteSheet: View {
   var body: some View {
     NavigationStack {
       Group {
-        if model.devices.count == 1, let device = model.devices.first {
+        if model.awake.count == 1, let device = model.awake.first {
           controller(device)
         } else {
           list
@@ -43,7 +43,7 @@ struct LiveRemoteSheet: View {
   private var list: some View {
     List {
       LiveSection {
-        ForEach(model.devices) { device in
+        ForEach(model.awake) { device in
           NavigationLink { controller(device) } label: {
             Label {
               VStack(alignment: .leading, spacing: 2) {
@@ -71,7 +71,7 @@ struct LiveRemoteSheet: View {
     }
     .liveGroupedList()
     .overlay {
-      if model.devices.isEmpty {
+      if model.awake.isEmpty {
         LivePageNotice(
           .empty, title: "No TV online", message: Text("Open TypeType on a TV signed in to this account, then come back here."),
           actionTitle: "Refresh"

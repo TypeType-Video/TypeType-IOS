@@ -70,7 +70,9 @@ struct LiveRemoteStreams: Sendable {
     }
   }
 
-  func watch(deviceID: String) -> AsyncStream<LiveRemoteWatchEvent> {
+  func watch(
+    deviceID: String, retry: @escaping @Sendable (Int) -> Duration = { LiveRemoteStreams.backoff($0) }
+  ) -> AsyncStream<LiveRemoteWatchEvent> {
     AsyncStream(bufferingPolicy: .bufferingNewest(16)) { continuation in
       let task = Task {
         var attempt = 0
@@ -98,7 +100,7 @@ struct LiveRemoteStreams: Sendable {
             break
           } catch {}
           guard !Task.isCancelled else { break }
-          let wait = Self.backoff(attempt)
+          let wait = retry(attempt)
           attempt += 1
           guard (try? await pause(wait)) != nil else { break }
         }
