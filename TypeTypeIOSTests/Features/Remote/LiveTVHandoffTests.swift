@@ -249,15 +249,31 @@ final class LiveTVHandoffTests: XCTestCase {
   }
 }
 
+// Everyone waiting gets the same tick: a loop that ran ahead would end a long count before a shorter one.
 private actor HandoffTicks {
   private(set) var count = 0
-  private var isRunning = false
+  private var waiting: [CheckedContinuation<Void, Never>] = []
 
-  func run() { isRunning = true }
+  func run() {
+    Task { [weak self] in
+      while let self {
+        try await Task.sleep(for: .milliseconds(2))
+        await self.advance()
+      }
+    }
+  }
 
   func next() async throws {
-    while !isRunning { try await Task.sleep(for: .milliseconds(5)) }
+    await withCheckedContinuation { waiting.append($0) }
+    try Task.checkCancellation()
+  }
+
+  private func advance() {
+    guard !waiting.isEmpty else { return }
     count += 1
+    let released = waiting
+    waiting = []
+    released.forEach { $0.resume() }
   }
 }
 
