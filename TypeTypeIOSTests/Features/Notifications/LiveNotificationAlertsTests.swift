@@ -54,6 +54,16 @@ final class LiveNotificationAlertsTests: XCTestCase {
     XCTAssertEqual(poster.posted, ["late"])
   }
 
+  func testOnlyACheckInTheBackgroundIsRemembered() async throws {
+    let alerts = makeAlerts()
+    _ = await alerts.check(inForeground: true)
+    XCTAssertEqual(defaults.double(forKey: LiveNotificationAlerts.lastBackgroundCheckKey), 0)
+
+    clock += 900
+    _ = await alerts.check(inForeground: false)
+    XCTAssertEqual(defaults.double(forKey: LiveNotificationAlerts.lastBackgroundCheckKey), clock.timeIntervalSince1970)
+  }
+
   func testOnlyTheNewestInterruptsWhileTheAppIsOpen() async throws {
     let alerts = makeAlerts()
     _ = await alerts.check(inForeground: true)

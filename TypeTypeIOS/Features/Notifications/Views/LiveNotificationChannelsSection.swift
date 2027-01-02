@@ -73,6 +73,7 @@ struct LiveNotificationChannelsSection: View {
 
 struct LiveNotificationPermissionSection: View {
   @ObservedObject var viewModel: LiveNotificationSettingsViewModel
+  @AppStorage(LiveNotificationAlerts.lastBackgroundCheckKey) private var lastBackgroundCheck = 0.0
 
   var body: some View {
     LiveSection {
@@ -108,11 +109,20 @@ struct LiveNotificationPermissionSection: View {
           Button("Open iOS Settings", action: openSettings)
         }
         .accessibilityIdentifier("live.notification-settings.background-refresh")
+      } else if viewModel.permissionStatus.allowsAlerts {
+        LabeledContent("Last check in the background") {
+          if lastBackgroundCheck > 0 {
+            Text(Date(timeIntervalSince1970: lastBackgroundCheck), format: .relative(presentation: .named))
+          } else {
+            Text("None yet")
+          }
+        }
+        .accessibilityIdentifier("live.notification-settings.last-background-check")
       }
     } header: {
       Text("On this device").liveSectionHeader()
     } footer: {
-      Text("TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video.")
+      Text("iOS decides when TypeType can look for new videos and lives in the background, so a notification can arrive late. If you swipe TypeType away in the app switcher, it stops looking until you open it again.")
     }
   }
 

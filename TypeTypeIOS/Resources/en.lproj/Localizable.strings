@@ -1490,7 +1490,9 @@
 "No channel is on yet: turn on the channels whose new videos should reach this phone." = "No channel is on yet: turn on the channels whose new videos should reach this phone.";
 "Background App Refresh is off for TypeType" = "Background App Refresh is off for TypeType";
 "Without it, iOS cannot look for new videos and lives while TypeType is closed." = "Without it, iOS cannot look for new videos and lives while TypeType is closed.";
-"TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video." = "TypeType looks for new videos and lives in the background when iOS lets it, so a notification can arrive a little after the video.";
+"iOS decides when TypeType can look for new videos and lives in the background, so a notification can arrive late. If you swipe TypeType away in the app switcher, it stops looking until you open it again." = "iOS decides when TypeType can look for new videos and lives in the background, so a notification can arrive late. If you swipe TypeType away in the app switcher, it stops looking until you open it again.";
+"Last check in the background" = "Last check in the background";
+"None yet" = "None yet";
 "Library sections" = "Library sections";
 "Edit Library sections" = "Edit Library sections";
 "Choose their order and the ones the Library shows." = "Choose their order and the ones the Library shows.";

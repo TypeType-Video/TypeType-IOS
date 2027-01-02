@@ -4,6 +4,8 @@ import Foundation
 // app is open and whenever iOS wakes it in the background.
 @MainActor
 final class LiveNotificationAlerts {
+  static let lastBackgroundCheckKey = "typetype.notifications.last-background-check"
+
   private let service: LiveNotificationsServiceProtocol
   private let poster: LiveNotificationPosting
   private let defaults: UserDefaults
@@ -43,6 +45,7 @@ final class LiveNotificationAlerts {
       AppLogger.app.failure("Reading new notifications", error)
       return nil
     }
+    if !inForeground { defaults.set(now().timeIntervalSince1970, forKey: Self.lastBackgroundCheckKey) }
     let permission = await poster.permission()
     guard !Task.isCancelled, scope() == account else { return nil }
     // A server still building its list answers with an empty page: a baseline taken from it would alert everything.
