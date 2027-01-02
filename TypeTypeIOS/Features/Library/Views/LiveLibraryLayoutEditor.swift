@@ -23,13 +23,12 @@ struct LiveLibraryLayoutEditor: View {
   // A wide window always shows its sections on the side.
   let offersStyles: Bool
   @EnvironmentObject private var layout: LiveLibraryLayoutStore
-  @AppStorage(LiveLibraryStyle.storageKey) private var style = LiveLibraryStyle.standard
 
   var body: some View {
     List {
       if offersStyles {
         LiveSection {
-          ForEach(LiveLibraryStyle.allCases, content: styleRow)
+          LiveLibraryStyleRows()
         } header: {
           Text("Presentation").liveSectionHeader()
         }
@@ -55,22 +54,6 @@ struct LiveLibraryLayoutEditor: View {
     .navigationTitle("Library sections")
     .navigationBarTitleDisplayMode(.inline)
     .accessibilityIdentifier("live.library.layout")
-  }
-
-  private func styleRow(_ item: LiveLibraryStyle) -> some View {
-    Button { style = item } label: {
-      HStack(spacing: LiveSpace.small) {
-        Text(item.title).foregroundStyle(Color.primary)
-        Spacer(minLength: 0)
-        if style == item {
-          Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.primary)
-        }
-      }
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(style == item ? .isSelected : [])
-    .accessibilityIdentifier("live.library.style.\(item.rawValue)")
   }
 }
 

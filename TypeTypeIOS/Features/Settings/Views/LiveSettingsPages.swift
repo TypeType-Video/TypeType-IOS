@@ -55,8 +55,10 @@ struct LiveSettingsContentView: View {
   var body: some View {
     LiveSettingsEditingPage(viewModel: viewModel, scope: .mixed) {
       LiveSection {
+        // A wide window always shows its sections on the side.
+        if sizeClass != .regular { LiveLibraryStyleRows() }
         NavigationLink {
-          LiveLibraryLayoutEditor(offersStyles: sizeClass != .regular)
+          LiveLibraryLayoutEditor(offersStyles: false)
         } label: {
           LiveSettingText(title: "Library sections", detail: "Choose their order and the ones the Library shows.")
         }
