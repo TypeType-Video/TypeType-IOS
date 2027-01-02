@@ -1,11 +1,11 @@
 import SwiftUI
 
 enum LiveLibraryStyle: String, CaseIterable, Identifiable {
-  case strip
   case overview
+  case strip
 
   static let storageKey = "typetype.library.style"
-  static let standard = LiveLibraryStyle.strip
+  static let standard = LiveLibraryStyle.overview
 
   var id: String { rawValue }
 
