@@ -10,15 +10,7 @@ struct LiveTwitchLinkSection: View {
 
   var body: some View {
     LiveSection {
-      if model.isLinked {
-        Label {
-          Text(verbatim: model.status?.name ?? "")
-        } icon: {
-          Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
-        }
-        Button("Unlink", role: .destructive) { Task { await model.unlink() } }
-          .disabled(model.isBusy)
-      } else if let device = model.device {
+      if let device = model.device {
         VStack(alignment: .leading, spacing: LiveSpace.tight) {
           Text("Enter this code on twitch.tv/activate:")
           Text(verbatim: device.userCode)
@@ -31,6 +23,8 @@ struct LiveTwitchLinkSection: View {
           Button("Open twitch.tv/activate") { openURL(url) }
         }
         Button("Cancel", role: .cancel) { model.cancel() }
+      } else if model.isLinked {
+        account
       } else if model.status == nil, model.error == nil {
         ProgressView()
       } else {
@@ -50,6 +44,25 @@ struct LiveTwitchLinkSection: View {
     }
     .task { await model.refresh() }
     .onDisappear { model.cancel() }
+  }
+
+  @ViewBuilder
+  private var account: some View {
+    Label {
+      Text(verbatim: model.status?.name ?? "")
+    } icon: {
+      Image(systemName: model.isDisconnected ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+        .foregroundStyle(model.isDisconnected ? .orange : .green)
+    }
+    if model.isDisconnected {
+      Text("Twitch disconnected this account. Link it again to get your lives back.")
+        .foregroundStyle(.secondary)
+      Button("Link again") { model.start() }
+        .disabled(model.isBusy)
+        .accessibilityIdentifier("live.linked.twitch-relink")
+    }
+    Button("Unlink", role: .destructive) { Task { await model.unlink() } }
+      .disabled(model.isBusy)
   }
 }
 

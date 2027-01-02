@@ -1477,6 +1477,7 @@
 "Lives on the Live tab, in categories and in tags are limited to the chosen languages." = "Les lives de l'onglet Direct, des catégories et des tags se limitent aux langues choisies.";
 "No live in these languages right now." = "Aucun live dans ces langues pour le moment.";
 "Checking whether you follow this channel" = "Vérification du suivi de cette chaîne";
+"Twitch disconnected this account. Link it again to get your lives back." = "Twitch a déconnecté ce compte. Reliez-le pour retrouver vos lives.";
 "Link again" = "Relier à nouveau";
 "Follow state unknown" = "État du suivi inconnu";
 "Checks again whether you follow this channel." = "Vérifie à nouveau si vous suivez cette chaîne.";

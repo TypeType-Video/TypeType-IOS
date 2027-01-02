@@ -1477,6 +1477,7 @@
 "Lives on the Live tab, in categories and in tags are limited to the chosen languages." = "Lives on the Live tab, in categories and in tags are limited to the chosen languages.";
 "No live in these languages right now." = "No live in these languages right now.";
 "Checking whether you follow this channel" = "Checking whether you follow this channel";
+"Twitch disconnected this account. Link it again to get your lives back." = "Twitch disconnected this account. Link it again to get your lives back.";
 "Link again" = "Link again";
 "Follow state unknown" = "Follow state unknown";
 "Checks again whether you follow this channel." = "Checks again whether you follow this channel.";

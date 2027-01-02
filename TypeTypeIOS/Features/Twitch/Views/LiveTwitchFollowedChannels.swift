@@ -13,7 +13,7 @@ struct LiveTwitchFollowedChannels: View {
       if model.needsRelink {
         LiveTwitchLinkCard(
           title: "Link your Twitch account again",
-          message: "Twitch no longer accepts the linked account. Link it again in Linked accounts.",
+          message: "Twitch disconnected this account. Link it again to get your lives back.",
           systemImage: "exclamationmark.triangle.fill", tint: .orange
         )
         .accessibilityIdentifier("live.twitch.relink")

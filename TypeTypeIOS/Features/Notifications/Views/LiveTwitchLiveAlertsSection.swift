@@ -7,22 +7,10 @@ struct LiveTwitchLiveAlertsSection: View {
 
   var body: some View {
     Group {
-      if let alerts = model.alerts {
+      if model.alerts != nil || model.isDisconnected {
         LiveSection {
-          Toggle(isOn: Binding(
-            get: { alerts.enabled },
-            set: { value in Task { await model.setEnabled(value, account: account) } }
-          )) {
-            Label("Twitch lives", systemImage: "dot.radiowaves.left.and.right")
-          }
-          .accessibilityIdentifier("live.notifications.twitch-live")
-          if alerts.enabled {
-            NavigationLink {
-              LiveTwitchLiveChannelsView(account: account, model: model)
-            } label: {
-              Label("Twitch channels", systemImage: "person.2")
-            }
-          }
+          if model.isDisconnected { relink }
+          if let alerts = model.alerts { switches(alerts) }
         } header: {
           Text("Twitch").liveSectionHeader()
         } footer: {
@@ -30,6 +18,37 @@ struct LiveTwitchLiveAlertsSection: View {
         }
       }
     }
+  }
+
+  @ViewBuilder
+  private func switches(_ alerts: LiveTwitchLiveAlerts) -> some View {
+    Toggle(isOn: Binding(
+      get: { alerts.enabled },
+      set: { value in Task { await model.setEnabled(value, account: account) } }
+    )) {
+      Label("Twitch lives", systemImage: "dot.radiowaves.left.and.right")
+    }
+    .accessibilityIdentifier("live.notifications.twitch-live")
+    if alerts.enabled {
+      NavigationLink {
+        LiveTwitchLiveChannelsView(account: account, model: model)
+      } label: {
+        Label("Twitch channels", systemImage: "person.2")
+      }
+    }
+  }
+
+  private var relink: some View {
+    NavigationLink {
+      LiveTwitchLinkPage(service: account)
+    } label: {
+      Label {
+        Text("Twitch disconnected this account. Link it again to get your lives back.")
+      } icon: {
+        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+      }
+    }
+    .accessibilityIdentifier("live.notifications.twitch-relink")
   }
 }
 
