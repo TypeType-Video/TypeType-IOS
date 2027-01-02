@@ -47,31 +47,36 @@ extension LiveLibraryView {
 
   var splitLayout: some View {
     let shown = section ?? layout.visibleSections.first ?? .history
-    return NavigationSplitView(columnVisibility: .constant(.all)) {
-      List {
-        LiveSection {
-          ForEach(layout.visibleSections) { item in
-            sidebarRow(item, isShown: item == shown)
-          }
-        }
+    // One bar for both columns: those of a split view would be drawn over the tabs at the top of an iPad.
+    return NavigationStack {
+      HStack(spacing: 0) {
+        sidebar(shown).frame(width: 320)
+        sectionContent(shown)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .id(shown)
       }
-      .liveGroupedList()
-      .navigationTitle("Library")
-      // The tabs already have a sidebar of their own.
-      .toolbar(removing: .sidebarToggle)
+      .liveThemedPage()
+      .livePageBar("Library", showsTitle: true)
       .toolbar {
-        ToolbarItem(placement: .primaryAction) { editButton }
+        ToolbarItem(placement: .topBarLeading) { editButton }
+        ToolbarItem(placement: .primaryAction) { action(for: shown) }
       }
-    } detail: {
-      NavigationStack { page(shown) }
-        .id(shown)
     }
-    .navigationSplitViewStyle(.balanced)
-    .liveThemedPage()
     .task {
       // Its first page carries the count shown in the sidebar.
       if layout.visibleSections.contains(.history) { await historyModel.prepare() }
     }
+  }
+
+  private func sidebar(_ shown: LiveLibrarySection) -> some View {
+    List {
+      LiveSection {
+        ForEach(layout.visibleSections) { item in
+          sidebarRow(item, isShown: item == shown)
+        }
+      }
+    }
+    .liveGroupedList()
   }
 
   private func sidebarRow(_ item: LiveLibrarySection, isShown: Bool) -> some View {
